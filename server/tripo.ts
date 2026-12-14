@@ -107,7 +107,6 @@ export async function registerTripo(app: FastifyInstance) {
     configured: !!process.env.TRIPO_API_KEY,
     model: "P1-20260311",
     estimatedUsd: 0.4,
-    dailyLimit: Number(process.env.TRIPO_DAILY_LIMIT || 1),
   }));
   app.get("/api/tripo/projects/:id", async (req, res) => {
     const id = idSchema.safeParse((req.params as any).id);
@@ -156,18 +155,13 @@ export async function registerTripo(app: FastifyInstance) {
       const old = await load(id.data);
       if (old) return old;
       const files = await readdir(root);
-      let count = 0;
-      const day = new Date().toISOString().slice(0, 10);
       for (const f of files.filter((f) => f.endsWith(".json"))) {
         const j = JSON.parse(await readFile(path.join(root, f), "utf8")) as Job;
-        if (j.createdAt.startsWith(day)) count++;
         if (["submitting", "running", "saving", "unknown"].includes(j.status))
           return res
             .code(409)
             .send({ error: "已有任务进行中或待核对，不会提交新的收费任务" });
       }
-      if (count >= Number(process.env.TRIPO_DAILY_LIMIT || 1))
-        return res.code(429).send({ error: "已达到每日生成上限（默认1个）" });
       const prompt = (
         "Create one stylized low-poly tabletop prototype, single object, no text, no people or room. User scene design brief: " +
         (input.data.sceneDescription || "") +

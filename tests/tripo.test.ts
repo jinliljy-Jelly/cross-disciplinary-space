@@ -4,11 +4,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import Fastify from "fastify";
-test("Tripo submits once, saves GLB, reuses after restart and enforces daily cap", async () => {
+test("Tripo submits once, saves GLB, reuses after restart without daily cap", async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "tripo-test-"));
   process.env.TRIPO_DATA_DIR = dir;
   process.env.TRIPO_API_KEY = "test-only";
-  process.env.TRIPO_DAILY_LIMIT = "1";
   const original = globalThis.fetch;
   let submissions = 0;
   globalThis.fetch = (async (url: any, init: any) => {
@@ -72,9 +71,9 @@ test("Tripo submits once, saves GLB, reuses after restart and enforces daily cap
           payload,
         })
       ).statusCode,
-      429,
+      200,
     );
-    assert.equal(submissions, 1);
+    assert.equal(submissions, 2);
     console.log("No real Tripo calls or charges");
   } finally {
     globalThis.fetch = original;

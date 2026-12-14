@@ -76,7 +76,7 @@ VITE_DEMO_ONLY=true 会将应用固定为离线演示，并设置 /cross-discipl
 仓库根目录的 `render.yaml` 可将前端 `dist/` 与 Fastify 后端部署为同一个 Node Web 服务，同域名提供页面和 `/api`，支持在线 AI 对话、组合场景生成与 Tripo 模型生成。
 
 1. 登录 [Render](https://render.com) 并连接 GitHub 仓库，选择 **New → Blueprint**，选中本仓库。
-2. Render 会读取 `render.yaml`。在环境变量表单中填写与本地 `.env` 对应的 `AI_API_KEY`、`AI_BASE_URL`、`AI_MODEL`、`TRIPO_API_KEY`；这些值只保存在 Render，不要提交进仓库。`TRIPO_DAILY_LIMIT` 默认为 1。
+2. Render 会读取 `render.yaml`。在环境变量表单中填写与本地 `.env` 对应的 `AI_API_KEY`、`AI_BASE_URL`、`AI_MODEL`、`TRIPO_API_KEY`；这些值只保存在 Render，不要提交进仓库。
 3. 点击 Apply 创建服务，等待构建完成，得到 `https://<服务名>.onrender.com` 链接。之后推送 `main` 会自动重新部署。
 4. 绑定地址由 `HOST`（默认 `0.0.0.0`）和 `PORT` 决定，Render 会自动设置 `PORT`；`trustProxy` 让限流按真实访客 IP 生效。产物需要在不设置 `VITE_DEMO_ONLY` 的情况下构建，GitHub Pages 的离线演示工作流不受影响。
 
@@ -84,7 +84,7 @@ VITE_DEMO_ONLY=true 会将应用固定为离线演示，并设置 /cross-discipl
 
 - 约 15 分钟无访问会休眠，首次访问冷启动约需 1 分钟；
 - 本地文件系统是临时的，Tripo 生成的模型文件在休眠、重启或重新部署后会丢失，可重新生成；
-- 公开站点会消耗你的 AI / Tripo 额度，聊天、场景生成和 Tripo 接口均有限流，其中 `TRIPO_DAILY_LIMIT` 控制全站每日 Tripo 生成次数。
+- 公开站点会消耗你的 AI / Tripo 额度，聊天、场景生成和 Tripo 提交接口均保留频率限制。
 
 升级到付费实例并挂载磁盘后，可把磁盘挂载到 `/var/data` 并设置 `TRIPO_DATA_DIR=/var/data/tripo` 持久保存 Tripo 生成文件。
 
