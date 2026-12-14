@@ -1,9 +1,12 @@
 import { registerSceneCompose } from "./sceneCompose";
 import { registerTripo } from "./tripo";
 import { themeSchema } from "../src/themes";
+import fastifyStatic from "@fastify/static";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import Fastify from "fastify";
 import { z } from "zod";
-const app = Fastify({ logger: true, bodyLimit: 200000 });
+const app = Fastify({ logger: true, bodyLimit: 200000, trustProxy: true });
 const body = z.object({
   member: z
     .object({ name: z.string(), discipline: z.string() })
@@ -154,4 +157,11 @@ app.post("/api/v1/ai/:task", async (req, res) => {
 });
 await registerSceneCompose(app);
 await registerTripo(app);
-app.listen({ port: Number(process.env.PORT || 3001), host: "127.0.0.1" });
+const dist = resolve("dist");
+if (existsSync(resolve(dist, "index.html"))) {
+  await app.register(fastifyStatic, { root: dist, prefix: "/" });
+}
+app.listen({
+  port: Number(process.env.PORT || 3001),
+  host: process.env.HOST || "0.0.0.0",
+});

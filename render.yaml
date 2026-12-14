@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: cross-disciplinary-space
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      # 以下四项在 Render 控制台填写，不要提交到 Git
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_BASE_URL
+        sync: false
+      - key: AI_MODEL
+        sync: false
+      - key: TRIPO_API_KEY
+        sync: false
+      - key: TRIPO_BASE_URL
+        value: https://openapi.tripo3d.ai/v3
+      - key: TRIPO_DAILY_LIMIT
+        value: "1"
+# 免费实例无持久磁盘：Tripo 生成的模型文件在休眠、重启或重新部署后会丢失。
+# 升级到付费实例后，可在 Render 添加挂载到 /var/data 的磁盘，并设置
+# TRIPO_DATA_DIR=/var/data/tripo 以持久保存生成文件。

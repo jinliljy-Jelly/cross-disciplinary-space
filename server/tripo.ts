@@ -102,6 +102,7 @@ async function poll(j: Job) {
 }
 export async function registerTripo(app: FastifyInstance) {
   await mkdir(root, { recursive: true });
+  const limits = new Map<string, { n: number; t: number }>();
   app.get("/api/tripo/config", async () => ({
     configured: !!process.env.TRIPO_API_KEY,
     model: "P1-20260311",
@@ -140,6 +141,12 @@ export async function registerTripo(app: FastifyInstance) {
       .safeParse(req.body);
     if (!id.success || !input.success)
       return res.code(400).send({ error: "无效生成参数" });
+    const now = Date.now();
+    const limit = limits.get(req.ip);
+    if (!limit || now - limit.t > 60000)
+      limits.set(req.ip, { n: 1, t: now });
+    else if (++limit.n > 10)
+      return res.code(429).send({ error: "请求较多，请稍后再试" });
     if (!process.env.TRIPO_API_KEY)
       return res.code(503).send({ error: "尚未配置 Tripo Key" });
     if (reserved)
