@@ -1,5 +1,6 @@
 import { registerSceneCompose } from "./sceneCompose";
 import { registerTripo } from "./tripo";
+import { registerAccessGate } from "./access";
 import { themeSchema } from "../src/themes";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
@@ -155,6 +156,7 @@ app.post("/api/v1/ai/:task", async (req, res) => {
     return res.code(502).send({ error: "模型响应失败，请重试" });
   }
 });
+await registerAccessGate(app);
 await registerSceneCompose(app);
 await registerTripo(app);
 const dist = resolve("dist");

@@ -71,6 +71,9 @@ VITE_DEMO_ONLY=true 会将应用固定为离线演示，并设置 /cross-discipl
 
 .env、依赖、dist/ 和 data/ 不提交。环境变量模板和依赖锁文件保留，服务端源码仅供后续自行部署。完整在线服务另需 Node 托管、生产 /api 路由、访问控制及生成文件持久存储。
 
+## 访问口令（可选）
+
+在 .env 或部署环境中设置 ACCESS_PASSWORD 后，网站启用访问口令：未登录访问任意页面会跳转到 /login 登录页，API 返回 401；POST /api/auth/login 校验口令后签发 HttpOnly Cookie（有效期30天），POST /api/auth/logout 退出。登录接口按 IP 限流防暴力尝试。未设置该变量时完全不启用，行为与之前一致。
 ## Render 部署带 AI 的完整版
 
 仓库根目录的 `render.yaml` 可将前端 `dist/` 与 Fastify 后端部署为同一个 Node Web 服务，同域名提供页面和 `/api`，支持在线 AI 对话、组合场景生成与 Tripo 模型生成。
