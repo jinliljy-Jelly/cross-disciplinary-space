@@ -1,0 +1,33 @@
+import {chromium,expect} from '@playwright/test';
+const b=await chromium.launch({channel:'chromium',headless:true});
+const p=await b.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));
+try{
+await p.goto(process.env.TEST_URL||'http://127.0.0.1:5174');
+const open=async()=>{if(!await p.locator('.project-menu').isVisible())await p.getByRole('button',{name:'切换项目⌄'}).click()};
+const right=async(name)=>{await open();await p.locator('.project-menu button').filter({hasText:name}).click({button:'right'})};
+await right('一起制作一个机器人小狗');
+await p.getByRole('menuitem',{name:'编辑项目',exact:true}).click();
+await expect(p.locator('.modal h2')).toHaveText('编辑项目');
+await expect(p.locator('.theme-options')).toContainText('讨论教室');
+await expect(p.locator('.modal textarea')).toHaveValue('小狗怎样回应摸头才自然？');
+await p.locator('.modal input').fill('新的小狗项目');
+await p.locator('.modal textarea').fill('编辑后的首个问题');
+await p.getByRole('button',{name:'保存修改'}).click();
+await expect(p.locator('.project-control')).toContainText('新的小狗项目');
+await expect(p.locator('.topic-trigger')).toContainText('编辑后的首个问题');
+await p.waitForTimeout(300);
+await p.reload();await open();
+await expect(p.locator('.project-menu')).toContainText('新的小狗项目');
+await right('新的小狗项目');await p.getByRole('menuitem',{name:'删除项目',exact:true}).click();
+await p.getByRole('button',{name:'取消',exact:true}).click();await expect(p.locator('.project-control')).toContainText('新的小狗项目');
+await p.getByRole('button',{name:'＋ 新建项目'}).click();
+await p.locator('.modal input').fill('第二个项目');await p.locator('.modal textarea').fill('测试问题');
+await p.getByRole('button',{name:'创建并进入 ↗'}).click();
+await right('新的小狗项目');await p.getByRole('menuitem',{name:'删除项目',exact:true}).click();await p.getByRole('button',{name:'确认删除'}).click();
+await expect(p.locator('.project-menu')).not.toContainText('新的小狗项目');await expect(p.locator('.project-control')).toContainText('第二个项目');
+await right('第二个项目');await p.getByRole('menuitem',{name:'删除项目',exact:true}).click();await p.getByRole('button',{name:'确认删除'}).click();
+await expect(p.locator('.project-control')).toContainText('未命名项目');
+await p.reload();await expect(p.locator('.project-control')).toContainText('未命名项目');
+if(errors.length)throw Error(errors.join(' | '));
+console.log('PASS rename persistence, cancel deletion, delete inactive project, delete final active project, reload');
+}finally{await b.close()}

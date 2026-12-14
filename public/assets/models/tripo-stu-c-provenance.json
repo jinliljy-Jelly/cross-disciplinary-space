@@ -1,0 +1,16 @@
+{
+    "modelVersion":  "Nexus-v2.0-20260801",
+    "family":  "smart_mesh",
+    "riggedModelId":  "01a26547-91ad-7b42-8cd2-9fd002e612e9",
+    "file":  "stu-character-c.glb",
+    "generationTaskId":  "01a26540-3089-7780-95dd-347ba81496ed",
+    "modelId":  "01a26540-cf6a-7df6-abaa-100cf90e615e",
+    "rigTaskId":  "01a26542-0022-71d8-ae16-c9a08a0aae94",
+    "exportTaskId":  "01a2654a-b7b2-7bdb-bbc2-b7ac0f793faa",
+    "exportId":  "01a2654a-cbd1-797f-a951-6827bd190e20",
+    "reference":  "public/reference/stu-C-tpose.png",
+    "skeleton":  "mixamo",
+    "bones":  65,
+    "bytes":  672700,
+    "status":  "delivered"
+}

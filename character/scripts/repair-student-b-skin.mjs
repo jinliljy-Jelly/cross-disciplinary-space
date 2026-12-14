@@ -1,0 +1,14 @@
+﻿import fs from 'node:fs/promises';import {createHash} from 'node:crypto';import * as T from 'three';import {readModel,norm,writeGlb} from './skin-model-utils.mjs';
+const source='public/models/stu-character-b.glb',target='public/models/stu-character-b-fixed.glb';
+const {bytes,json,bin,meshes,bones}=await readModel(source);const headY=bones.Head.getWorldPosition(new T.Vector3()).y;const neckY=bones.Neck.getWorldPosition(new T.Vector3()).y;
+let output=Buffer.from(bin);const report={source,sourceSha256:createHash('sha256').update(bytes).digest('hex'),target,headY,neckY,changed:[],removedWeight:0};
+function append(array,componentType,count,type){const pad=Buffer.alloc((4-output.length%4)%4);output=Buffer.concat([output,pad]);const offset=output.length;const data=Buffer.from(array.buffer,array.byteOffset,array.byteLength);output=Buffer.concat([output,data]);const bv=json.bufferViews.push({buffer:0,byteOffset:offset,byteLength:data.length,target:34962})-1;return json.accessors.push({bufferView:bv,componentType,count,type})-1;}
+for(const mesh of meshes){const geometry=mesh.geometry;const pos=geometry.attributes.position,si=geometry.attributes.skinIndex,sw=geometry.attributes.skinWeight;const joints=new Uint16Array(pos.count*4),weights=new Float32Array(pos.count*4);let changed=0;
+for(let i=0;i<pos.count;i++){let head=0,neck=0,arm=0;const entries=[];for(let k=0;k<4;k++){const index=si.getComponent(i,k),w=sw.getComponent(i,k),name=norm(mesh.skeleton.bones[index].name);entries.push({index,w,name});if(name==='Head')head+=w;if(name==='Neck')neck+=w;if(/^(Left|Right)(Shoulder|Arm|ForeArm|Hand)/.test(name))arm+=w;}
+const world=mesh.localToWorld(mesh.getVertexPosition(i,new T.Vector3()));
+// Semantic weights plus bind-space height isolate the head/neck, avoiding nearby hands.
+const selected=head>=.1&&head+neck>=.5&&world.y>neckY;
+const clean=selected&&arm>1e-6;let sum=entries.reduce((s,e)=>s+(clean&&/^(Left|Right)(Shoulder|Arm|ForeArm|Hand)/.test(e.name)?0:e.w),0);if(sum<=0)throw new Error('No retained head/neck weight');
+entries.forEach((e,k)=>{joints[i*4+k]=e.index;weights[i*4+k]=clean?(/^(Left|Right)(Shoulder|Arm|ForeArm|Hand)/.test(e.name)?0:e.w/sum):e.w});if(clean){changed++;report.removedWeight+=arm;report.changed.push({mesh:mesh.name,vertex:i})}}
+if(!changed)continue;const meshIndex=json.nodes.find(n=>n.name===mesh.name)?.mesh??0;const prim=json.meshes[meshIndex].primitives;if(prim.length!==1)throw new Error('Expected one primitive');prim[0].attributes.JOINTS_0=append(joints,5123,pos.count,'VEC4');prim[0].attributes.WEIGHTS_0=append(weights,5126,pos.count,'VEC4');}
+if(!report.changed.length)throw new Error('No erroneous weights selected');await fs.writeFile(target,writeGlb(json,output));await fs.mkdir('reports',{recursive:true});await fs.writeFile('reports/student-b-skin-fix.json',JSON.stringify(report,null,2));console.log(JSON.stringify({target,changed:report.changed.length,sourceSha256:report.sourceSha256}));

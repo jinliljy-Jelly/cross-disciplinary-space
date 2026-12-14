@@ -1,0 +1,7 @@
+{
+  "hairVertices": 3091,
+  "hairTriangles": 3368,
+  "bodyTriangles": 7472,
+  "hairWeightChanges": 1176,
+  "method": "Separate connected hair component, clean head/neck-only skin, independent brown material without garment texture"
+}

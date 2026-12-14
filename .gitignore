@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+
+data/tripo/
+
+# Local secrets and generated files
+.env.*
+!.env.example
+data/
+playwright-report/
+test-results/
+# Archived deliveries remain local
+character/*.zip
+character/backups/
+character/delivery/

@@ -1,0 +1,12 @@
+{
+    "triangles":  21832,
+    "rigTaskId":  "01a25e9b-2afa-7e3d-9d66-4d73c6b707f8",
+    "modelId":  "01a25e8a-6e33-7779-8f14-fb76abf781c6",
+    "riggedModelId":  "01a25e9b-867f-7c08-abd1-70633955f6f1",
+    "generationTaskId":  "01a25e89-bf96-7e8e-9a92-3b05d7f621cb",
+    "bones":  65,
+    "bytes":  3812076,
+    "status":  "delivered",
+    "exportId":  "01a25ea5-2970-77ef-bc82-1421d2875c7b",
+    "file":  "character-b.glb"
+}

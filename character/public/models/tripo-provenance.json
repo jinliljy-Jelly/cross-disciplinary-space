@@ -1,0 +1,15 @@
+{
+    "modelVersion":  "Nexus-v2.0-20260801",
+    "family":  "smart_mesh",
+    "riggedModelId":  "01a25bc7-859c-77a7-a49b-9621fd6f1495",
+    "file":  "character.glb",
+    "generationTaskId":  "01a25bc1-6a74-7c94-8352-a80ec3674abd",
+    "rigTaskId":  "01a25bc7-260d-791f-a091-1d0a8cd6545e",
+    "exportTaskId":  "01a25bd4-8dc6-75d5-8dd8-3a039041f5e6",
+    "reference":  "public/reference/academician-tpose.png",
+    "status":  "delivered",
+    "skeleton":  "mixamo",
+    "modelId":  "01a25bc2-6db9-7822-8f39-8d663183b0b9",
+    "bytes":  3922744,
+    "exportId":  "01a25bd4-b55c-7428-8a83-5cf5eb71dd1d"
+}

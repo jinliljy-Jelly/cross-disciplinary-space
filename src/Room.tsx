@@ -1,0 +1,599 @@
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { presets, type ThemeConfig } from "./themes";
+import { useEffect, useRef } from "react";
+import * as T from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import {
+  loadCharacter,
+  fetchProfile,
+  type CharacterHandle,
+} from "./avatar/character";
+import { BoneAvatar } from "./avatar/controller";
+import type { Member } from "./contracts";
+const positions = [
+  [-3, 0, 1.25],
+  [-1.55, 0, -0.85],
+  [1.55, 0, -0.85],
+  [3, 0, 1.25],
+];
+export function Room({
+  modelUrl,
+  theme = presets.classroom,
+  slots,
+  speaker,
+  thinking,
+  onHover,
+  onClick,
+  onLoad,
+}: {
+  theme?: ThemeConfig;
+  modelUrl?: string;
+  slots: (Member | null)[];
+  speaker: string;
+  thinking: boolean;
+  onHover: (id: string | null) => void;
+  onClick: (i: number) => void;
+  onLoad: (s: string) => void;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const resetCamera = useRef<() => void>(() => {});
+  const cameraPose = useRef<{ position: T.Vector3; target: T.Vector3 } | null>(
+    null,
+  );
+  const state = useRef({ speaker, thinking, onHover, onClick });
+  state.current = { speaker, thinking, onHover, onClick };
+  useEffect(() => {
+    if (!host.current) return;
+    let dead = false;
+    const container = host.current;
+    const scene = new T.Scene();
+    scene.background = new T.Color(theme.sky);
+    scene.fog = new T.Fog(theme.sky, 24, 45);
+    const camera = new T.PerspectiveCamera(36, 1, 0.1, 80);
+    camera.position.set(0, 4.3, 13.8);
+    camera.lookAt(0, 1.6, 0);
+    let renderer: T.WebGLRenderer;
+    try {
+      renderer = new T.WebGLRenderer({ antialias: true });
+    } catch {
+      onLoad("浏览器无法启动 WebGL，请启用硬件加速");
+      return;
+    }
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.outputColorSpace = T.SRGBColorSpace;
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.3;
+    container.append(renderer.domElement);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 1.6, 0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.enablePan = false;
+    controls.minDistance = 6;
+    controls.maxDistance = 20;
+    controls.minPolarAngle = 0.35;
+    controls.maxPolarAngle = Math.PI / 2 - 0.04;
+    controls.update();
+    controls.saveState();
+    if (cameraPose.current) {
+      camera.position.copy(cameraPose.current.position);
+      controls.target.copy(cameraPose.current.target);
+      controls.update();
+    }
+    resetCamera.current = () => {
+      controls.reset();
+      state.current.onHover(null);
+    };
+    let pointerStart: T.Vector2 | null = null;
+    let dragged = false;
+    const down = (e: PointerEvent) => {
+      pointerStart = new T.Vector2(e.clientX, e.clientY);
+      dragged = false;
+    };
+    const track = (e: PointerEvent) => {
+      if (
+        pointerStart &&
+        e.buttons &&
+        pointerStart.distanceTo(new T.Vector2(e.clientX, e.clientY)) > 5
+      ) {
+        dragged = true;
+        state.current.onHover(null);
+      }
+    };
+    renderer.domElement.addEventListener("pointerdown", down);
+    renderer.domElement.addEventListener("pointermove", track);
+
+    scene.add(new T.HemisphereLight(0xffffff, 0xaba1ba, 2.5));
+    const light = new T.DirectionalLight(0xffffff, 3);
+    light.position.set(2, 8, 5);
+    light.castShadow = true;
+    light.shadow.mapSize.set(2048, 2048);
+    light.shadow.bias = -0.0005;
+    light.shadow.normalBias = 0.045;
+    Object.assign(light.shadow.camera, {
+      left: -8,
+      right: 8,
+      top: 8,
+      bottom: -8,
+    });
+    scene.add(light);
+    function box(
+      w: number,
+      h: number,
+      d: number,
+      color: string,
+      x: number,
+      y: number,
+      z: number,
+    ) {
+      const m = new T.Mesh(
+        new T.BoxGeometry(w, h, d),
+        new T.MeshStandardMaterial({ color, roughness: 0.7 }),
+      );
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      scene.add(m);
+      return m;
+    }
+    box(18, 0.12, 18, theme.ground, 0, -0.07, 0);
+    const backWall = box(18, 7, 0.15, theme.wall, 0, 3.45, -3);
+    const leftWall = box(0.15, 7, 13, "#e9e5ef", -7, 3.45, 2);
+    const rightWall = box(0.15, 7, 13, "#e9e5ef", 7, 3.45, 2);
+    for (let x = -5; x <= 5; x += 2.5) {
+      const panel = box(
+        1.3,
+        1.8,
+        0.12,
+        x % 5 === 0 ? theme.accent : theme.wall,
+        x,
+        2.65,
+        -2.88,
+      );
+      panel.visible = theme.environment !== "mars";
+      const lamp = box(1.7, 0.045, 0.5, "#ffffff", x, 5.2, -0.8);
+      lamp.visible = theme.environment !== "mars";
+      (lamp.material as T.MeshStandardMaterial).emissive.set("#ffffff");
+    }
+    box(5.2, 0.14, 1.55, "#fbfaff", 0, 1.08, 0.65);
+    box(5.22, 0.055, 1.58, theme.accent, 0, 1.005, 0.65);
+    for (const x of [-2.25, 2.25])
+      for (const z of [0.12, 1.18]) box(0.1, 1, 0.1, "#b6afc0", x, 0.5, z);
+    const dog = new T.Group();
+    dog.position.set(0, 1.18, 0.75);
+    scene.add(dog);
+    function part(
+      shape: T.BufferGeometry,
+      color: string,
+      x: number,
+      y: number,
+      z: number,
+      s: [number, number, number],
+    ) {
+      const m = new T.Mesh(
+        shape,
+        new T.MeshStandardMaterial({ color, metalness: 0.22, roughness: 0.32 }),
+      );
+      m.position.set(x, y, z);
+      m.scale.set(...s);
+      m.castShadow = true;
+      m.userData.dog = true;
+      dog.add(m);
+      return m;
+    }
+    const sphere = () => new T.SphereGeometry(1, 24, 16);
+    part(sphere(), "#efedf7", 0, 0.39, 0, [0.29, 0.24, 0.42]);
+    part(sphere(), "#f8f7ff", 0, 0.77, 0.2, [0.32, 0.29, 0.3]);
+    part(sphere(), "#35354e", 0, 0.79, 0.435, [0.255, 0.18, 0.065]);
+    for (const x of [-0.11, 0.11]) {
+      const eye = part(
+        sphere(),
+        "#6de7e5",
+        x,
+        0.81,
+        0.49,
+        [0.048, 0.07, 0.014],
+      );
+      (eye.material as T.MeshStandardMaterial).emissive.set("#239eaa");
+    }
+    for (const x of [-0.28, 0.28])
+      part(sphere(), "#ac83ce", x, 0.76, 0.18, [0.09, 0.22, 0.16]);
+    for (const x of [-0.2, 0.2])
+      for (const z of [-0.25, 0.25]) {
+        part(
+          new T.CylinderGeometry(0.055, 0.075, 0.26, 12),
+          "#d0c8df",
+          x,
+          0.15,
+          z,
+          [1, 1, 1],
+        );
+        part(sphere(), "#a38abd", x, 0.035, z + 0.04, [0.1, 0.055, 0.14]);
+      }
+    const tail = part(
+      new T.CapsuleGeometry(0.045, 0.2, 4, 8),
+      "#aa89cb",
+      0,
+      0.54,
+      -0.44,
+      [1, 1, 1],
+    );
+    tail.rotation.x = -0.7;
+    dog.visible = theme.centralObject === "dog";
+    const centerpiece = new T.Group();
+    centerpiece.position.set(0, 1.2, 0.75);
+    scene.add(centerpiece);
+    function piece(
+      geo: T.BufferGeometry,
+      color: string,
+      x: number,
+      y: number,
+      z: number,
+    ) {
+      const mesh = new T.Mesh(
+        geo,
+        new T.MeshStandardMaterial({ color, roughness: 0.5 }),
+      );
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.userData.dog = true;
+      centerpiece.add(mesh);
+      return mesh;
+    }
+    if (theme.centralObject === "rover") {
+      piece(new T.BoxGeometry(0.65, 0.22, 0.8), "#dedbd4", 0, 0.27, 0);
+      piece(new T.BoxGeometry(0.8, 0.025, 0.45), "#4b5c7e", 0, 0.4, -0.12);
+      piece(
+        new T.CylinderGeometry(0.025, 0.025, 0.45, 8),
+        theme.accent,
+        0,
+        0.6,
+        0.22,
+      );
+      piece(new T.BoxGeometry(0.24, 0.12, 0.12), "#c7dce4", 0, 0.85, 0.22);
+      for (const x of [-0.36, 0.36])
+        for (const z of [-0.28, 0, 0.28]) {
+          const wheel = piece(
+            new T.CylinderGeometry(0.12, 0.12, 0.1, 12),
+            "#393b43",
+            x,
+            0.12,
+            z,
+          );
+          wheel.rotation.z = Math.PI / 2;
+        }
+    } else if (theme.centralObject === "prototype") {
+      piece(
+        new T.CylinderGeometry(0.5, 0.55, 0.08, 32),
+        theme.accent,
+        0,
+        0.02,
+        0,
+      );
+      piece(new T.BoxGeometry(0.48, 0.42, 0.48), theme.wall, 0, 0.27, 0);
+      piece(new T.IcosahedronGeometry(0.25, 1), theme.accent, 0, 0.67, 0);
+    }
+    if (theme.environment === "mars") {
+      const habitat = new T.Mesh(
+        new T.SphereGeometry(1.8, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+        new T.MeshStandardMaterial({ color: "#ded4c7", roughness: 0.65 }),
+      );
+      habitat.position.set(-4, 0, -4);
+      habitat.scale.y = 0.65;
+      scene.add(habitat);
+      box(0.7, 0.85, 0.12, "#424e60", -4, 0.43, -2.35);
+      box(1.1, 0.12, 0.12, theme.accent, -4, 0.98, -2.45);
+    }
+    if (theme.props.includes("rocks"))
+      for (let i = 0; i < 14; i++) {
+        const rock = new T.Mesh(
+          new T.DodecahedronGeometry(0.16 + (i % 3) * 0.12),
+          new T.MeshStandardMaterial({ color: theme.ground, roughness: 1 }),
+        );
+        rock.position.set(
+          Math.sin(i * 2.4) * (4 + (i % 3)),
+          0.12,
+          -1.8 - Math.abs(Math.cos(i)) * 3,
+        );
+        rock.scale.y = 0.55;
+        scene.add(rock);
+      }
+    if (theme.props.includes("plants"))
+      for (const x of [-4.6, 4.6]) {
+        box(0.45, 0.5, 0.45, theme.wall, x, 0.25, -1.7);
+        const crown = new T.Mesh(
+          new T.IcosahedronGeometry(0.55, 1),
+          new T.MeshStandardMaterial({ color: "#638d75" }),
+        );
+        crown.position.set(x, 1.1, -1.7);
+        scene.add(crown);
+      }
+    if (theme.props.includes("screens"))
+      for (const x of [-4.5, 4.5]) {
+        box(1.5, 0.9, 0.07, "#30444f", x, 2, -2.7);
+        box(1.1, 0.02, 0.08, theme.accent, x, 1.9, -2.64);
+      }
+    if (theme.props.includes("antenna")) {
+      box(0.08, 2.5, 0.08, "#bfc4cd", 4.5, 1.25, -2);
+      const dish = new T.Mesh(
+        new T.SphereGeometry(0.55, 20, 12, 0, Math.PI),
+        new T.MeshStandardMaterial({ color: "#d3d3cf", side: T.DoubleSide }),
+      );
+      dish.position.set(4.5, 2.5, -2);
+      dish.rotation.x = -0.7;
+      scene.add(dish);
+    }
+    if (modelUrl)
+      new GLTFLoader().load(
+        modelUrl,
+        (gltf) => {
+          if (dead) {
+            gltf.scene.traverse((o) => {
+              const m = o as T.Mesh;
+              if (m.isMesh) {
+                m.geometry.dispose();
+                for (const mat of Array.isArray(m.material)
+                  ? m.material
+                  : [m.material])
+                  mat.dispose();
+              }
+            });
+            return;
+          }
+          const model = gltf.scene;
+          const bounds = new T.Box3().setFromObject(model);
+          const size = bounds.getSize(new T.Vector3());
+          if (bounds.isEmpty()) return;
+          model.scale.setScalar(1.5 / Math.max(size.x, size.y, size.z));
+          const fitted = new T.Box3().setFromObject(model);
+          const center = fitted.getCenter(new T.Vector3());
+          model.position.set(-center.x, 1.2 - fitted.min.y, 0.75 - center.z);
+          model.traverse((o) => {
+            const m = o as T.Mesh;
+            if (m.isMesh) {
+              m.castShadow = true;
+              m.receiveShadow = true;
+              m.userData.generated = true;
+            }
+          });
+          scene.add(model);
+          dog.visible = false;
+          centerpiece.visible = false;
+        },
+        undefined,
+        () => onLoad("已保存模型加载失败，请检查本地文件"),
+      );
+    const avatars: {
+      handle: CharacterHandle;
+      base: T.Vector3;
+      phase: number;
+      head?: T.Object3D;
+      rest?: T.Quaternion;
+      last: string;
+      controller: BoneAvatar;
+    }[] = [];
+    Promise.all(
+      slots.map(async (m, i) => {
+        if (!m) return;
+        try {
+          const base = import.meta.env.BASE_URL + "assets/models/";
+          const h = await loadCharacter(base + m.model + ".glb", {
+            profile: await fetchProfile(base + m.profile + ".json"),
+            targetHeight: i === 0 || i === 3 ? 2.55 : 2.25,
+          });
+          if (dead) {
+            h.dispose();
+            return;
+          }
+          const offset = h.root.position.clone();
+          h.root.position.add(new T.Vector3(...positions[i]));
+          scene.add(h.root);
+          let head: T.Object3D | undefined;
+          h.root.traverse((o) => {
+            if (/Head$/.test(o.name)) head = o;
+          });
+          avatars[i] = {
+            handle: h,
+            base: h.root.position.clone(),
+            phase: i * 1.7,
+            head,
+            rest: head?.quaternion.clone(),
+            last: "entering",
+            controller: new BoneAvatar(h),
+          };
+          h.play("nod");
+        } catch {
+          onLoad("人物加载失败，请刷新重试");
+        }
+      }),
+    ).then(() => {
+      if (!dead) onLoad("");
+    });
+    for (let i = 0; i < 4; i++) {
+      const target = box(
+        0.65,
+        0.05,
+        0.5,
+        slots[i] ? "#b99bd0" : "#d4c9df",
+        positions[i][0],
+        0.02,
+        positions[i][2],
+      );
+      target.userData.slot = i;
+      target.material.transparent = true;
+      target.material.opacity = 0.4;
+    }
+    const ray = new T.Raycaster();
+    const mouse = new T.Vector2();
+    function pick(e: PointerEvent) {
+      const r = renderer.domElement.getBoundingClientRect();
+      mouse.set(
+        ((e.clientX - r.left) / r.width) * 2 - 1,
+        (-(e.clientY - r.top) / r.height) * 2 + 1,
+      );
+      ray.setFromCamera(mouse, camera);
+      const hit = ray.intersectObjects(scene.children, true);
+      for (const h of hit) {
+        if (h.object.userData.generated) return "dog";
+        if (
+          h.object.userData.dog &&
+          (theme.centralObject !== "dog"
+            ? h.object.parent === centerpiece
+            : h.object.parent === dog)
+        )
+          return "dog";
+        for (let i = 0; i < 4; i++) {
+          let o: T.Object3D | null = h.object;
+          while (o) {
+            if (o === avatars[i]?.handle.root) return String(i);
+            o = o.parent;
+          }
+        }
+        if (h.object.userData.slot !== undefined)
+          return String(h.object.userData.slot);
+      }
+      return null;
+    }
+    const move = (e: PointerEvent) => {
+      if (!e.buttons) state.current.onHover(pick(e));
+    };
+    const click = (e: PointerEvent) => {
+      pointerStart = null;
+      if (dragged) {
+        dragged = false;
+        return;
+      }
+      const id = pick(e);
+      if (id !== null && id !== "dog") state.current.onClick(Number(id));
+    };
+    const leave = () => state.current.onHover(null);
+    renderer.domElement.addEventListener("pointermove", move);
+    renderer.domElement.addEventListener("click", click);
+    renderer.domElement.addEventListener("pointerleave", leave);
+    const resize = () => {
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(container);
+    resize();
+    const clock = new T.Clock();
+    let elapsed = 0;
+    renderer.setAnimationLoop(() => {
+      const dt = Math.min(clock.getDelta(), 0.05);
+      elapsed += dt;
+      for (let i = 0; i < 4; i++) {
+        const a = avatars[i];
+        if (!a) continue;
+        const active = slots[i]?.id === state.current.speaker;
+        const status = active
+          ? state.current.thinking
+            ? "thinking"
+            : "speaking"
+          : state.current.speaker
+            ? "listening"
+            : "idle";
+        const next = elapsed < 0.6 ? "entering" : status;
+        if (next !== a.last) {
+          a.controller.setState(next);
+          a.last = next;
+        }
+        const source = slots.findIndex((m) => m?.id === state.current.speaker);
+        if (source >= 0)
+          a.controller.lookAt(new T.Vector3(...positions[source]));
+        a.controller.update(dt);
+      }
+      tail.rotation.z = Math.sin(elapsed * 3) * 0.15;
+      controls.update();
+      backWall.visible =
+        theme.environment !== "mars" && camera.position.z > -2.8;
+      leftWall.visible =
+        theme.environment !== "mars" && camera.position.x > -6.8;
+      rightWall.visible =
+        theme.environment !== "mars" && camera.position.x < 6.8;
+      cameraPose.current = {
+        position: camera.position.clone(),
+        target: controls.target.clone(),
+      };
+      const rect = container.getBoundingClientRect();
+      const ui = container.parentElement;
+      for (let i = 0; i < 4; i++) {
+        const label = new T.Vector3(
+          positions[i][0],
+          -0.25,
+          positions[i][2],
+        ).project(camera);
+        const anchor = ui?.querySelector<HTMLElement>(".slot-" + i);
+        if (anchor) {
+          anchor.style.left = ((label.x + 1) * rect.width) / 2 + "px";
+          anchor.style.top = ((-label.y + 1) * rect.height) / 2 + "px";
+          anchor.style.visibility = label.z > 1 ? "hidden" : "visible";
+        }
+        const bubble = ui?.querySelector<HTMLElement>(".speech-" + i);
+        if (bubble) {
+          const point = new T.Vector3(
+            positions[i][0],
+            3.2,
+            positions[i][2],
+          ).project(camera);
+          bubble.style.left =
+            Math.max(
+              8,
+              Math.min(
+                rect.width - 280,
+                ((point.x + 1) * rect.width) / 2 - 135,
+              ),
+            ) + "px";
+          bubble.style.top =
+            Math.max(90, ((-point.y + 1) * rect.height) / 2 - 100) + "px";
+          bubble.style.right = "auto";
+        }
+      }
+      renderer.render(scene, camera);
+    });
+    return () => {
+      dead = true;
+      observer.disconnect();
+      controls.dispose();
+      resetCamera.current = () => {};
+      renderer.setAnimationLoop(null);
+      avatars.forEach((a) => a?.controller.dispose());
+      scene.traverse((o) => {
+        if (
+          (o as T.Mesh).isMesh &&
+          !avatars.some((a) => {
+            let p: T.Object3D | null = o;
+            while (p) {
+              if (p === a?.handle.root) return true;
+              p = p.parent;
+            }
+            return false;
+          })
+        ) {
+          const m = o as T.Mesh;
+          m.geometry.dispose();
+          for (const mat of Array.isArray(m.material)
+            ? m.material
+            : [m.material])
+            mat.dispose();
+        }
+      });
+      renderer.dispose();
+      renderer.domElement.remove();
+    };
+  }, [slots.map((m) => m?.id).join(","), JSON.stringify(theme), modelUrl]);
+  return (
+    <>
+      <div className="room" ref={host} />
+      <div className="camera-tools">
+        <span>拖动旋转 · 滚轮缩放</span>
+        <button aria-label="视角复位" onClick={() => resetCamera.current()}>
+          ↺ 视角复位
+        </button>
+      </div>
+    </>
+  );
+}

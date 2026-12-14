@@ -1,0 +1,58 @@
+import { DEMO_ONLY } from "./config";
+import type { Member, Message, Summary } from "./contracts";
+export type Mode = "offline" | "live";
+export interface ReplyInput {
+  member: Member;
+  topic: string;
+  text: string;
+  messages: Message[];
+  explain: boolean;
+  discipline: string;
+}
+export function offlineReply(i: ReplyInput): string {
+  if (i.explain)
+    return i.discipline === "建筑学"
+      ? "可以把舵机理解为能准确控制开启角度的电动百叶。小狗耳朵由舵机驱动，小幅转动后回正。自由度就是可以独立运动的方向数量。"
+      : "舵机是能控制转动角度的电机，用它带动耳朵，就能让小狗回应摸头。自由度表示可以独立运动的方向。";
+  const ref = i.messages.find(
+    (m) => m.id === i.messages.at(-1)?.reference,
+  )?.text;
+  if (i.member.id === "chen")
+    return (
+      "建议用舵机带动耳朵，摸头后延迟约半秒再小幅摆动。先验证角度、噪声和夹手风险。" +
+      (i.text.includes("部件") ? "需要舵机、连接件、触摸传感器和控制板。" : "")
+    );
+  if (i.member.id === "lin")
+    return (
+      (ref ? "结合引用的方案，" : "") +
+      "耳朵可以先向触摸方向轻转，再放松回正。避免连续大幅摇摆，用用户测试判断回应是否自然。"
+    );
+  return "先做一次轻触、耳朵转动、回正的完整反馈，再看大家能否理解。把机械安全和表达亲近感分开验证，暂时保留不同方案。";
+}
+export function localSummary(messages: Message[]): Summary {
+  return {
+    positions: messages
+      .filter((m) => m.kind === "statement")
+      .slice(-5)
+      .map((m) => m.author.name + "：" + m.text),
+    consensus: "尚未达成共识",
+    next: "比较耳朵摆动方案，验证机械安全与用户感受",
+  };
+}
+export async function requestAI(task: string, input: unknown) {
+  if (DEMO_ONLY) throw Error("离线演示不提供在线 AI 服务");
+  const r = await fetch("/api/v1/ai/" + task, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+    signal: AbortSignal.timeout(45000),
+  });
+  const d = await r.json();
+  if (!r.ok) throw Error(d.error || "AI 服务暂不可用");
+  return d;
+}
+export async function reply(mode: Mode, i: ReplyInput) {
+  return DEMO_ONLY || mode === "offline"
+    ? offlineReply(i)
+    : (await requestAI(i.explain ? "explain" : "reply", i)).text;
+}

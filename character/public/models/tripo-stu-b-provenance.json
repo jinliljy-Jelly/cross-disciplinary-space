@@ -1,0 +1,23 @@
+{
+    "modelVersion":  "Nexus-v2.0-20260801",
+    "family":  "smart_mesh",
+    "riggedModelId":  "01a2653c-8144-7dae-aac4-e7dc7c57b4f2",
+    "file":  "stu-character-b.glb",
+    "generationTaskId":  "01a2653a-a869-7617-ac22-4644dcc24009",
+    "modelId":  "01a2653b-1a01-7b4d-9dae-0e82bf926199",
+    "rigTaskId":  "01a2653c-6316-706c-ab20-e7de09b48f37",
+    "exportTaskId":  "01a2653d-bab5-7221-ad8d-a0781682be98",
+    "exportId":  "01a2653d-d027-7d84-a77e-332f2022b495",
+    "reference":  "public/reference/stu-B-tpose.png",
+    "skeleton":  "mixamo",
+    "bones":  65,
+    "bytes":  1125848,
+    "status":  "delivered",
+    "localRepair":  {
+                        "backup":  "backups/student-b-before-head-fix-20261211/stu-character-b.glb",
+                        "hair":  "independent connected hair component; brown material without garment texture",
+                        "report":  "reports/student-b-skin-fix.json",
+                        "triangles":  10840,
+                        "headSkin":  "remove cross-arm influences; normalize retained head/neck weights"
+                    }
+}
