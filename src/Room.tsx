@@ -1,3 +1,5 @@
+import { buildScene, type BuiltScene } from "./scene/builder";
+import type { SceneSpec } from "./scene/spec";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { presets, type ThemeConfig } from "./themes";
 import { useEffect, useRef } from "react";
@@ -17,6 +19,9 @@ const positions = [
   [3, 0, 1.25],
 ];
 export function Room({
+  sceneSpec,
+  preview = false,
+  paused = false,
   modelUrl,
   theme = presets.classroom,
   slots,
@@ -27,6 +32,9 @@ export function Room({
   onLoad,
 }: {
   theme?: ThemeConfig;
+  sceneSpec?: SceneSpec;
+  preview?: boolean;
+  paused?: boolean;
   modelUrl?: string;
   slots: (Member | null)[];
   speaker: string;
@@ -36,12 +44,18 @@ export function Room({
   onLoad: (s: string) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
+  const latestSpec = useRef(sceneSpec);
+  latestSpec.current = sceneSpec;
+  const swapEnvironment = useRef<(spec?: SceneSpec) => void>(() => {});
+  useEffect(() => {
+    swapEnvironment.current(sceneSpec);
+  }, [sceneSpec]);
   const resetCamera = useRef<() => void>(() => {});
   const cameraPose = useRef<{ position: T.Vector3; target: T.Vector3 } | null>(
     null,
   );
-  const state = useRef({ speaker, thinking, onHover, onClick });
-  state.current = { speaker, thinking, onHover, onClick };
+  const state = useRef({ speaker, thinking, onHover, onClick, paused });
+  state.current = { speaker, thinking, onHover, onClick, paused };
   useEffect(() => {
     if (!host.current) return;
     let dead = false;
@@ -105,7 +119,9 @@ export function Room({
     renderer.domElement.addEventListener("pointerdown", down);
     renderer.domElement.addEventListener("pointermove", track);
 
-    scene.add(new T.HemisphereLight(0xffffff, 0xaba1ba, 2.5));
+    const legacyEnvironment = new T.Group();
+    scene.add(legacyEnvironment);
+    legacyEnvironment.add(new T.HemisphereLight(0xffffff, 0xaba1ba, 2.5));
     const light = new T.DirectionalLight(0xffffff, 3);
     light.position.set(2, 8, 5);
     light.castShadow = true;
@@ -118,7 +134,8 @@ export function Room({
       top: 8,
       bottom: -8,
     });
-    scene.add(light);
+    legacyEnvironment.add(light);
+    let environmentMode = true;
     function box(
       w: number,
       h: number,
@@ -135,7 +152,7 @@ export function Room({
       m.position.set(x, y, z);
       m.castShadow = true;
       m.receiveShadow = true;
-      scene.add(m);
+      (environmentMode ? legacyEnvironment : scene).add(m);
       return m;
     }
     box(18, 0.12, 18, theme.ground, 0, -0.07, 0);
@@ -157,6 +174,7 @@ export function Room({
       lamp.visible = theme.environment !== "mars";
       (lamp.material as T.MeshStandardMaterial).emissive.set("#ffffff");
     }
+    environmentMode = false;
     box(5.2, 0.14, 1.55, "#fbfaff", 0, 1.08, 0.65);
     box(5.22, 0.055, 1.58, theme.accent, 0, 1.005, 0.65);
     for (const x of [-2.25, 2.25])
@@ -275,6 +293,7 @@ export function Room({
       piece(new T.BoxGeometry(0.48, 0.42, 0.48), theme.wall, 0, 0.27, 0);
       piece(new T.IcosahedronGeometry(0.25, 1), theme.accent, 0, 0.67, 0);
     }
+    environmentMode = true;
     if (theme.environment === "mars") {
       const habitat = new T.Mesh(
         new T.SphereGeometry(1.8, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
@@ -282,7 +301,7 @@ export function Room({
       );
       habitat.position.set(-4, 0, -4);
       habitat.scale.y = 0.65;
-      scene.add(habitat);
+      legacyEnvironment.add(habitat);
       box(0.7, 0.85, 0.12, "#424e60", -4, 0.43, -2.35);
       box(1.1, 0.12, 0.12, theme.accent, -4, 0.98, -2.45);
     }
@@ -298,7 +317,7 @@ export function Room({
           -1.8 - Math.abs(Math.cos(i)) * 3,
         );
         rock.scale.y = 0.55;
-        scene.add(rock);
+        legacyEnvironment.add(rock);
       }
     if (theme.props.includes("plants"))
       for (const x of [-4.6, 4.6]) {
@@ -308,7 +327,7 @@ export function Room({
           new T.MeshStandardMaterial({ color: "#638d75" }),
         );
         crown.position.set(x, 1.1, -1.7);
-        scene.add(crown);
+        legacyEnvironment.add(crown);
       }
     if (theme.props.includes("screens"))
       for (const x of [-4.5, 4.5]) {
@@ -323,8 +342,41 @@ export function Room({
       );
       dish.position.set(4.5, 2.5, -2);
       dish.rotation.x = -0.7;
-      scene.add(dish);
+      legacyEnvironment.add(dish);
     }
+    environmentMode = false;
+    let composed: BuiltScene | undefined;
+    let loadedModel = false;
+    swapEnvironment.current = (spec) => {
+      let candidate: BuiltScene | undefined;
+      try {
+        if (spec) candidate = buildScene(spec);
+      } catch (e) {
+        onLoad("场景构建失败：" + (e as Error).message);
+        return;
+      }
+      composed?.dispose();
+      composed = candidate;
+      renderer.shadowMap.needsUpdate = true;
+      legacyEnvironment.visible = !composed;
+      if (composed) {
+        scene.add(composed.root);
+        scene.background = new T.Color(composed.spec.environment.sky);
+        scene.fog = new T.Fog(
+          composed.spec.environment.sky,
+          composed.spec.environment.fogNear,
+          composed.spec.environment.fogFar,
+        );
+        composed.core.visible = !loadedModel;
+      } else {
+        scene.background = new T.Color(theme.sky);
+        scene.fog = new T.Fog(theme.sky, 24, 45);
+      }
+      dog.visible = !composed && !loadedModel && theme.centralObject === "dog";
+      centerpiece.visible = !composed && !loadedModel;
+      container.dataset.sceneVersion = spec ? "1" : "legacy";
+    };
+    swapEnvironment.current(latestSpec.current);
     if (modelUrl)
       new GLTFLoader().load(
         modelUrl,
@@ -359,6 +411,9 @@ export function Room({
             }
           });
           scene.add(model);
+          renderer.shadowMap.needsUpdate = true;
+          loadedModel = true;
+          if (composed) composed.core.visible = false;
           dog.visible = false;
           centerpiece.visible = false;
         },
@@ -377,6 +432,29 @@ export function Room({
     Promise.all(
       slots.map(async (m, i) => {
         if (!m) return;
+        if (preview) {
+          const person = new T.Group();
+          person.position.set(...(positions[i] as [number, number, number]));
+          const mat = new T.MeshStandardMaterial({
+            color: i === 0 ? "#9a88b2" : i === 3 ? "#ad9f8a" : "#96a6b4",
+            roughness: 0.8,
+          });
+          const head = new T.Mesh(new T.SphereGeometry(0.3, 12, 8), mat);
+          head.position.y = 1.8;
+          const body = new T.Mesh(new T.CapsuleGeometry(0.2, 0.75, 4, 8), mat);
+          body.position.y = 1.05;
+          for (const x of [-0.13, 0.13]) {
+            const leg = new T.Mesh(
+              new T.CylinderGeometry(0.08, 0.09, 0.65, 8),
+              mat,
+            );
+            leg.position.set(x, 0.33, 0);
+            person.add(leg);
+          }
+          person.add(head, body);
+          scene.add(person);
+          return;
+        }
         try {
           const base = import.meta.env.BASE_URL + "assets/models/";
           const h = await loadCharacter(base + m.model + ".glb", {
@@ -390,6 +468,7 @@ export function Room({
           const offset = h.root.position.clone();
           h.root.position.add(new T.Vector3(...positions[i]));
           scene.add(h.root);
+          renderer.shadowMap.needsUpdate = true;
           let head: T.Object3D | undefined;
           h.root.traverse((o) => {
             if (/Head$/.test(o.name)) head = o;
@@ -409,7 +488,11 @@ export function Room({
         }
       }),
     ).then(() => {
-      if (!dead) onLoad("");
+      if (!dead) {
+        renderer.shadowMap.autoUpdate = false;
+        renderer.shadowMap.needsUpdate = true;
+        onLoad("");
+      }
     });
     for (let i = 0; i < 4; i++) {
       const target = box(
@@ -436,6 +519,16 @@ export function Room({
       ray.setFromCamera(mouse, camera);
       const hit = ray.intersectObjects(scene.children, true);
       for (const h of hit) {
+        let visible = true;
+        let ancestor: T.Object3D | null = h.object;
+        while (ancestor) {
+          if (!ancestor.visible) {
+            visible = false;
+            break;
+          }
+          ancestor = ancestor.parent;
+        }
+        if (!visible) continue;
         if (h.object.userData.generated) return "dog";
         if (
           h.object.userData.dog &&
@@ -472,6 +565,11 @@ export function Room({
     renderer.domElement.addEventListener("pointermove", move);
     renderer.domElement.addEventListener("click", click);
     renderer.domElement.addEventListener("pointerleave", leave);
+    const lost = (e: Event) => {
+      e.preventDefault();
+      onLoad("三维预览资源不足，请关闭预览后重试");
+    };
+    renderer.domElement.addEventListener("webglcontextlost", lost);
     const resize = () => {
       camera.aspect = container.clientWidth / container.clientHeight;
       camera.updateProjectionMatrix();
@@ -482,9 +580,36 @@ export function Room({
     resize();
     const clock = new T.Clock();
     let elapsed = 0;
+    let fpsTime = 0,
+      frameCount = 0;
+    let lowFrames = 0;
+    let lastSpeaker = "";
     renderer.setAnimationLoop(() => {
-      const dt = Math.min(clock.getDelta(), 0.05);
+      const rawDt = clock.getDelta();
+      const dt = Math.min(rawDt, 0.05);
+      if (state.current.paused) return;
       elapsed += dt;
+      fpsTime += rawDt;
+      frameCount++;
+      if (fpsTime >= 1) {
+        const fps = Math.round(frameCount / fpsTime);
+        container.dataset.fps = String(fps);
+        lowFrames = fps < 27 ? lowFrames + 1 : 0;
+        if (lowFrames >= 2 && renderer.getPixelRatio() > 0.5) {
+          renderer.setPixelRatio(
+            Math.max(0.5, renderer.getPixelRatio() * 0.75),
+          );
+          renderer.setSize(container.clientWidth, container.clientHeight);
+          lowFrames = 0;
+        }
+        if (lowFrames >= 3 && renderer.getPixelRatio() <= 0.5) {
+          renderer.shadowMap.enabled = false;
+          lowFrames = 0;
+          container.dataset.quality = "reduced";
+        }
+        fpsTime = 0;
+        frameCount = 0;
+      }
       for (let i = 0; i < 4; i++) {
         const a = avatars[i];
         if (!a) continue;
@@ -505,6 +630,10 @@ export function Room({
         if (source >= 0)
           a.controller.lookAt(new T.Vector3(...positions[source]));
         a.controller.update(dt);
+      }
+      if (lastSpeaker !== state.current.speaker) {
+        renderer.shadowMap.needsUpdate = true;
+        lastSpeaker = state.current.speaker;
       }
       tail.rotation.z = Math.sin(elapsed * 3) * 0.15;
       controls.update();
@@ -561,6 +690,8 @@ export function Room({
       resetCamera.current = () => {};
       renderer.setAnimationLoop(null);
       avatars.forEach((a) => a?.controller.dispose());
+      composed?.dispose();
+      swapEnvironment.current = () => {};
       scene.traverse((o) => {
         if (
           (o as T.Mesh).isMesh &&

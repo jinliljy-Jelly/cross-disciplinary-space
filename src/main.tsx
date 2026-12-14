@@ -1,6 +1,8 @@
+import { Composer } from "./scene/Composer";
+import type { SceneSpec } from "./scene/spec";
 import { DEMO_ONLY } from "./config";
 import { CoreModel } from "./CoreModel";
-import { presets, themeSchema, type ThemeChoice } from "./themes";
+import { presets, type ThemeChoice } from "./themes";
 import { MemberSummaryBubble } from "./MemberSummaryBubble";
 import { projectTopics, selectTopic, appendTopic } from "./contracts";
 import React, { useEffect, useRef, useState } from "react";
@@ -51,6 +53,7 @@ function App() {
   } | null>(null);
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>("classroom");
   const [generating, setGenerating] = useState(false);
+  const [composing, setComposing] = useState(false);
   const [sceneError, setSceneError] = useState("");
   const [sceneDescription, setSceneDescription] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -324,6 +327,8 @@ function App() {
     <main>
       <Room
         theme={p.themeConfig || presets.classroom}
+        sceneSpec={p.sceneSpec}
+        paused={composing}
         modelUrl={DEMO_ONLY ? undefined : p.coreModelUrl}
         slots={p.slots}
         speaker={speaker}
@@ -746,7 +751,7 @@ function App() {
           )}
         </div>
       )}
-      {create && (
+      {create && !composing && (
         <div className="scrim">
           <section className="modal">
             <small>{editingId ? "修改项目信息" : "开启一场新的讨论"}</small>
@@ -856,23 +861,11 @@ function App() {
                   setGenerating(true);
                   try {
                     const existing = s.projects.find((x) => x.id === editingId);
-                    const themeConfig =
-                      themeChoice === "generated"
-                        ? existing?.themeChoice === "generated" &&
-                          existing.name === name.trim() &&
-                          projectTopics(existing)[0].title === topic.trim() &&
-                          existing.themeConfig &&
-                          existing.sceneDescription === descriptionText.trim()
-                          ? existing.themeConfig
-                          : themeSchema.parse(
-                              await requestAI("scene", {
-                                topic: topic.trim(),
-                                text: name.trim(),
-                                sceneDescription: descriptionText.trim(),
-                                messages: [],
-                              }),
-                            )
-                        : presets[themeChoice];
+                    if (themeChoice === "generated") {
+                      setComposing(true);
+                      return;
+                    }
+                    const themeConfig = presets[themeChoice];
                     if (editingId) {
                       s.patch(editingId, (p) => {
                         const topics = projectTopics(p);
@@ -884,10 +877,8 @@ function App() {
                           ...p,
                           name: name.trim(),
                           themeChoice,
-                          sceneDescription:
-                            themeChoice === "generated"
-                              ? descriptionText.trim()
-                              : undefined,
+                          sceneSpec: undefined,
+                          sceneDescription: undefined,
                           themeConfig,
                           topics: updated,
                           topic:
@@ -900,10 +891,7 @@ function App() {
                       s.add({
                         ...createProject(name.trim(), topic.trim()),
                         themeChoice,
-                        sceneDescription:
-                          themeChoice === "generated"
-                            ? descriptionText.trim()
-                            : undefined,
+                        sceneDescription: undefined,
                         themeConfig,
                       });
                     setEditingId(null);
@@ -919,13 +907,65 @@ function App() {
               >
                 {generating
                   ? "正在创建场景…"
-                  : editingId
-                    ? "保存修改"
-                    : "创建并进入 ↗"}
+                  : themeChoice === "generated"
+                    ? "生成并预览"
+                    : editingId
+                      ? "保存修改"
+                      : "创建并进入 ↗"}
               </button>
             </div>
           </section>
         </div>
+      )}
+      {create && composing && (
+        <Composer
+          offline={mode === "offline"}
+          name={name.trim()}
+          topic={topic.trim()}
+          description={descriptionText.trim()}
+          projectId={editingId || undefined}
+          initial={s.projects.find((x) => x.id === editingId)?.sceneSpec}
+          modelUrl={
+            DEMO_ONLY
+              ? undefined
+              : s.projects.find((x) => x.id === editingId)?.coreModelUrl
+          }
+          onBack={() => setComposing(false)}
+          onApply={(sceneSpec: SceneSpec) => {
+            if (editingId)
+              s.patch(editingId, (project) => {
+                const topics = projectTopics(project);
+                const first = topics[0];
+                return {
+                  ...project,
+                  name: name.trim(),
+                  sceneDescription: descriptionText.trim(),
+                  themeChoice: "generated",
+                  sceneSpec,
+                  topics: topics.map((t) =>
+                    t.id === first.id ? { ...t, title: topic.trim() } : t,
+                  ),
+                  topic:
+                    (project.activeTopicId || "initial") === first.id
+                      ? topic.trim()
+                      : project.topic,
+                };
+              });
+            else
+              s.add({
+                ...createProject(name.trim(), topic.trim()),
+                sceneDescription: descriptionText.trim(),
+                themeChoice: "generated",
+                sceneSpec,
+                themeConfig: presets.classroom,
+              });
+            setComposing(false);
+            setCreate(false);
+            setEditingId(null);
+            setName("");
+            setTopic("");
+          }}
+        />
       )}
       {manage !== null && (
         <div className="scrim">

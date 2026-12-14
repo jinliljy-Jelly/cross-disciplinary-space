@@ -1,3 +1,4 @@
+import type { SceneSpec } from "./scene/spec";
 import type { ThemeChoice, ThemeConfig } from "./themes";
 export type AvatarState =
   "entering" | "idle" | "listening" | "thinking" | "speaking" | "leaving";
@@ -31,6 +32,7 @@ export interface DiscussionTopic {
   relations?: IdeaRelation[];
 }
 export interface Project {
+  sceneSpec?: SceneSpec;
   coreModelUrl?: string;
   sceneDescription?: string;
   themeChoice?: ThemeChoice;

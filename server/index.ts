@@ -1,3 +1,4 @@
+import { registerSceneCompose } from "./sceneCompose";
 import { registerTripo } from "./tripo";
 import { themeSchema } from "../src/themes";
 import Fastify from "fastify";
@@ -151,5 +152,6 @@ app.post("/api/v1/ai/:task", async (req, res) => {
     return res.code(502).send({ error: "模型响应失败，请重试" });
   }
 });
+await registerSceneCompose(app);
 await registerTripo(app);
 app.listen({ port: Number(process.env.PORT || 3001), host: "127.0.0.1" });

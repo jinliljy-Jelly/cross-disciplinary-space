@@ -1,0 +1,1801 @@
+{
+  "requestId": "calibration-garden",
+  "spec": {
+    "version": 1,
+    "title": "生态交流庭院",
+    "summary": "低多边形生态庭院场景：以六边形种植塔为中心，四周环绕花池、长椅与廊架，四色统一为暖白、木色、草绿与石灰；前景留空，建筑退至后方。",
+    "seed": 2026,
+    "environment": {
+      "sky": "#e8e4dd",
+      "ground": "#cfc6b8",
+      "groundSize": [
+        28,
+        28
+      ],
+      "fogNear": 24,
+      "fogFar": 55
+    },
+    "materials": [
+      {
+        "id": "cream",
+        "color": "#eee5d9",
+        "roughness": 0.75,
+        "metalness": 0,
+        "emissive": "#000000"
+      },
+      {
+        "id": "wood",
+        "color": "#b07a4a",
+        "roughness": 0.8,
+        "metalness": 0,
+        "emissive": "#000000"
+      },
+      {
+        "id": "leaf",
+        "color": "#6f9a56",
+        "roughness": 0.9,
+        "metalness": 0,
+        "emissive": "#000000"
+      },
+      {
+        "id": "stone",
+        "color": "#9a958c",
+        "roughness": 0.85,
+        "metalness": 0,
+        "emissive": "#000000"
+      },
+      {
+        "id": "soil",
+        "color": "#6b5642",
+        "roughness": 1,
+        "metalness": 0,
+        "emissive": "#000000"
+      }
+    ],
+    "lighting": {
+      "ambient": 2.2,
+      "sunColor": "#fff2df",
+      "sunIntensity": 2.8,
+      "sunPosition": [
+        -5,
+        9,
+        6
+      ],
+      "points": [
+        {
+          "position": [
+            -6,
+            3,
+            -2
+          ],
+          "color": "#ffe6c4",
+          "intensity": 8,
+          "distance": 14
+        }
+      ]
+    },
+    "definitions": [
+      {
+        "id": "planter",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  1.6,
+                  0.5,
+                  0.9
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "stone",
+              "position": [
+                0,
+                0.25,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  1.4,
+                  0.1,
+                  0.7
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "soil",
+              "position": [
+                0,
+                0.52,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.32,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "leaf",
+              "position": [
+                -0.4,
+                0.85,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                0.7,
+                0.8,
+                0.7
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.28,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "leaf",
+              "position": [
+                0.35,
+                0.8,
+                0.12
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.2,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "leaf",
+              "position": [
+                0.05,
+                0.95,
+                -0.15
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                0.7,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "bench",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  1.8,
+                  0.12,
+                  0.5
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "wood",
+              "position": [
+                0,
+                0.45,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  1.8,
+                  0.4,
+                  0.08
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "wood",
+              "position": [
+                0,
+                0.72,
+                -0.22
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.14,
+                  0.45,
+                  0.44
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "stone",
+              "position": [
+                -0.72,
+                0.22,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.14,
+                  0.45,
+                  0.44
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "stone",
+              "position": [
+                0.72,
+                0.22,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "tree",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.16,
+                "topRadius": 0.1,
+                "height": 1.6,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "wood",
+              "position": [
+                0,
+                0.8,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.85,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "leaf",
+              "position": [
+                0,
+                2.1,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                0.8,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "leaf",
+              "position": [
+                0.45,
+                1.55,
+                0.2
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.42,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "leaf",
+              "position": [
+                -0.4,
+                1.7,
+                -0.22
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "pergola",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  2.4,
+                  0.18,
+                  0.18
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "wood",
+              "position": [
+                0,
+                2.5,
+                -1
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  2.4,
+                  0.18,
+                  0.18
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "wood",
+              "position": [
+                0,
+                2.5,
+                1
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.18,
+                  0.18,
+                  2.2
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "wood",
+              "position": [
+                -1.1,
+                2.68,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.18,
+                  0.18,
+                  2.2
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "wood",
+              "position": [
+                1.1,
+                2.68,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.2,
+                  2.5,
+                  0.2
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "wood",
+              "position": [
+                -1.1,
+                1.25,
+                -1
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.2,
+                  2.5,
+                  0.2
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "wood",
+              "position": [
+                1.1,
+                1.25,
+                -1
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.2,
+                  2.5,
+                  0.2
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "wood",
+              "position": [
+                -1.1,
+                1.25,
+                1
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.2,
+                  2.5,
+                  0.2
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "wood",
+              "position": [
+                1.1,
+                1.25,
+                1
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.55,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "leaf",
+              "position": [
+                -0.6,
+                2.9,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1.4,
+                0.4,
+                1.2
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "leaf",
+              "position": [
+                0.55,
+                2.85,
+                -0.1
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1.3,
+                0.45,
+                1.1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "lamp",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.12,
+                "topRadius": 0.1,
+                "height": 2.2,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "stone",
+              "position": [
+                0,
+                1.1,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.28,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "cream",
+              "position": [
+                0,
+                2.35,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cone",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.34,
+                "topRadius": 0.5,
+                "height": 0.3,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "wood",
+              "position": [
+                0,
+                2.62,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "notice",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  1.1,
+                  0.8,
+                  0.08
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "wood",
+              "position": [
+                0,
+                1.35,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.12,
+                  1.3,
+                  0.12
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "wood",
+              "position": [
+                -0.35,
+                0.65,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.12,
+                  1.3,
+                  0.12
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "wood",
+              "position": [
+                0.35,
+                0.65,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.92,
+                  0.62,
+                  0.02
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "cream",
+              "position": [
+                0,
+                1.35,
+                0.06
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "centerpiece",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.85,
+                "topRadius": 0.7,
+                "height": 0.6,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "stone",
+              "position": [
+                0,
+                0.3,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.5,
+                "topRadius": 0.62,
+                "height": 1.1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "leaf",
+              "position": [
+                0,
+                1.1,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.8,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 90
+              },
+              "material": "leaf",
+              "position": [
+                0,
+                1.85,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                0.7,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.06,
+                "topRadius": 0.05,
+                "height": 0.5,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "wood",
+              "position": [
+                0,
+                2.15,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "torus",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.3,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.06,
+                "thetaLength": 180
+              },
+              "material": "cream",
+              "position": [
+                0,
+                2.4,
+                0
+              ],
+              "rotation": [
+                90,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.16,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "leaf",
+              "position": [
+                0.6,
+                0.75,
+                0.3
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.14,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "leaf",
+              "position": [
+                -0.55,
+                0.8,
+                0.35
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.13,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180
+              },
+              "material": "leaf",
+              "position": [
+                0.1,
+                0.7,
+                -0.62
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    ],
+    "instances": [
+      {
+        "id": "core-planter",
+        "definition": "centerpiece",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1.2,
+          1.2,
+          1.2
+        ],
+        "role": "core"
+      },
+      {
+        "id": "planter-left",
+        "definition": "planter",
+        "position": [
+          -5.6,
+          0,
+          -1.6
+        ],
+        "rotation": [
+          0,
+          25,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment"
+      },
+      {
+        "id": "planter-right",
+        "definition": "planter",
+        "position": [
+          5.6,
+          0,
+          -1.6
+        ],
+        "rotation": [
+          0,
+          -25,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment"
+      },
+      {
+        "id": "planter-back",
+        "definition": "planter",
+        "position": [
+          -2.2,
+          0,
+          -5.4
+        ],
+        "rotation": [
+          0,
+          10,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment"
+      },
+      {
+        "id": "planter-back2",
+        "definition": "planter",
+        "position": [
+          2.2,
+          0,
+          -5.4
+        ],
+        "rotation": [
+          0,
+          -10,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment"
+      },
+      {
+        "id": "bench-left",
+        "definition": "bench",
+        "position": [
+          -5.2,
+          0,
+          1.8
+        ],
+        "rotation": [
+          0,
+          90,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment"
+      },
+      {
+        "id": "bench-right",
+        "definition": "bench",
+        "position": [
+          5.2,
+          0,
+          1.8
+        ],
+        "rotation": [
+          0,
+          -90,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment"
+      },
+      {
+        "id": "bench-far",
+        "definition": "bench",
+        "position": [
+          0,
+          0,
+          -6.2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment"
+      },
+      {
+        "id": "tree-l1",
+        "definition": "tree",
+        "position": [
+          -6.4,
+          0,
+          -6.5
+        ],
+        "rotation": [
+          0,
+          15,
+          0
+        ],
+        "scale": [
+          1.1,
+          1.1,
+          1.1
+        ],
+        "role": "environment"
+      },
+      {
+        "id": "tree-r1",
+        "definition": "tree",
+        "position": [
+          6.4,
+          0,
+          -6.5
+        ],
+        "rotation": [
+          0,
+          -20,
+          0
+        ],
+        "scale": [
+          1.25,
+          1.3,
+          1.25
+        ],
+        "role": "environment"
+      },
+      {
+        "id": "tree-l2",
+        "definition": "tree",
+        "position": [
+          -7.4,
+          0,
+          -3.2
+        ],
+        "rotation": [
+          0,
+          5,
+          0
+        ],
+        "scale": [
+          0.9,
+          0.95,
+          0.9
+        ],
+        "role": "environment"
+      },
+      {
+        "id": "tree-r2",
+        "definition": "tree",
+        "position": [
+          7.6,
+          0,
+          -3.4
+        ],
+        "rotation": [
+          0,
+          40,
+          0
+        ],
+        "scale": [
+          1,
+          1.05,
+          1
+        ],
+        "role": "environment"
+      },
+      {
+        "id": "pergola-left",
+        "definition": "pergola",
+        "position": [
+          -8.2,
+          0,
+          2.4
+        ],
+        "rotation": [
+          0,
+          90,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment"
+      },
+      {
+        "id": "pergola-right",
+        "definition": "pergola",
+        "position": [
+          8.2,
+          0,
+          2.4
+        ],
+        "rotation": [
+          0,
+          -90,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment"
+      },
+      {
+        "id": "lamp-left",
+        "definition": "lamp",
+        "position": [
+          -4.6,
+          0,
+          4.8
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment"
+      },
+      {
+        "id": "lamp-right",
+        "definition": "lamp",
+        "position": [
+          4.6,
+          0,
+          4.8
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment"
+      },
+      {
+        "id": "notice-board",
+        "definition": "notice",
+        "position": [
+          -7.2,
+          0,
+          5.6
+        ],
+        "rotation": [
+          0,
+          35,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment"
+      }
+    ]
+  },
+  "summary": "低多边形生态庭院场景：以六边形种植塔为中心，四周环绕花池、长椅与廊架，四色统一为暖白、木色、草绿与石灰；前景留空，建筑退至后方。",
+  "warnings": []
+}
