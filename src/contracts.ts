@@ -127,7 +127,15 @@ export const roster: Member[] = [
     kind: "ai",
   },
 ];
-export const uid = () => crypto.randomUUID();
+// crypto.randomUUID 仅在安全上下文（HTTPS 或 localhost）可用；
+// HTTP + 公网 IP 属于非安全上下文，需要降级实现。
+export const uid = () =>
+  typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+      });
 export function createProject(
   name: string,
   topic: string,
