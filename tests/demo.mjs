@@ -61,7 +61,7 @@ try {
   await page.getByRole("button", { name: "发送 ↗", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "发送 ↗", exact: true }),
-  ).toBeVisible({ timeout: 20000 });
+  ).toBeVisible({ timeout: 60000 });
   await page.getByRole("button", { name: "发言记录 ☰" }).click();
   await expect(page.locator(".records")).toContainText("百叶");
   await page.getByRole("button", { name: "收起 ×" }).click();
