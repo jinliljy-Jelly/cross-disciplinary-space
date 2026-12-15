@@ -80,6 +80,18 @@ header {
 .header-right {
   padding-left: 15px;
 }
+.branch-tag {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #6a5a85f0;
+  color: #fff;
+  font-size: 11px;
+  padding: 2px 10px;
+  border-radius: 8px;
+  pointer-events: none;
+}
 .status-dot,
 .dot {
   width: 6px;
