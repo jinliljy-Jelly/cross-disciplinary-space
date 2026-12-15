@@ -351,10 +351,16 @@ export function Room({
     let framedVersion = wideScene ? 2 : 1;
     swapEnvironment.current = (spec) => {
       let candidate: BuiltScene | undefined;
+      const v2Record =
+        spec && (spec as { version?: number }).version === 2 ? spec : null;
       try {
-        if (spec) candidate = buildScene(spec);
+        if (spec && !v2Record) candidate = buildScene(spec);
       } catch (e) {
         onLoad("场景构建失败：" + (e as Error).message);
+        return;
+      }
+      if (v2Record) {
+        onLoad("该场景由 V2 生成，当前版本暂不支持，已回退默认环境");
         return;
       }
       composed?.dispose();

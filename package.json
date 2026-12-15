@@ -7,6 +7,9 @@
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "dev:main": "node scripts/dev-server.mjs main 5174 3001",
+    "dev:v1": "node scripts/dev-server.mjs scene-v1 5175 3002",
+    "dev:v2": "node scripts/dev-server.mjs scene-v2 5176 3003",
     "server": "tsx --env-file-if-exists=.env server/index.ts",
     "start": "tsx --env-file-if-exists=.env server/index.ts",
     "build": "tsc --noEmit && vite build",

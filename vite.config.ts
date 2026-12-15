@@ -3,6 +3,17 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
   return {
     base: env.VITE_DEMO_ONLY === "true" ? "/cross-disciplinary-space/" : "./",
-    server: { proxy: { "/api": "http://127.0.0.1:3001" } },
+    server: {
+      proxy: {
+        "/api": env.VITE_PROXY_TARGET || "http://127.0.0.1:3001",
+      },
+      port: Number(env.VITE_DEV_PORT || 5173),
+      strictPort: true,
+    },
+    define: {
+      "import.meta.env.VITE_BRANCH_TAG": JSON.stringify(
+        env.VITE_BRANCH_TAG || "",
+      ),
+    },
   };
 });

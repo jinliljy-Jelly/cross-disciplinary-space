@@ -359,6 +359,11 @@ function App() {
           <span>{p.slots.filter(Boolean).length} / 4</span>
           <button onClick={() => setRecords(!records)}>发言记录 ☰</button>
         </div>
+        {import.meta.env.VITE_BRANCH_TAG && (
+          <span className="branch-tag" title="当前运行的开发分支">
+            {import.meta.env.VITE_BRANCH_TAG}
+          </span>
+        )}
       </header>
       <div className="topic" ref={topicArea}>
         <button
