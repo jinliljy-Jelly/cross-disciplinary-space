@@ -1,37 +1,100 @@
 import * as T from "three";
+import { parseScene, type SceneSpec, type SceneNode } from "./spec";
 import {
-  parseScene,
-  type SceneSpec,
-  type SceneNode,
-  type GeometrySpec,
-} from "./spec";
-export function makeGeometry(g: GeometrySpec): T.BufferGeometry {
-  switch (g.type) {
-    case "box":
-      return new T.BoxGeometry(...g.size);
-    case "sphere":
-      return new T.SphereGeometry(
-        g.radius,
-        12,
-        8,
-        0,
-        Math.PI * 2,
-        0,
-        T.MathUtils.degToRad(g.thetaLength),
-      );
-    case "cylinder":
-      return new T.CylinderGeometry(g.topRadius, g.radius, g.height, 12);
-    case "cone":
-      return new T.ConeGeometry(g.radius, g.height, 12);
-    case "torus":
-      return new T.TorusGeometry(g.radius, g.tube, 6, 12);
-    case "capsule":
-      return new T.CapsuleGeometry(g.radius, g.height, 4, 8);
-    case "plane":
-      return new T.PlaneGeometry(g.size[0], g.size[1]);
-    case "polyhedron":
-      return new T.DodecahedronGeometry(g.radius, 0);
-  }
+  makeGeometry,
+  makeTerrain,
+  expandInstances,
+  terrainHeight,
+} from "./procedural";
+export { makeGeometry, expandInstances, terrainHeight } from "./procedural";
+const protectedBox = new T.Box3(
+  new T.Vector3(-4.1, 0.13, -2),
+  new T.Vector3(4.1, 3.6, 2.8),
+);
+export const avatarTargets = [
+  [-3, 1.7, 1.25],
+  [-1.55, 1.7, -0.85],
+  [1.55, 1.7, -0.85],
+  [3, 1.7, 1.25],
+].flatMap(([x, y, z]) =>
+  [
+    [x, y, z],
+    [x, y + 0.55, z],
+    [x - 0.2, y + 0.25, z],
+    [x + 0.2, y + 0.25, z],
+  ].map((p) => new T.Vector3(...(p as [number, number, number]))),
+);
+const defaultCamera = new T.Vector3(0, 5.5, 19);
+const compositionCamera = new T.PerspectiveCamera(36, 1.6, 0.1, 80);
+compositionCamera.position.copy(defaultCamera);
+compositionCamera.lookAt(0, 1.8, 0);
+compositionCamera.updateMatrixWorld(true);
+function centerInView(box: T.Box3) {
+  if (box.max.y <= 0.13) return true;
+  const p = box.getCenter(new T.Vector3()).project(compositionCamera);
+  return Math.abs(p.x) <= 0.95 && p.z < 1;
+}
+export function blocksView(
+  box: T.Box3,
+  camera: T.Vector3,
+  targets = avatarTargets,
+): boolean {
+  return targets.some((target) => {
+    const distance = camera.distanceTo(target);
+    const hit = new T.Ray(
+      camera,
+      target.clone().sub(camera).normalize(),
+    ).intersectBox(box, new T.Vector3());
+    return hit !== null && hit.distanceTo(camera) < distance - 0.15;
+  });
+}
+function transform(
+  o: T.Object3D,
+  t: { position: number[]; rotation: number[]; scale: number[] },
+) {
+  o.position.fromArray(t.position);
+  o.rotation.set(
+    ...(t.rotation.map(T.MathUtils.degToRad) as [number, number, number]),
+  );
+  o.scale.fromArray(t.scale);
+}
+function nodeObject(
+  n: SceneNode,
+  geometry: (g: any) => T.BufferGeometry,
+  mats: Map<string, T.Material>,
+): T.Object3D {
+  const o =
+    n.kind === "group"
+      ? new T.Group()
+      : new T.Mesh(geometry(n.geometry), mats.get(n.material));
+  if (n.kind === "group")
+    n.children.forEach((c) => o.add(nodeObject(c, geometry, mats)));
+  transform(o, n);
+  return o;
+}
+function leafBounds(item: T.Object3D): { mesh: T.Mesh; box: T.Box3 }[] {
+  item.updateMatrixWorld(true);
+  const leaves: { mesh: T.Mesh; box: T.Box3 }[] = [];
+  item.traverse((o) => {
+    if (o instanceof T.Mesh) {
+      o.geometry.computeBoundingBox();
+      leaves.push({
+        mesh: o,
+        box: o.geometry.boundingBox!.clone().applyMatrix4(o.matrixWorld),
+      });
+    }
+  });
+  return leaves;
+}
+function within(b: T.Box3, width: number, depth: number) {
+  return (
+    b.min.x >= -width / 2 - 0.001 &&
+    b.max.x <= width / 2 + 0.001 &&
+    b.min.z >= -depth / 2 - 0.001 &&
+    b.max.z <= depth / 2 + 0.001 &&
+    b.min.y >= -3.5 &&
+    b.max.y <= 9
+  );
 }
 export interface BuiltScene {
   root: T.Group;
@@ -40,32 +103,33 @@ export interface BuiltScene {
   triangles: number;
   meshCount: number;
   warnings: string[];
+  updateCutaway: (camera: T.Vector3) => boolean;
   dispose: () => void;
 }
 export function buildScene(input: unknown): BuiltScene {
   const spec = parseScene(input);
-  if (spec.materials.length > 31)
-    throw Error("材质总数超过32（包含地面材质），请合并材质");
-  const root = new T.Group();
+  if (spec.materials.length > 31) throw Error("材质总数超过32（包含地面）");
+  const root = new T.Group(),
+    core = new T.Group();
   root.name = "composed-environment";
-  const core = new T.Group();
   core.name = "composed-core";
   root.add(core);
-  const geometries = new Map<string, T.BufferGeometry>();
-  const mats = new Map<string, T.MeshStandardMaterial>();
+  const geometries = new Map<string, T.BufferGeometry>(),
+    mats = new Map<string, T.Material>();
   const extraMaterials: T.Material[] = [];
   let disposed = false;
-  function dispose() {
+  const dispose = () => {
     if (disposed) return;
     disposed = true;
+    root.removeFromParent();
     root.traverse((o) => {
       if (o instanceof T.Light && o.shadow) o.shadow.dispose();
       if (o instanceof T.InstancedMesh) o.dispose();
     });
-    root.removeFromParent();
-    for (const g of geometries.values()) g.dispose();
-    for (const m of [...mats.values(), ...extraMaterials]) m.dispose();
-  }
+    geometries.forEach((g) => g.dispose());
+    mats.forEach((m) => m.dispose());
+    extraMaterials.forEach((m) => m.dispose());
+  };
   try {
     for (const m of spec.materials)
       mats.set(
@@ -78,53 +142,37 @@ export function buildScene(input: unknown): BuiltScene {
           side: T.DoubleSide,
         }),
       );
-    function geometry(g: GeometrySpec) {
+    const geometry = (g: any) => {
       const key = JSON.stringify(g);
       if (!geometries.has(key)) geometries.set(key, makeGeometry(g));
       return geometries.get(key)!;
-    }
-    function transform(
-      o: T.Object3D,
-      t: { position: number[]; rotation: number[]; scale: number[] },
-    ) {
-      o.position.fromArray(t.position);
-      o.rotation.set(
-        ...(t.rotation.map(T.MathUtils.degToRad) as [number, number, number]),
-      );
-      o.scale.fromArray(t.scale);
-    }
-    function node(n: SceneNode): T.Object3D {
-      let o: T.Object3D;
-      if (n.kind === "group") {
-        o = new T.Group();
-        for (const c of n.children) o.add(node(c));
-      } else {
-        const m = new T.Mesh(geometry(n.geometry), mats.get(n.material)!);
-        m.castShadow = true;
-        m.receiveShadow = true;
-        o = m;
-      }
-      transform(o, n);
-      return o;
-    }
-    const definitions = new Map(spec.definitions.map((d) => [d.id, d.node]));
-    const objects: T.Object3D[] = [];
-    let triangles = 2,
-      meshCount = 0;
-    const protectedBox = new T.Box3(
-      new T.Vector3(-4.1, 0.13, -2),
-      new T.Vector3(4.1, 3.6, 2.8),
-    );
+    };
+    const defs = new Map(spec.definitions.map((d) => [d.id, d.node]));
+    const batches = new Map<
+      string,
+      { geo: T.BufferGeometry; mat: T.Material; matrices: T.Matrix4[] }
+    >();
+    const cutaways: { mesh: T.Mesh; box: T.Box3 }[] = [];
     const [width, depth] = spec.environment.groundSize;
-    for (const i of spec.instances) {
+    let meshCount = 0,
+      triangles = spec.environment.terrain ? 48 * 48 * 2 : 2;
+    for (const i of expandInstances(spec)) {
       const item = new T.Group();
       item.name = i.id;
-      item.add(node(definitions.get(i.definition)!));
+      item.add(nodeObject(defs.get(i.definition)!, geometry, mats));
       transform(item, i);
-      item.updateMatrixWorld(true);
+      const leaves = leafBounds(item);
+      for (const leaf of leaves) {
+        meshCount++;
+        triangles +=
+          (leaf.mesh.geometry.index?.count ||
+            leaf.mesh.geometry.attributes.position.count) / 3;
+      }
+      if (meshCount > 300 || triangles > 150000)
+        throw Error("场景超过300个网格部件或150000个三角面");
       if (i.role === "core") {
-        const b = new T.Box3().setFromObject(item);
-        const size = b.getSize(new T.Vector3());
+        const b = new T.Box3().setFromObject(item),
+          size = b.getSize(new T.Vector3());
         const holder = new T.Group();
         holder.add(item);
         holder.scale.setScalar(1.5 / Math.max(size.x, size.y, size.z));
@@ -133,86 +181,70 @@ export function buildScene(input: unknown): BuiltScene {
           center = fit.getCenter(new T.Vector3());
         holder.position.set(-center.x, 1.2 - fit.min.y, 0.75 - center.z);
         holder.traverse((o) => {
-          if ((o as T.Mesh).isMesh) o.userData.generated = true;
+          if (o instanceof T.Mesh) {
+            o.userData.generated = true;
+            o.castShadow = true;
+            o.receiveShadow = true;
+          }
         });
         core.add(holder);
-      } else {
-        const b = new T.Box3().setFromObject(item);
-        if (
-          b.min.x < -width / 2 ||
-          b.max.x > width / 2 ||
-          b.min.z < -depth / 2 ||
-          b.max.z > depth / 2 ||
-          b.min.y < -0.15 ||
-          b.max.y > 9
-        )
-          throw Error("物体 " + i.id + " 超出场景边界");
-        if (b.intersectsBox(protectedBox))
-          throw Error(
-            "物体 " + i.id + " 侵入人物或讨论桌保护区，请放在两侧或背景",
-          );
-        objects.push(item);
+        continue;
       }
-      item.traverse((o) => {
-        const m = o as T.Mesh;
-        if (m.isMesh) {
-          meshCount++;
-          triangles +=
-            (m.geometry.index?.count || m.geometry.attributes.position.count) /
-            3;
+      for (const { mesh, box } of leaves) {
+        if (!within(box, width, depth))
+          throw Error("物体 " + i.id + " 超出场景边界");
+        // V1 preserves the existing whole-object protection behavior.
+        const checked =
+          spec.version === 1 ? new T.Box3().setFromObject(item) : box;
+        if (checked.intersectsBox(protectedBox))
+          throw Error("物体 " + i.id + " 侵入人物或讨论桌保护区");
+        if (
+          spec.version === 2 &&
+          box.max.y > 0.3 &&
+          blocksView(box, defaultCamera)
+        )
+          throw Error("物体 " + i.id + " 遮挡默认视角人物");
+        if (i.cutaway && box.max.y > 1.2) {
+          const visible = new T.Mesh(mesh.geometry, mesh.material);
+          visible.applyMatrix4(mesh.matrixWorld);
+          visible.castShadow = true;
+          visible.receiveShadow = true;
+          root.add(visible);
+          cutaways.push({ mesh: visible, box });
+        } else {
+          const material = mesh.material as T.Material,
+            key = mesh.geometry.uuid + material.uuid;
+          const batch = batches.get(key) || {
+            geo: mesh.geometry,
+            mat: material,
+            matrices: [],
+          };
+          batch.matrices.push(mesh.matrixWorld.clone());
+          batches.set(key, batch);
         }
-      });
+      }
     }
-    if (triangles > 150000) throw Error("场景超过150000个三角面");
-    // Batch matching leaf geometry/material pairs while retaining per-instance matrices.
-    const batches = new Map<
-      string,
-      { geo: T.BufferGeometry; mat: T.Material; matrices: T.Matrix4[] }
-    >();
-    for (const item of objects) {
-      item.updateMatrixWorld(true);
-      item.traverse((o) => {
-        const m = o as T.Mesh;
-        if (!m.isMesh) return;
-        const mat = m.material as T.Material;
-        const key = m.geometry.uuid + mat.uuid;
-        const batch = batches.get(key) || {
-          geo: m.geometry,
-          mat,
-          matrices: [],
-        };
-        batch.matrices.push(m.matrixWorld.clone());
-        batches.set(key, batch);
-      });
+    for (const b of batches.values()) {
+      const m = new T.InstancedMesh(b.geo, b.mat, b.matrices.length);
+      b.matrices.forEach((v, i) => m.setMatrixAt(i, v));
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.computeBoundingSphere();
+      root.add(m);
     }
-    for (const batch of batches.values()) {
-      const mesh = new T.InstancedMesh(
-        batch.geo,
-        batch.mat,
-        batch.matrices.length,
-      );
-      batch.matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.computeBoundingSphere();
-      root.add(mesh);
-    }
-    const ground = geometry({
-      type: "box",
-      size: [width, 0.12, depth],
-      radius: 0.5,
-      topRadius: 0.5,
-      height: 1,
-      tube: 0.15,
-      thetaLength: 180,
-    });
+    const ground = makeTerrain(spec);
+    geometries.set("__ground", ground);
+    ground.computeBoundingBox();
+    if (ground.boundingBox!.min.y < -3.5 || ground.boundingBox!.max.y > 9)
+      throw Error("地形高度超出边界");
     const groundMat = new T.MeshStandardMaterial({
       color: spec.environment.ground,
       roughness: 0.9,
+      side: T.DoubleSide,
     });
     extraMaterials.push(groundMat);
     const floor = new T.Mesh(ground, groundMat);
-    floor.position.y = -0.07;
+    floor.position.y = spec.environment.terrain ? 0 : -0.01;
     floor.receiveShadow = true;
     root.add(floor);
     root.add(
@@ -232,122 +264,181 @@ export function buildScene(input: unknown): BuiltScene {
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.045;
     Object.assign(sun.shadow.camera, {
-      left: -12,
-      right: 12,
-      top: 12,
-      bottom: -12,
+      left: -width / 2,
+      right: width / 2,
+      top: depth / 2,
+      bottom: -depth / 2,
+      near: 0.1,
+      far: 65,
     });
     root.add(sun);
     for (const p of spec.lighting.points) {
-      const l = new T.PointLight(p.color, p.intensity, p.distance, 2);
-      l.position.fromArray(p.position);
-      root.add(l);
+      const light = new T.PointLight(p.color, p.intensity, p.distance, 2);
+      light.position.fromArray(p.position);
+      root.add(light);
     }
-    return { root, core, spec, triangles, meshCount, warnings: [], dispose };
+    return {
+      root,
+      core,
+      spec,
+      meshCount,
+      triangles,
+      warnings: [],
+      dispose,
+      updateCutaway(camera) {
+        let changed = false;
+        for (const c of cutaways) {
+          const visible = !blocksView(c.box, camera);
+          if (c.mesh.visible !== visible) {
+            c.mesh.visible = visible;
+            changed = true;
+          }
+        }
+        return changed;
+      },
+    };
   } catch (e) {
     dispose();
     throw e;
   }
 }
-
-/** Resolve positioning only; object designs remain AI-authored. Strict buildScene validates the result. */
 export function fitSceneLayout(input: unknown): {
   spec: SceneSpec;
   warnings: string[];
 } {
-  const spec = parseScene(input);
-  const warnings: string[] = [];
-  const defs = new Map(spec.definitions.map((d) => [d.id, d.node]));
-  const [width, depth] = spec.environment.groundSize;
-  const material = new T.MeshBasicMaterial();
-  const resources: T.BufferGeometry[] = [];
-  function apply(
-    o: T.Object3D,
-    t: { position: number[]; rotation: number[]; scale: number[] },
-  ) {
-    o.position.fromArray(t.position);
-    o.rotation.set(
-      ...(t.rotation.map(T.MathUtils.degToRad) as [number, number, number]),
-    );
-    o.scale.fromArray(t.scale);
-  }
-  function make(n: SceneNode): T.Object3D {
-    let o: T.Object3D;
-    if (n.kind === "group") {
-      o = new T.Group();
-      n.children.forEach((c) => o.add(make(c)));
-    } else {
-      const g = makeGeometry(n.geometry);
-      resources.push(g);
-      o = new T.Mesh(g, material);
-    }
-    apply(o, n);
-    return o;
-  }
-  const protectedBox = new T.Box3(
-    new T.Vector3(-4.1, 0.13, -2),
-    new T.Vector3(4.1, 3.6, 2.8),
-  );
+  const spec = parseScene(input),
+    warnings: string[] = [],
+    defs = new Map(spec.definitions.map((d) => [d.id, d.node]));
+  const [width, depth] = spec.environment.groundSize,
+    resources: T.BufferGeometry[] = [];
+  const material = new T.MeshBasicMaterial(),
+    mats = new Map(spec.materials.map((m) => [m.id, material]));
+  const geometry = (g: any) => {
+    const geo = makeGeometry(g);
+    resources.push(geo);
+    return geo;
+  };
+  const overrides = new Map(spec.layoutOverrides.map((o) => [o.id, o]));
   try {
-    for (const instance of spec.instances) {
-      if (instance.role === "core") continue;
-      const object = new T.Group();
-      object.add(make(defs.get(instance.definition)!));
-      apply(object, instance);
-      object.updateMatrixWorld(true);
-      const bounds = new T.Box3().setFromObject(object);
-      const size = bounds.getSize(new T.Vector3());
-      if (size.x > width - 0.2 || size.z > depth - 0.2 || size.y > 9)
-        throw Error("物体 " + instance.id + " 尺寸过大，请缩小组合物体");
-      let dy = bounds.min.y < -0.001 ? -bounds.min.y : 0;
-      bounds.translate(new T.Vector3(0, dy, 0));
-      let dx =
-        bounds.min.x < -width / 2 + 0.05
-          ? -width / 2 + 0.05 - bounds.min.x
-          : bounds.max.x > width / 2 - 0.05
-            ? width / 2 - 0.05 - bounds.max.x
-            : 0;
-      let dz =
-        bounds.min.z < -depth / 2 + 0.05
-          ? -depth / 2 + 0.05 - bounds.min.z
-          : bounds.max.z > depth / 2 - 0.05
-            ? depth / 2 - 0.05 - bounds.max.z
-            : 0;
-      bounds.translate(new T.Vector3(dx, 0, dz));
-      if (bounds.intersectsBox(protectedBox)) {
-        const shifts = [
-          new T.Vector3(-4.25 - bounds.max.x, 0, 0),
-          new T.Vector3(4.25 - bounds.min.x, 0, 0),
-          new T.Vector3(0, 0, -2.15 - bounds.max.z),
-        ];
-        const candidates = shifts
-          .filter((v) => {
-            const b = bounds.clone().translate(v);
-            return (
-              b.min.x >= -width / 2 + 0.02 &&
-              b.max.x <= width / 2 - 0.02 &&
-              b.min.z >= -depth / 2 + 0.02 &&
-              b.max.z <= depth / 2 - 0.02 &&
-              !b.intersectsBox(protectedBox)
-            );
-          })
-          .sort((a, b) => a.lengthSq() - b.lengthSq());
-        if (!candidates.length)
+    for (const i of expandInstances(spec)) {
+      if (i.role === "core") continue;
+      const item = new T.Group();
+      item.add(nodeObject(defs.get(i.definition)!, geometry, mats));
+      transform(item, i);
+      let leaves = leafBounds(item),
+        bounds = new T.Box3().setFromObject(item),
+        size = bounds.getSize(new T.Vector3());
+      const factor = Math.min(
+        1,
+        (width - 0.2) / size.x,
+        (depth - 0.2) / size.z,
+        8.8 / size.y,
+      );
+      if (factor < 1) {
+        if (spec.version === 1 || factor < 0.35)
           throw Error(
-            "物体 " + instance.id + " 无法在讨论区外容纳，请缩小物体",
+            "物体 " +
+              i.id +
+              " 尺寸过大：" +
+              size
+                .toArray()
+                .map((v) => v.toFixed(1))
+                .join("×"),
           );
-        dx += candidates[0].x;
-        dz += candidates[0].z;
+        i.scale = i.scale.map((v) => v * factor) as [number, number, number];
+        if (spec.distributions.length)
+          overrides.set(i.id, {
+            id: i.id,
+            position: i.position,
+            scale: i.scale,
+          });
+        else spec.instances.find((v) => v.id === i.id)!.scale = i.scale;
+        transform(item, i);
+        leaves = leafBounds(item);
+        bounds = new T.Box3().setFromObject(item);
+        warnings.push("已按空间尺度缩放 " + i.id);
       }
-      if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) > 0.01) {
-        instance.position = [
-          instance.position[0] + dx,
-          instance.position[1] + dy,
-          instance.position[2] + dz,
+      const distribution = spec.distributions.find(
+        (d) => d.type === "scatter" && i.id.startsWith(d.id + "-"),
+      );
+      if (
+        distribution?.area &&
+        (i.position[0] < distribution.area[0] ||
+          i.position[0] > distribution.area[2] ||
+          i.position[2] < distribution.area[1] ||
+          i.position[2] > distribution.area[3])
+      )
+        warnings.push("已将 " + i.id + " 分布到附近空闲区域");
+      const lowSurface =
+        spec.version === 2 && bounds.max.y <= 0.13 && bounds.min.y >= -0.15;
+      const ground = lowSurface
+        ? 0
+        : terrainHeight(i.position[0], i.position[2], spec.environment.terrain);
+      const dy = bounds.min.y < ground - 0.001 ? ground - bounds.min.y : 0;
+      const dx =
+        bounds.min.x < -width / 2 + 0.02
+          ? -width / 2 + 0.02 - bounds.min.x
+          : bounds.max.x > width / 2 - 0.02
+            ? width / 2 - 0.02 - bounds.max.x
+            : 0;
+      const dz =
+        bounds.min.z < -depth / 2 + 0.02
+          ? -depth / 2 + 0.02 - bounds.min.z
+          : bounds.max.z > depth / 2 - 0.02
+            ? depth / 2 - 0.02 - bounds.max.z
+            : 0;
+      const base = new T.Vector3(dx, dy, dz);
+      const valid = (shift: T.Vector3) => {
+        const boxes = spec.version === 1 ? [bounds] : leaves.map((l) => l.box);
+        return boxes.every((b) => {
+          const moved = b.clone().translate(shift);
+          return (
+            within(moved, width, depth) &&
+            !moved.intersectsBox(protectedBox) &&
+            !(
+              spec.version === 2 &&
+              moved.max.y > 0.3 &&
+              (blocksView(moved, defaultCamera) || !centerInView(moved))
+            )
+          );
+        });
+      };
+      let chosen: T.Vector3 | undefined = valid(base) ? base : undefined;
+      if (!chosen) {
+        const candidates = [
+          new T.Vector3(-4.3 - bounds.max.x, dy, dz),
+          new T.Vector3(4.3 - bounds.min.x, dy, dz),
+          new T.Vector3(dx, dy, -3.3 - bounds.max.z),
         ];
-        warnings.push("已调整 " + instance.id + " 的落地或避让位置");
+        // Move by small increments along the planned zone before larger displacements.
+        for (let r = 0.5; r <= 20; r += 0.5)
+          candidates.push(
+            base.clone().add(new T.Vector3(0, 0, -r)),
+            base.clone().add(new T.Vector3(-r, 0, 0)),
+            base.clone().add(new T.Vector3(r, 0, 0)),
+          );
+        chosen = candidates
+          .filter(valid)
+          .sort((a, b) => a.lengthSq() - b.lengthSq())[0];
+      }
+      if (!chosen)
+        throw Error("物体 " + i.id + " 无法避让讨论区或人物视线，请调整设计");
+      if (chosen.length() > 0.01) {
+        const position = new T.Vector3(...i.position).add(chosen).toArray() as [
+          number,
+          number,
+          number,
+        ];
+        if (spec.distributions.length)
+          overrides.set(i.id, { ...overrides.get(i.id), id: i.id, position });
+        else {
+          const target = spec.instances.find((v) => v.id === i.id)!;
+          target.position = position;
+        }
+        warnings.push("已调整 " + i.id + " 的落地、避让或视线位置");
       }
     }
+    spec.layoutOverrides = [...overrides.values()];
   } finally {
     resources.forEach((g) => g.dispose());
     material.dispose();

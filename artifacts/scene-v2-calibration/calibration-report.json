@@ -1,0 +1,110 @@
+{
+  "sceneRequests": 7,
+  "modelCalls": 17,
+  "promptTokens": 38137,
+  "completionTokens": 53131,
+  "tripoTasks": 0,
+  "initialFailures": [
+    {
+      "case": "treehouse",
+      "reason": "object size",
+      "calls": 3,
+      "promptTokens": 12419,
+      "completionTokens": 16228
+    },
+    {
+      "case": "underwater",
+      "reason": "scatter capacity",
+      "calls": 3,
+      "promptTokens": 8975,
+      "completionTokens": 10098
+    }
+  ],
+  "successfulCases": [
+    {
+      "case": "mars",
+      "metrics": {
+        "calls": 2,
+        "promptTokens": 2425,
+        "completionTokens": 5619,
+        "totalMs": 14139,
+        "stages": {
+          "planning": 3653,
+          "modeling": 10486
+        }
+      },
+      "quality": {
+        "meshCount": 100,
+        "triangles": 10680
+      }
+    },
+    {
+      "case": "temple",
+      "metrics": {
+        "calls": 2,
+        "promptTokens": 2351,
+        "completionTokens": 4778,
+        "totalMs": 11985,
+        "stages": {
+          "planning": 2972,
+          "modeling": 9013
+        }
+      },
+      "quality": {
+        "meshCount": 72,
+        "triangles": 6544
+      }
+    },
+    {
+      "case": "treehouse",
+      "metrics": {
+        "calls": 2,
+        "promptTokens": 2240,
+        "completionTokens": 5020,
+        "totalMs": 11738,
+        "stages": {
+          "planning": 2091,
+          "modeling": 9647
+        }
+      },
+      "quality": {
+        "meshCount": 138,
+        "triangles": 16444
+      }
+    },
+    {
+      "case": "underwater",
+      "metrics": {
+        "calls": 2,
+        "promptTokens": 2485,
+        "completionTokens": 4948,
+        "totalMs": 12570,
+        "stages": {
+          "planning": 3382,
+          "modeling": 9188
+        }
+      },
+      "quality": {
+        "meshCount": 78,
+        "triangles": 13548
+      }
+    },
+    {
+      "case": "rooftop",
+      "metrics": {
+        "calls": 3,
+        "promptTokens": 7242,
+        "completionTokens": 6440,
+        "totalMs": 15256,
+        "stages": {
+          "planning": 3073,
+          "modeling": 12183
+        }
+      },
+      "quality": {
+        "meshCount": 44,
+        "triangles": 2750
+      }
+    }
+  ]
+}

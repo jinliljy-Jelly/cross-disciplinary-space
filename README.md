@@ -113,3 +113,33 @@ POST /api/v1/ai/scene-compose 请求包含 name、topic、description、seed、r
 实际GPU渲染验收可设置 HARDWARE_GPU=1 后运行 node tests/scene-render.mjs；默认脚本用软件渲染做兼容检查，不能用来代表显卡帧率。预览人物使用轻量占位，正式项目保留原有人物形象。
 
 本机 RTX 4070 SUPER / D3D11 的三套真实 AI 场景四人渲染验收均为60 FPS。强制 SwiftShader 软件渲染约为12–14 FPS，效果和速度以实际显卡环境为准。
+
+## AI 组合场景 V1.1～V1.3
+
+选择“结合项目内容创建场景”，填写描述后点击“生成并预览”。生成依次显示空间规划、模型构建、布局检查和准备预览。旋转、缩放查看后确认创建或应用，取消时保留原场景。新组合场景采用更宽默认取景，人物和桌子位置保持固定。高大物体会按场景尺度适当缩放，拥挤的散布区域可扩展至空闲区域，并显示布局优化提示。
+
+### 数据与构建
+
+新结果为 SceneSpecV2，完整设计方案保存在 sceneSpec.plan。V1 和旧 themeConfig 按原有路径读取，无需数据库迁移。新增 roundedBox、extrude、lathe、tube、rock，以及 environment.terrain 和 distributions（array/path/scatter）。layoutOverrides 保存确定性避让和缩放结果。程序不执行 AI 返回的脚本或外部地址。
+
+挤出为简单二维轮廓沿 Z 轴居中挤出，旋转成型绕 Y 轴且轮廓高度递增，管道使用有限控制点。地形在讨论区平整，分布保留数量并避开讨论区与通道，复杂度预算按全部展开部件统计。墙体实例可声明 cutaway，镜头转动时临时隐藏遮挡人物的实体部件，复位后恢复。
+
+限制仍为 24 个定义、4 层节点、300 个展开部件、150000 个三角面（含地形）、31 个自定义材质加地面、2 个局部灯光和一个主阴影光源。超过预算的结果不会进入正式场景。
+
+### 生成接口
+
+POST /api/v1/ai/scene-compose 保留 name、topic、description、seed、requestId、projectId 请求字段。默认返回 JSON，包含 spec、plan、summary、quality、metrics 和 warnings。
+
+客户端使用 Accept application/x-ndjson 可接收逐行事件。progress 的 stage 为 planning、modeling、checking、preview，最终为 result 或 error。流式响应开始后的错误通过 error 事件传达。客户端必须同时检查 requestId 和 projectId。前端等待上限120秒，服务端总时限115秒。
+
+正常两次 DeepSeek 调用，全流程共享一次结构修复，最多三次调用。网络错误不重试。取消、离开预览和断开连接会中止上游及后续阶段。日志记录阶段耗时、调用次数和返回的 token 用量，不记录 API Key。本功能不调用 Tripo，已有核心模型仍复用。
+
+### 验证
+
+- npm test 包含契约、所有新建模工具、种子重建、预算、布局、两阶段修复、进度流和真实连接取消测试。
+- node --import tsx tests/scene-preview.mjs 使用模拟模型响应验证预览、重生成、失败保留、取消、保存及离线模式，不产生模型费用。
+- node tests/scene-v2-render.mjs 加载 artifacts/scene-v2-calibration 内已保存的五主题真实结果，验证原人物、旋转复位和本机显卡帧率，不请求生成。
+- node tests/scene-v2-resources.mjs 验证连续12次环境切换的几何资源数量稳定。
+- node tests/scene-v2-live.mjs 会调用真实 DeepSeek并产生用量。可传 treehouse,underwater 等逗号分隔名称，仅补测目标案例。
+
+本轮五个主题均已获得可校验结果，实际四人场景达到60FPS。校准共7次请求，其中2次为失败案例补测，共17次模型调用。记录位于 artifacts/scene-v2-calibration/calibration-report.json。性能结果来自本机硬件加速环境，其他电脑需单独测量。造型为低多边形近似，不包含精细建筑雕刻、动画或物理模拟。

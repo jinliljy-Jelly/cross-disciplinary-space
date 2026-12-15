@@ -64,8 +64,9 @@ export function Room({
     scene.background = new T.Color(theme.sky);
     scene.fog = new T.Fog(theme.sky, 24, 45);
     const camera = new T.PerspectiveCamera(36, 1, 0.1, 80);
-    camera.position.set(0, 4.3, 13.8);
-    camera.lookAt(0, 1.6, 0);
+    const wideScene = latestSpec.current?.version === 2;
+    camera.position.set(0, wideScene ? 5.5 : 4.3, wideScene ? 19 : 13.8);
+    camera.lookAt(0, wideScene ? 1.8 : 1.6, 0);
     let renderer: T.WebGLRenderer;
     try {
       renderer = new T.WebGLRenderer({ antialias: true });
@@ -81,7 +82,7 @@ export function Room({
     renderer.toneMappingExposure = 1.3;
     container.append(renderer.domElement);
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 1.6, 0);
+    controls.target.set(0, wideScene ? 1.8 : 1.6, 0);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.enablePan = false;
@@ -347,6 +348,7 @@ export function Room({
     environmentMode = false;
     let composed: BuiltScene | undefined;
     let loadedModel = false;
+    let framedVersion = wideScene ? 2 : 1;
     swapEnvironment.current = (spec) => {
       let candidate: BuiltScene | undefined;
       try {
@@ -357,6 +359,18 @@ export function Room({
       }
       composed?.dispose();
       composed = candidate;
+      const nextVersion = spec?.version === 2 ? 2 : 1;
+      if (nextVersion !== framedVersion) {
+        camera.position.set(
+          0,
+          nextVersion === 2 ? 5.5 : 4.3,
+          nextVersion === 2 ? 19 : 13.8,
+        );
+        controls.target.set(0, nextVersion === 2 ? 1.8 : 1.6, 0);
+        controls.update();
+        controls.saveState();
+        framedVersion = nextVersion;
+      }
       renderer.shadowMap.needsUpdate = true;
       legacyEnvironment.visible = !composed;
       if (composed) {
@@ -374,7 +388,7 @@ export function Room({
       }
       dog.visible = !composed && !loadedModel && theme.centralObject === "dog";
       centerpiece.visible = !composed && !loadedModel;
-      container.dataset.sceneVersion = spec ? "1" : "legacy";
+      container.dataset.sceneVersion = spec ? String(spec.version) : "legacy";
     };
     swapEnvironment.current(latestSpec.current);
     if (modelUrl)
@@ -594,6 +608,7 @@ export function Room({
       if (fpsTime >= 1) {
         const fps = Math.round(frameCount / fpsTime);
         container.dataset.fps = String(fps);
+        container.dataset.geometries = String(renderer.info.memory.geometries);
         lowFrames = fps < 27 ? lowFrames + 1 : 0;
         if (lowFrames >= 2 && renderer.getPixelRatio() > 0.5) {
           renderer.setPixelRatio(
@@ -637,6 +652,8 @@ export function Room({
       }
       tail.rotation.z = Math.sin(elapsed * 3) * 0.15;
       controls.update();
+      if (composed?.updateCutaway(camera.position))
+        renderer.shadowMap.needsUpdate = true;
       backWall.visible =
         theme.environment !== "mars" && camera.position.z > -2.8;
       leftWall.visible =

@@ -4,7 +4,7 @@ import { roster, type Member } from "../contracts";
 import { DEMO_ONLY } from "../config";
 import { buildScene } from "./builder";
 import type { SceneSpec } from "./spec";
-import { exampleScene } from "./examples";
+import { exampleSceneV2 } from "./examplesV2";
 export function Composer({
   offline = false,
   name,
@@ -30,7 +30,8 @@ export function Composer({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [warnings, setWarnings] = useState<string[]>([]),
-    [load, setLoad] = useState("");
+    [load, setLoad] = useState(""),
+    [stage, setStage] = useState("planning");
   const request = useRef(0);
   const controller = useRef<AbortController | undefined>(undefined);
   const mounted = useRef(true);
@@ -52,9 +53,10 @@ export function Composer({
     if (busy) return;
     const token = ++request.current;
     controller.current = new AbortController();
-    const timeout = setTimeout(() => controller.current?.abort(), 90000);
+    const timeout = setTimeout(() => controller.current?.abort(), 120000);
     setBusy(true);
     setError("");
+    setStage("planning");
     try {
       let spec: SceneSpec;
       let notes: string[] = [];
@@ -65,12 +67,15 @@ export function Composer({
           : /生态|庭院|植物/.test(name + description)
             ? "garden"
             : "museum";
-        spec = exampleScene(kind, seed);
+        spec = exampleSceneV2(kind, seed);
         notes = ["离线演示：展示内置的组合场景示例"];
       } else {
         const response = await fetch("/api/v1/ai/scene-compose", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/x-ndjson",
+          },
           body: JSON.stringify({
             name,
             topic,
@@ -81,7 +86,45 @@ export function Composer({
           }),
           signal: controller.current.signal,
         });
-        const result = await response.json();
+        let result: any;
+        if (
+          response.headers.get("content-type")?.includes("application/x-ndjson")
+        ) {
+          if (!response.ok || !response.body) throw Error("场景服务不可用");
+          const reader = response.body.getReader(),
+            decoder = new TextDecoder();
+          let buffer = "";
+          const receive = (line: string) => {
+            if (!line.trim()) return;
+            const event = JSON.parse(line);
+            if (event.requestId !== String(token))
+              throw Error("场景响应归属不一致");
+            if (
+              event.type === "progress" &&
+              mounted.current &&
+              request.current === token
+            )
+              setStage(event.stage);
+            if (event.type === "error") throw Error(event.error);
+            if (event.type === "result") result = event;
+          };
+          try {
+            while (true) {
+              const { done, value } = await reader.read();
+              buffer += decoder.decode(value, { stream: !done });
+              const lines = buffer.split("\n");
+              buffer = lines.pop()!;
+              lines.forEach(receive);
+              if (done) {
+                receive(buffer);
+                break;
+              }
+            }
+          } finally {
+            reader.releaseLock();
+          }
+          if (!result) throw Error("场景生成响应不完整，请主动重试");
+        } else result = await response.json();
         if (!response.ok)
           throw Error(
             result.error + (result.details ? "：" + result.details : ""),
@@ -101,10 +144,11 @@ export function Composer({
       setCandidate(spec);
       setWarnings(notes);
     } catch (e) {
+      controller.current?.abort();
       if (mounted.current && request.current === token)
         setError(
           (e as Error).name === "AbortError"
-            ? "已取消或超过90秒，请主动重试"
+            ? "已取消或超过120秒，请主动重试"
             : (e as Error).message,
         );
     } finally {
@@ -160,7 +204,14 @@ export function Composer({
           )}
           {busy && (
             <div className="generation-banner">
-              正在设计场景与组合物体…
+              {(
+                {
+                  planning: "正在规划空间…",
+                  modeling: "正在构建模型…",
+                  checking: "正在检查布局…",
+                  preview: "正在准备预览…",
+                } as Record<string, string>
+              )[stage] || "正在生成场景…"}
               <button onClick={() => controller.current?.abort()}>
                 取消生成
               </button>
@@ -172,9 +223,17 @@ export function Composer({
             {candidate?.summary || "预览期间不会修改项目，也不会启动成员讨论。"}
           </p>
           {load && <small>{load}</small>}
-          {warnings.map((w, i) => (
-            <small key={i}>{w}</small>
-          ))}
+          {warnings.some((w) => w.startsWith("已")) && (
+            <small>
+              已完成 {warnings.filter((w) => w.startsWith("已")).length}{" "}
+              处尺寸、落地或布局优化。
+            </small>
+          )}
+          {warnings
+            .filter((w) => !w.startsWith("已"))
+            .map((w, i) => (
+              <small key={i}>{w}</small>
+            ))}
           {error && (
             <p role="alert" className="scene-error">
               {error}

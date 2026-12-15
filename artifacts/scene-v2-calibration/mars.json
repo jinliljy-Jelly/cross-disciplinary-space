@@ -1,0 +1,2562 @@
+{
+  "requestId": "v2-calibration-mars",
+  "spec": {
+    "version": 2,
+    "plan": {
+      "version": 1,
+      "title": "火星科考基地：环形山下的四方议事场",
+      "spaceType": "outdoor",
+      "concept": "以红棕荒原为基底，用剖面穹顶居住舱、格构桁架连廊与太阳能阵列构成背景天际线，前景仅以低矮岩块和红色砾石带引导视线。中央保留平坦议事坪，四方围坐的讨论桌被刻意置于“舱—廊—阵”三重轮廓的视觉焦点上：左后方是主居住舱的弧面，右后方是太阳能板阵列的斜线，正后方是陨石坑与远山的低矮剪影，形成不对称的层次递进。",
+      "landmarks": [
+        "主居住舱：红白分段的剖面穹顶体，半球壳与正向开窗，侧面接水平圆柱气闸。",
+        "格构太阳能阵列：倾斜排布的深蓝板面与密排支架，沿右后场地展开成斜线天际线。",
+        "六轮探测车：多部件车体、悬臂与探测桅杆组成的低多边形车辆，停靠于前方砾石区。",
+        "陨石坑环：由程序化岩块与浅凹地形构成的圆形坑缘，位于场地后侧作为远景焦点。"
+      ],
+      "zones": [
+        {
+          "id": "back",
+          "layer": "background",
+          "purpose": "architecture",
+          "center": [
+            0,
+            -8
+          ],
+          "size": [
+            12,
+            6
+          ]
+        },
+        {
+          "id": "side",
+          "layer": "middle",
+          "purpose": "equipment",
+          "center": [
+            -7,
+            -1
+          ],
+          "size": [
+            4,
+            5
+          ]
+        },
+        {
+          "id": "front",
+          "layer": "foreground",
+          "purpose": "low accents only",
+          "center": [
+            6,
+            6
+          ],
+          "size": [
+            3,
+            3
+          ]
+        },
+        {
+          "id": "courtyard",
+          "layer": "middle",
+          "purpose": "circulation",
+          "center": [
+            0,
+            0
+          ],
+          "size": [
+            8,
+            5
+          ]
+        }
+      ],
+      "circulation": [
+        {
+          "points": [
+            [
+              -6,
+              0,
+              5
+            ],
+            [
+              -6,
+              0,
+              -5
+            ]
+          ],
+          "width": 1
+        },
+        {
+          "points": [
+            [
+              6,
+              0,
+              5
+            ],
+            [
+              6,
+              0,
+              -5
+            ]
+          ],
+          "width": 1
+        }
+      ],
+      "relationships": [
+        "主居住舱位于场地后方，正对中央讨论桌，作为全区最高轮廓与视觉锚点。",
+        "格构太阳能阵列沿右后斜向展开，与主居住舱的弧面形成阴与阳的对比。",
+        "陨石坑环位于建筑后方，以低矮剪影延展地平线，不干扰中央开放空间。",
+        "六轮探测车停靠在前方砾石区，作为低矮点缀，引导视线进入场地。",
+        "两条环形通路从前向后穿越场地两侧，路径之间留出开阔的讨论坪。"
+      ],
+      "palette": [
+        "#5b241c",
+        "#c65126",
+        "#9c4f2f",
+        "#3b525f",
+        "#d8d5cc",
+        "#345a9a"
+      ],
+      "lightDirection": [
+        -4,
+        9,
+        5
+      ]
+    },
+    "distributions": [
+      {
+        "id": "low-rocks-front",
+        "definition": "lowRocks",
+        "type": "scatter",
+        "count": 6,
+        "start": [
+          0,
+          0,
+          0
+        ],
+        "step": [
+          1,
+          0,
+          0
+        ],
+        "area": [
+          3.5,
+          3.5,
+          7.5,
+          7.5
+        ],
+        "scaleRange": [
+          0.7,
+          1.2
+        ],
+        "minDistance": 1.2,
+        "rotationJitter": 180,
+        "seed": 31,
+        "cutaway": false
+      },
+      {
+        "id": "low-rocks-back",
+        "definition": "lowRocks",
+        "type": "scatter",
+        "count": 5,
+        "start": [
+          0,
+          0,
+          0
+        ],
+        "step": [
+          1,
+          0,
+          0
+        ],
+        "area": [
+          -8,
+          -6,
+          8,
+          -4
+        ],
+        "scaleRange": [
+          0.8,
+          1.4
+        ],
+        "minDistance": 1.4,
+        "rotationJitter": 180,
+        "seed": 37,
+        "cutaway": false
+      }
+    ],
+    "layoutOverrides": [
+      {
+        "id": "solar-left",
+        "position": [
+          -4.5,
+          0.14091874366137733,
+          -5.5
+        ]
+      },
+      {
+        "id": "solar-mid",
+        "position": [
+          -2.5,
+          0.08620788196673014,
+          -6.5
+        ]
+      },
+      {
+        "id": "crater-left",
+        "position": [
+          -3.5,
+          1.0334517342342997,
+          -11
+        ]
+      },
+      {
+        "id": "crater-mid",
+        "position": [
+          0,
+          1.3886938384095757,
+          -11.5
+        ]
+      },
+      {
+        "id": "crater-right",
+        "position": [
+          3.8,
+          1.3601891196684464,
+          -11
+        ]
+      },
+      {
+        "id": "crater-far",
+        "position": [
+          6.5,
+          0.9601795691005,
+          -9.5
+        ]
+      },
+      {
+        "id": "antenna-left",
+        "position": [
+          -6.5,
+          0.2636160859659952,
+          -3.5
+        ]
+      },
+      {
+        "id": "crate-side",
+        "position": [
+          -6.2,
+          0.19415307886733424,
+          -1.5
+        ]
+      },
+      {
+        "id": "marker-a1",
+        "position": [
+          -6,
+          0.030577572314814287,
+          4
+        ]
+      },
+      {
+        "id": "marker-a2",
+        "position": [
+          -6,
+          0.10368181488793364,
+          0
+        ]
+      },
+      {
+        "id": "marker-a3",
+        "position": [
+          -6,
+          0.2230767358929003,
+          -4
+        ]
+      },
+      {
+        "id": "low-rocks-front-0",
+        "position": [
+          4.01822633203119,
+          0.013311067153367329,
+          4.856840196996927
+        ]
+      },
+      {
+        "id": "low-rocks-front-1",
+        "position": [
+          7.2010539239272475,
+          0.15219970724286497,
+          7.072951785288751
+        ]
+      },
+      {
+        "id": "low-rocks-front-2",
+        "position": [
+          4.809465089812875,
+          0.05253630611789201,
+          6.767685013823211
+        ]
+      },
+      {
+        "id": "low-rocks-front-3",
+        "position": [
+          5.88469378836453,
+          0.1423176342162481,
+          7.314292852766812
+        ]
+      },
+      {
+        "id": "low-rocks-front-4",
+        "position": [
+          4.2872505486011505,
+          0.14563696950485167,
+          3.644826021976769
+        ]
+      },
+      {
+        "id": "low-rocks-front-5",
+        "position": [
+          3.572638278827071,
+          0.09047398090152686,
+          6.929771290160716
+        ]
+      },
+      {
+        "id": "low-rocks-back-0",
+        "position": [
+          -3.383671723306179,
+          0.265827626166988,
+          -4.93521567992866
+        ]
+      },
+      {
+        "id": "low-rocks-back-1",
+        "position": [
+          2.845361776649952,
+          -0.006160285066451943,
+          -5.060295258648694
+        ]
+      },
+      {
+        "id": "low-rocks-back-2",
+        "position": [
+          0.6656452380120754,
+          0.02510414581630438,
+          -4.387116272002459
+        ]
+      },
+      {
+        "id": "low-rocks-back-3",
+        "position": [
+          -1.0061387717723846,
+          0.20346096896529253,
+          -4.875453722663224
+        ]
+      },
+      {
+        "id": "low-rocks-back-4",
+        "position": [
+          -7.918909270316362,
+          0.6301867864153634,
+          -4.456811977550387
+        ]
+      }
+    ],
+    "title": "火星科考基地：环形山下的四方议事场",
+    "summary": "以红棕荒原为底色，在中央保留平坦议事坪。左后方以红白分段剖面穹顶居住舱与水平气闸构成主视觉锚点；右后方沿斜线展开深蓝格构太阳能阵列；正后方以陨石坑环和低矮山脊收束地平线。六轮探测车停靠前方砾石区，作为低矮点缀。两条环形通路穿过两侧，保持讨论区开阔通透。",
+    "seed": 20261214,
+    "environment": {
+      "sky": "#e8e4dd",
+      "terrain": {
+        "amplitude": 0.3,
+        "frequency": 0.25,
+        "seed": 20261214,
+        "features": [
+          {
+            "type": "hill",
+            "center": [
+              -9,
+              -8
+            ],
+            "radius": 3,
+            "height": 1
+          },
+          {
+            "type": "crater",
+            "center": [
+              1,
+              -9
+            ],
+            "radius": 4,
+            "height": 0.6
+          }
+        ]
+      },
+      "ground": "#d5c9bb",
+      "groundSize": [
+        28,
+        28
+      ],
+      "fogNear": 30,
+      "fogFar": 65
+    },
+    "materials": [
+      {
+        "id": "marsRed",
+        "color": "#c65126",
+        "roughness": 0.9,
+        "metalness": 0,
+        "emissive": "#000000"
+      },
+      {
+        "id": "deepRust",
+        "color": "#5b241c",
+        "roughness": 0.85,
+        "metalness": 0,
+        "emissive": "#000000"
+      },
+      {
+        "id": "ochre",
+        "color": "#9c4f2f",
+        "roughness": 0.9,
+        "metalness": 0,
+        "emissive": "#000000"
+      },
+      {
+        "id": "whiteHull",
+        "color": "#d8d5cc",
+        "roughness": 0.6,
+        "metalness": 0.1,
+        "emissive": "#000000"
+      },
+      {
+        "id": "slate",
+        "color": "#3b525f",
+        "roughness": 0.7,
+        "metalness": 0.2,
+        "emissive": "#000000"
+      },
+      {
+        "id": "solarBlue",
+        "color": "#345a9a",
+        "roughness": 0.35,
+        "metalness": 0.4,
+        "emissive": "#000000"
+      },
+      {
+        "id": "darkMetal",
+        "color": "#2c2b2a",
+        "roughness": 0.6,
+        "metalness": 0.5,
+        "emissive": "#000000"
+      },
+      {
+        "id": "glass",
+        "color": "#a8c4d4",
+        "roughness": 0.1,
+        "metalness": 0.1,
+        "emissive": "#3a4a52"
+      }
+    ],
+    "lighting": {
+      "ambient": 2,
+      "sunColor": "#fff2df",
+      "sunIntensity": 2.8,
+      "sunPosition": [
+        -4,
+        9,
+        5
+      ],
+      "points": []
+    },
+    "definitions": [
+      {
+        "id": "mainHabitat",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 2.4,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 90,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "whiteHull",
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                0.8,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 2.42,
+                "topRadius": 2.42,
+                "height": 0.5,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "marsRed",
+              "position": [
+                0,
+                0.25,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 2.45,
+                "topRadius": 2.45,
+                "height": 0.18,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "deepRust",
+              "position": [
+                0,
+                0.62,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  1.6,
+                  1.2,
+                  0.15
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "slate",
+              "position": [
+                0,
+                1,
+                2.25
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  1.3,
+                  0.9,
+                  0.1
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "glass",
+              "position": [
+                0,
+                1,
+                2.34
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.9,
+                "topRadius": 0.9,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "whiteHull",
+              "position": [
+                2.9,
+                0.9,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                90
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "torus",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.95,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.12,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "slate",
+              "position": [
+                3.45,
+                0.9,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                90
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.12,
+                "topRadius": 0.12,
+                "height": 1.6,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "darkMetal",
+              "position": [
+                -1.5,
+                1.4,
+                -1.3
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.16,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "marsRed",
+              "position": [
+                -1.5,
+                2.25,
+                -1.3
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "solarPanel",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.12,
+                  1.8,
+                  0.12
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "darkMetal",
+              "position": [
+                0,
+                0.9,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.12,
+                  1.8,
+                  0.12
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "darkMetal",
+              "position": [
+                1.8,
+                0.9,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  2.2,
+                  0.08,
+                  1.4
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "solarBlue",
+              "position": [
+                0.9,
+                1.8,
+                0
+              ],
+              "rotation": [
+                20,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  2.3,
+                  0.03,
+                  0.08
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "slate",
+              "position": [
+                0.9,
+                1.87,
+                0.35
+              ],
+              "rotation": [
+                20,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  2.3,
+                  0.03,
+                  0.08
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "slate",
+              "position": [
+                0.9,
+                1.87,
+                -0.35
+              ],
+              "rotation": [
+                20,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "rover",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "roundedBox",
+                "size": [
+                  2.2,
+                  0.7,
+                  1.3
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.15,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "whiteHull",
+              "position": [
+                0,
+                0.9,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.9,
+                  0.5,
+                  0.9
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "slate",
+              "position": [
+                -0.4,
+                1.45,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.8,
+                  0.35,
+                  0.06
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "glass",
+              "position": [
+                -0.4,
+                1.5,
+                0.46
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.4,
+                "topRadius": 0.4,
+                "height": 0.25,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "darkMetal",
+              "position": [
+                -0.8,
+                0.65,
+                0.72
+              ],
+              "rotation": [
+                90,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.4,
+                "topRadius": 0.4,
+                "height": 0.25,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "darkMetal",
+              "position": [
+                0.8,
+                0.65,
+                0.72
+              ],
+              "rotation": [
+                90,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.4,
+                "topRadius": 0.4,
+                "height": 0.25,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "darkMetal",
+              "position": [
+                -0.8,
+                0.65,
+                -0.72
+              ],
+              "rotation": [
+                90,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.4,
+                "topRadius": 0.4,
+                "height": 0.25,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "darkMetal",
+              "position": [
+                0.8,
+                0.65,
+                -0.72
+              ],
+              "rotation": [
+                90,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.06,
+                "topRadius": 0.06,
+                "height": 1.4,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "darkMetal",
+              "position": [
+                0.9,
+                1.8,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.4,
+                  0.2,
+                  0.3
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "marsRed",
+              "position": [
+                0.9,
+                2.5,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.08,
+                  0.6,
+                  0.08
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "whiteHull",
+              "position": [
+                1.5,
+                1.4,
+                0.8
+              ],
+              "rotation": [
+                0,
+                0,
+                -25
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "craterRock",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "rock",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 1.1,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.45,
+                "seed": 7
+              },
+              "material": "deepRust",
+              "position": [
+                0,
+                0.5,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "rock",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.7,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.5,
+                "seed": 11
+              },
+              "material": "marsRed",
+              "position": [
+                0.9,
+                0.3,
+                0.6
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "rock",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.55,
+                "seed": 15
+              },
+              "material": "ochre",
+              "position": [
+                -0.7,
+                0.2,
+                -0.5
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "pathMarker",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.09,
+                "topRadius": 0.06,
+                "height": 0.9,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "whiteHull",
+              "position": [
+                0,
+                0.45,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cone",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.14,
+                "topRadius": 0.5,
+                "height": 0.3,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "marsRed",
+              "position": [
+                0,
+                1.05,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "lowRocks",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "rock",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.28,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.5,
+                "seed": 21
+              },
+              "material": "ochre",
+              "position": [
+                0,
+                0.06,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "rock",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.18,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.55,
+                "seed": 23
+              },
+              "material": "deepRust",
+              "position": [
+                0.4,
+                0.04,
+                0.2
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "rock",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.14,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.5,
+                "seed": 27
+              },
+              "material": "marsRed",
+              "position": [
+                -0.35,
+                0.03,
+                0.1
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "antennaArray",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.1,
+                "topRadius": 0.06,
+                "height": 3.2,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "darkMetal",
+              "position": [
+                0,
+                1.6,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "slate",
+              "position": [
+                0,
+                3.3,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.04,
+                "topRadius": 0.04,
+                "height": 1.2,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "whiteHull",
+              "position": [
+                0.6,
+                2.7,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                -30
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "crateStack",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "roundedBox",
+                "size": [
+                  1.1,
+                  0.8,
+                  0.8
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "slate",
+              "position": [
+                0,
+                0.4,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "roundedBox",
+                "size": [
+                  0.8,
+                  0.6,
+                  0.7
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.08,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "whiteHull",
+              "position": [
+                0.9,
+                0.3,
+                0.2
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.2,
+                  0.2,
+                  0.2
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "marsRed",
+              "position": [
+                0,
+                0.9,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    ],
+    "instances": [
+      {
+        "id": "habitat-main",
+        "definition": "mainHabitat",
+        "position": [
+          0,
+          0,
+          -8
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": true
+      },
+      {
+        "id": "solar-left",
+        "definition": "solarPanel",
+        "position": [
+          -4.5,
+          0,
+          -5.5
+        ],
+        "rotation": [
+          0,
+          15,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "solar-mid",
+        "definition": "solarPanel",
+        "position": [
+          -2.5,
+          0,
+          -6.5
+        ],
+        "rotation": [
+          0,
+          15,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "solar-right",
+        "definition": "solarPanel",
+        "position": [
+          -0.5,
+          0,
+          -7.5
+        ],
+        "rotation": [
+          0,
+          15,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "rover-front",
+        "definition": "rover",
+        "position": [
+          5.5,
+          0,
+          4.8
+        ],
+        "rotation": [
+          0,
+          35,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "crater-left",
+        "definition": "craterRock",
+        "position": [
+          -3.5,
+          0,
+          -11
+        ],
+        "rotation": [
+          0,
+          10,
+          0
+        ],
+        "scale": [
+          1.2,
+          1,
+          1.2
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "crater-mid",
+        "definition": "craterRock",
+        "position": [
+          0,
+          0,
+          -11.5
+        ],
+        "rotation": [
+          0,
+          45,
+          0
+        ],
+        "scale": [
+          1.4,
+          1,
+          1.4
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "crater-right",
+        "definition": "craterRock",
+        "position": [
+          3.8,
+          0,
+          -11
+        ],
+        "rotation": [
+          0,
+          80,
+          0
+        ],
+        "scale": [
+          1.1,
+          1,
+          1.1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "crater-far",
+        "definition": "craterRock",
+        "position": [
+          6.5,
+          0,
+          -9.5
+        ],
+        "rotation": [
+          0,
+          25,
+          0
+        ],
+        "scale": [
+          0.9,
+          1,
+          0.9
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "antenna-left",
+        "definition": "antennaArray",
+        "position": [
+          -6.5,
+          0,
+          -3.5
+        ],
+        "rotation": [
+          0,
+          20,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "antenna-right",
+        "definition": "antennaArray",
+        "position": [
+          6.8,
+          0,
+          -4.2
+        ],
+        "rotation": [
+          0,
+          -15,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "crate-side",
+        "definition": "crateStack",
+        "position": [
+          -6.2,
+          0,
+          -1.5
+        ],
+        "rotation": [
+          0,
+          30,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "marker-a1",
+        "definition": "pathMarker",
+        "position": [
+          -6,
+          0,
+          4
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "marker-a2",
+        "definition": "pathMarker",
+        "position": [
+          -6,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "marker-a3",
+        "definition": "pathMarker",
+        "position": [
+          -6,
+          0,
+          -4
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "marker-b1",
+        "definition": "pathMarker",
+        "position": [
+          6,
+          0,
+          4
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "marker-b2",
+        "definition": "pathMarker",
+        "position": [
+          6,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "marker-b3",
+        "definition": "pathMarker",
+        "position": [
+          6,
+          0,
+          -4
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      }
+    ]
+  },
+  "plan": {
+    "version": 1,
+    "title": "火星科考基地：环形山下的四方议事场",
+    "spaceType": "outdoor",
+    "concept": "以红棕荒原为基底，用剖面穹顶居住舱、格构桁架连廊与太阳能阵列构成背景天际线，前景仅以低矮岩块和红色砾石带引导视线。中央保留平坦议事坪，四方围坐的讨论桌被刻意置于“舱—廊—阵”三重轮廓的视觉焦点上：左后方是主居住舱的弧面，右后方是太阳能板阵列的斜线，正后方是陨石坑与远山的低矮剪影，形成不对称的层次递进。",
+    "landmarks": [
+      "主居住舱：红白分段的剖面穹顶体，半球壳与正向开窗，侧面接水平圆柱气闸。",
+      "格构太阳能阵列：倾斜排布的深蓝板面与密排支架，沿右后场地展开成斜线天际线。",
+      "六轮探测车：多部件车体、悬臂与探测桅杆组成的低多边形车辆，停靠于前方砾石区。",
+      "陨石坑环：由程序化岩块与浅凹地形构成的圆形坑缘，位于场地后侧作为远景焦点。"
+    ],
+    "zones": [
+      {
+        "id": "back",
+        "layer": "background",
+        "purpose": "architecture",
+        "center": [
+          0,
+          -8
+        ],
+        "size": [
+          12,
+          6
+        ]
+      },
+      {
+        "id": "side",
+        "layer": "middle",
+        "purpose": "equipment",
+        "center": [
+          -7,
+          -1
+        ],
+        "size": [
+          4,
+          5
+        ]
+      },
+      {
+        "id": "front",
+        "layer": "foreground",
+        "purpose": "low accents only",
+        "center": [
+          6,
+          6
+        ],
+        "size": [
+          3,
+          3
+        ]
+      },
+      {
+        "id": "courtyard",
+        "layer": "middle",
+        "purpose": "circulation",
+        "center": [
+          0,
+          0
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    ],
+    "circulation": [
+      {
+        "points": [
+          [
+            -6,
+            0,
+            5
+          ],
+          [
+            -6,
+            0,
+            -5
+          ]
+        ],
+        "width": 1
+      },
+      {
+        "points": [
+          [
+            6,
+            0,
+            5
+          ],
+          [
+            6,
+            0,
+            -5
+          ]
+        ],
+        "width": 1
+      }
+    ],
+    "relationships": [
+      "主居住舱位于场地后方，正对中央讨论桌，作为全区最高轮廓与视觉锚点。",
+      "格构太阳能阵列沿右后斜向展开，与主居住舱的弧面形成阴与阳的对比。",
+      "陨石坑环位于建筑后方，以低矮剪影延展地平线，不干扰中央开放空间。",
+      "六轮探测车停靠在前方砾石区，作为低矮点缀，引导视线进入场地。",
+      "两条环形通路从前向后穿越场地两侧，路径之间留出开阔的讨论坪。"
+    ],
+    "palette": [
+      "#5b241c",
+      "#c65126",
+      "#9c4f2f",
+      "#3b525f",
+      "#d8d5cc",
+      "#345a9a"
+    ],
+    "lightDirection": [
+      -4,
+      9,
+      5
+    ]
+  },
+  "summary": "以红棕荒原为底色，在中央保留平坦议事坪。左后方以红白分段剖面穹顶居住舱与水平气闸构成主视觉锚点；右后方沿斜线展开深蓝格构太阳能阵列；正后方以陨石坑环和低矮山脊收束地平线。六轮探测车停靠前方砾石区，作为低矮点缀。两条环形通路穿过两侧，保持讨论区开阔通透。",
+  "quality": {
+    "meshCount": 100,
+    "triangles": 10680
+  },
+  "metrics": {
+    "calls": 2,
+    "promptTokens": 2425,
+    "completionTokens": 5619,
+    "totalMs": 14139,
+    "stages": {
+      "planning": 3653,
+      "modeling": 10486
+    }
+  },
+  "warnings": [
+    "已调整 solar-left 的落地、避让或视线位置",
+    "已调整 solar-mid 的落地、避让或视线位置",
+    "已调整 crater-left 的落地、避让或视线位置",
+    "已调整 crater-mid 的落地、避让或视线位置",
+    "已调整 crater-right 的落地、避让或视线位置",
+    "已调整 crater-far 的落地、避让或视线位置",
+    "已调整 antenna-left 的落地、避让或视线位置",
+    "已调整 crate-side 的落地、避让或视线位置",
+    "已调整 marker-a1 的落地、避让或视线位置",
+    "已调整 marker-a2 的落地、避让或视线位置",
+    "已调整 marker-a3 的落地、避让或视线位置",
+    "已调整 low-rocks-front-0 的落地、避让或视线位置",
+    "已调整 low-rocks-front-1 的落地、避让或视线位置",
+    "已调整 low-rocks-front-2 的落地、避让或视线位置",
+    "已调整 low-rocks-front-3 的落地、避让或视线位置",
+    "已调整 low-rocks-front-4 的落地、避让或视线位置",
+    "已调整 low-rocks-front-5 的落地、避让或视线位置",
+    "已调整 low-rocks-back-0 的落地、避让或视线位置",
+    "已调整 low-rocks-back-1 的落地、避让或视线位置",
+    "已调整 low-rocks-back-2 的落地、避让或视线位置",
+    "已调整 low-rocks-back-3 的落地、避让或视线位置",
+    "已调整 low-rocks-back-4 的落地、避让或视线位置"
+  ]
+}
