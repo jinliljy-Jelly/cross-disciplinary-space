@@ -4,6 +4,9 @@ dist/
 
 data/tripo/
 
+# Local agent workspace
+.zcode/
+
 # Local secrets and generated files
 .env.*
 !.env.example

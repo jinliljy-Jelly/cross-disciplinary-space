@@ -27,6 +27,10 @@ npm run dev
 
 普通本地启动保留真实 AI 模式。把 .env.example 复制为 .env，填写 AI_API_KEY、AI_BASE_URL、AI_MODEL，再开一个终端运行 npm run server。密钥仅由服务端读取；不要使用 VITE_ 前缀保存密钥。开发服务器将 /api 代理到本机 3001 端口；无密钥时可在界面选择离线演示。
 
+## 团队协作
+
+通过 GitHub 共同开发：克隆仓库后按 [CONTRIBUTING.md](CONTRIBUTING.md) 配置环境，从 main 拉出 feat/fix 分支开发，自测通过（npm test、npm run build）后发 Pull Request，review 通过合并。合并到 main 会自动发布 Pages 演示。
+
 ## 项目结构
 
 | 位置                            | 作用                                                 |
