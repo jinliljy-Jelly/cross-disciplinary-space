@@ -16,6 +16,7 @@ export interface Message {
   text: string;
   kind: "statement" | "explanation";
   reference?: string;
+  autoMention?: boolean;
 }
 export interface Summary {
   positions: string[];

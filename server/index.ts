@@ -100,7 +100,7 @@ app.post("/api/v1/ai/:task", async (req, res) => {
             ? "返回 JSON，ideas 为数组，每项含 title 和 sourceMessageIds。仅从实际发言提取观点，保留来源。"
             : task === "explain"
               ? "根据用户专业解释术语，使用类比，不替用户表达立场。返回 JSON，text 字段为解释。"
-              : "扮演指定专业的 AI 模拟成员，结合原话和问题给出具体回应，约 80 字。返回 JSON，text 为回答。可在需要解释术语且用户在场时输出 @我，避免重复调用。";
+              : "扮演指定专业的 AI 模拟成员，结合原话和问题给出具体回应，约 80 字。返回 JSON，text 为回答。默认自行用通俗语言解释术语。只有影响理解的关键跨学科概念确实需要结合用户专业解释且用户在场时，才允许极少量输出 @我。禁止为了总结、补充观点、邀请发言或活跃气氛而 @我，禁止重复解释已解释的概念。主动 @我 至少间隔 10 轮用户发言，不必用满额度。";
   try {
     const r = await fetch(
       (process.env.AI_BASE_URL || "https://api.openai.com/v1").replace(

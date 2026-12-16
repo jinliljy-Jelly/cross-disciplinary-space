@@ -1,3 +1,4 @@
+import { allowAutoMention, filterAutoMention } from "./autoMention";
 import { Composer } from "./scene/Composer";
 import type { SceneSpec } from "./scene/spec";
 import { DEMO_ONLY } from "./config";
@@ -141,6 +142,7 @@ function App() {
     text: string,
     kind: Message["kind"],
     ref?: string,
+    autoMention?: boolean,
   ) {
     const current = snapshot(id);
     if (!current.slots.some((x) => x === m)) return;
@@ -150,6 +152,7 @@ function App() {
       text,
       kind,
       reference: ref,
+      ...(autoMention ? { autoMention: true } : {}),
     };
     s.patch(id, (p) => ({ ...p, messages: [...p.messages, message] }));
     if (active.current === id) {
@@ -191,7 +194,7 @@ function App() {
         }
         const explain = member.kind === "user";
         const history = snapshot(id).messages;
-        const output = await reply(mode, {
+        const rawOutput = await reply(mode, {
           member,
           topic: original.topic,
           text,
@@ -199,16 +202,22 @@ function App() {
           explain,
           discipline: me?.discipline || "通识",
         });
+        if (snapshot(id).activeTopicId !== original.activeTopicId) return;
+        const allowed = !!me && snapshot(id).slots.includes(me) &&
+          allowAutoMention(snapshot(id).messages, opening);
+        const output = explain ? rawOutput : filterAutoMention(rawOutput, allowed);
+        const automatic = !explain && allowed && output.includes("@我");
         await show(
           id,
           member,
           output,
           explain ? "explanation" : "statement",
           ref,
+          automatic,
         );
         if (
-          !explain &&
-          output.includes("@我") &&
+          automatic &&
+          snapshot(id).activeTopicId === original.activeTopicId &&
           me &&
           snapshot(id).slots.includes(me)
         ) {
@@ -220,6 +229,7 @@ function App() {
             explain: true,
             discipline: me.discipline,
           });
+          if (snapshot(id).activeTopicId !== original.activeTopicId) return;
           await show(id, me, explanation, "explanation");
         }
       }
