@@ -1,0 +1,40 @@
+{
+    "rotationY":  -90,
+    "restPose":  {
+                     "RightArm":  {
+                                      "axis":  "x",
+                                      "degrees":  -65
+                                  },
+                     "LeftArm":  {
+                                     "axis":  "x",
+                                     "degrees":  -65
+                                 }
+                 },
+    "joints":  {
+                   "neck":  {
+                                "bone":  "mixamorigNeck",
+                                "axis":  "z",
+                                "degrees":  -3
+                            },
+                   "head":  {
+                                "bone":  "mixamorigHead",
+                                "axis":  "z",
+                                "degrees":  -12
+                            },
+                   "rightShoulder":  {
+                                         "bone":  "mixamorigRightShoulder",
+                                         "axis":  "x",
+                                         "degrees":  -4
+                                     },
+                   "rightUpperArm":  {
+                                         "bone":  "mixamorigRightArm",
+                                         "axis":  "x",
+                                         "degrees":  95
+                                     },
+                   "rightForeArm":  {
+                                        "bone":  "mixamorigRightForeArm",
+                                        "axis":  "x",
+                                        "degrees":  0
+                                    }
+               }
+}
