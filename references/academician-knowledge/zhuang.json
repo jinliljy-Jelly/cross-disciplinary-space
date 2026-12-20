@@ -1,7 +1,7 @@
 {
-  "version": 3,
+  "version": 4,
   "cardType": "academician-knowledge",
-  "disclaimer": "知识卡基于公开资料蒸馏。attribution：academician=院士公开成果或表述；domain-general=领域通用知识，不归因本人。confidence：documented=有来源可核验；inferred=AI 推演（borrowForDiscussion 与 sampleAnswers 恒为推演）。publications 中未实际阅读的文献仅作题录著录，不作为 knowledgePoints 的知识来源。displayName 仅含姓氏与头衔（公开版本匿名化约定）。 generalReferences 为通用专业知识参考（非院士资料），仅支撑 domain-general 条目。 domain-general 条目为领域公知内容（sourceId=general，无外部引用，展示时不显示来源）。",
+  "disclaimer": "知识卡基于公开资料蒸馏。attribution：academician=院士公开成果或表述；domain-general=领域通用知识，不归因本人。confidence：documented=有来源可核验；inferred=AI 推演（borrowForDiscussion 与 sampleAnswers 恒为推演）。publications 中未实际阅读的文献仅作题录著录，不作为 knowledgePoints 的知识来源。displayName 仅含姓氏与头衔（公开版本匿名化约定）。 domain-general 条目为领域公知内容（sourceId=general，无外部引用，展示时不显示来源）。 P3.3 后新增学术文献条目（sources.sourceType=学术期刊文献）均已实际阅读其摘要或全文，实际阅读范围在 publications.readingScope 注明；仅有题录的文献不参与知识蒸馏。",
   "member": {
     "id": "zhuang",
     "displayName": "庄院士",
@@ -126,6 +126,48 @@
       "sourceId": "z4",
       "attribution": "academician",
       "confidence": "documented"
+    },
+    {
+      "text": "建筑策划是建筑创作的基本底线：关注建筑的功能性，通俗讲是「如何用最少的钱盖最好的房子」；其核心要求是从源头把控设计的合理性、科学性与逻辑性，防止「题（设计任务书）出错」。",
+      "tag": "专业知识（文献）",
+      "sourceId": "z8",
+      "attribution": "academician",
+      "confidence": "documented"
+    },
+    {
+      "text": "我国二类民用建筑的设计使用年限为 50 年，却常在建成 30 余年后即被拆除，其中相当部分原因是「不好用了」——根源多是「题出错了」：业主「百年不落伍」「让人眼前一亮」等模糊诉求把设计引向歧途；建筑师的照章设计一旦「章」有问题，只能在后期建造维护中不断修正。",
+      "tag": "论据/事实（文献）",
+      "sourceId": "z8",
+      "attribution": "academician",
+      "confidence": "documented"
+    },
+    {
+      "text": "「策划—设计—施工—运营—后评估—策划」全过程闭环已形成完整价值体系：从《建筑策划导论》（2000）、建筑策划专业委员会（APA）成立到《建筑策划与设计》（2016），形成契合中国国情的策划理论体系，并研发出配套软件系统验证设计任务书的合理性、科学性与逻辑性，规避风险及利益、政治诉求等人为因素带来的偏差。",
+      "tag": "研究成果（文献）",
+      "sourceId": "z8",
+      "attribution": "academician",
+      "confidence": "documented"
+    },
+    {
+      "text": "建筑策划的操作主体只能是建筑师：可以培训业主、政府方的策划能力，但国际建筑师协会（UIA）明确界定「编制科学合理的设计任务书」属于建筑师的职责范围，主体不可让渡；当前策划收费制度与流程尚不健全，但各类设计机构已在自主推动。",
+      "tag": "职业责任（文献）",
+      "sourceId": "z8",
+      "attribution": "academician",
+      "confidence": "documented"
+    },
+    {
+      "text": "「评估」比「评价」更准确：使用后评估既要借助指标和数据衡量价值，也要综合估计总体绩效并提出针对性改进意见；评估（基于实际数据指标与语义学解析等科学方法）与评论（基于评论者历史、经济、艺术等主观立场）是两个不同概念，但都是建筑师应掌握的反思技能——评估多针对建成作品，评论多聚焦现象。",
+      "tag": "专业知识（文献）",
+      "sourceId": "z8",
+      "attribution": "academician",
+      "confidence": "documented"
+    },
+    {
+      "text": "全体论（holistic approach）：以空间方案把艺术、技术、功能、美学与营造融为一体，要求建筑师了解从理念生成、设计建造到使用后评估的全部过程；缺乏全体论会导致「图纸无法用于施工、图面很美但不利于使用」的弊病。住建部倡导的「全过程咨询」要求建筑师掌握立项、规划、策划、设计、施工、运营各环节基本知识。",
+      "tag": "方法论（文献）",
+      "sourceId": "z8",
+      "attribution": "academician",
+      "confidence": "documented"
     }
   ],
   "methodology": [
@@ -196,6 +238,16 @@
       "strategy": "公开资料未详载具体设计策略；可核验的表述为其设计强调中华文化传承意蕴（北京日报报道）。",
       "borrowForDiscussion": "文化基因的当代空间表达：现代功能与文脉意蕴的结合方式（推演借鉴）。",
       "sourceId": "z6",
+      "attribution": "academician",
+      "confidence": "documented"
+    },
+    {
+      "name": "北京市「煤改电」重点工程：菜市口 220KV 变电站及附属设施（电力科技馆，2011）",
+      "background": "城市核心区的变电站等市政基础设施形象杂乱、与城市公共生活割裂；北京推进「煤改电」需同步扩容电力设施。",
+      "coreProblem": "如何在杂乱的城市基础设施上通过前期策划重新定位项目，让市政设施同时服务城市公共生活。",
+      "strategy": "通过前期策划确定项目定位并对任务书优化调整：在 220KV 变电站及附属设施之上整合展览、示教、商业、办公功能于一体形成复合体，同时满足社会、环境与经济效益（庄院士在 LAF 期刊文献中本人总结的策划实践，有据可查）。",
+      "borrowForDiscussion": "「基础设施 + 公共功能」的复合定位思路：跨学科项目中的设备舱、机电空间也可通过前期策划叠加展示与教育价值。",
+      "sourceId": "z8",
       "attribution": "academician",
       "confidence": "documented"
     }
@@ -320,6 +372,28 @@
         "knowledgePoints[13]"
       ],
       "confidence": "inferred"
+    },
+    {
+      "scenario": "任务书全部由甲方拍板，设计院照单执行",
+      "answer": "编制科学合理的设计任务书，本来就是建筑师的职责——国际建协的职业实践导则写得很清楚。策划的操作主体只能是建筑师：业主的诉求要进策划流程里检验，把「百年不落伍」这类模糊要求翻译成可核验的功能指标；否则题出错了，后面盖得再好也是错的。我们甚至做了软件平台来验证任务书的合理性。",
+      "cites": [
+        "knowledgePoints[17]",
+        "knowledgePoints[16]",
+        "knowledgePoints[14]",
+        "sources[z8]"
+      ],
+      "confidence": "inferred"
+    },
+    {
+      "scenario": "楼才用了三十年，是不是该拆了重建",
+      "answer": "二类民用建筑的设计年限是 50 年，但很多建成 30 来年就拆了——多数不是结构到了寿命，而是「题出错了」：任务书没定好，房子不好用。所以先别谈拆，先做使用后评估，把「哪里不好用」的数据拿出来；评估要靠指标和访谈说话，能用策划与改造补救的就不该一拆了之。",
+      "cites": [
+        "knowledgePoints[15]",
+        "knowledgePoints[3]",
+        "knowledgePoints[18]",
+        "methodology[1]"
+      ],
+      "confidence": "inferred"
     }
   ],
   "publications": [
@@ -339,25 +413,25 @@
       "id": "zp2",
       "title": "《建筑策划与设计》",
       "authors": "庄惟敏",
-      "year": null,
+      "year": 2016,
       "venue": "专著（出版社未详，清华大学官网著录）",
       "url": "https://www.tsinghua.edu.cn/info/1166/93885.htm",
       "coreQuestion": "（题录级，未读）",
       "methodAndConclusions": "未读原书，不作推测。",
       "forDiscussion": "建筑策划理论的代表性著述之一（官网著录）。",
-      "readingScope": "仅官网著录题录级；未读原书。"
+      "readingScope": "LAF 期刊文献正文提及书名与出版年份（2016， DOI 文献已读全文）；原书未读。"
     },
     {
       "id": "zp3",
       "title": "《后评估在中国》",
-      "authors": "庄惟敏",
-      "year": null,
-      "venue": "专著（出版社未详，清华大学官网著录）",
+      "authors": "庄惟敏、梁思思、王韬",
+      "year": 2017,
+      "venue": "中国建筑工业出版社（专著；国内第一部使用后评估领域专著——LAF 期刊编辑部按语）",
       "url": "https://www.tsinghua.edu.cn/info/1166/93885.htm",
       "coreQuestion": "（题录级，未读）",
       "methodAndConclusions": "未读原书，不作推测。",
-      "forDiscussion": "使用后评估（POE）在国内应用实践的代表性著述之一（官网著录）。",
-      "readingScope": "仅官网著录题录级；未读原书。"
+      "forDiscussion": "「前策划—后评估」完整研究体系的代表性专著；理论要点可经 z8（LAF 文献）核验。",
+      "readingScope": "LAF 期刊文献的参考文献 [5] 与编辑部按语确证作者、年份、出版社及「首部专著」地位（该文献已读全文）；原书未读。"
     },
     {
       "id": "zp4",
@@ -370,6 +444,30 @@
       "methodAndConclusions": "未读全文与摘要，不作推测。",
       "forDiscussion": "POE 方法在街区更新中的学术论文（本人为作者之一，题录可核）。",
       "readingScope": "题录级：期刊、年份、期号、页码来自检索确证；未读全文或摘要。"
+    },
+    {
+      "id": "zp5",
+      "title": "《建筑策划导论》",
+      "authors": "庄惟敏",
+      "year": 2000,
+      "venue": "专著（出版社未详；LAF 期刊文献正文提及）",
+      "url": "https://doi.org/10.15302/J-LAF-20170608",
+      "coreQuestion": "（题录级，未读）其理论主题见 knowledgePoints[0][14]：建筑策划的基本概念与操作方法。",
+      "methodAndConclusions": "未读原书，不作推测。",
+      "forDiscussion": "我国建筑策划理论体系的开创性著述（2000 年出版，LAF 文献确证）。",
+      "readingScope": "LAF 期刊文献正文提及书名与年份（该文献已读全文）；原书未读，题录级。"
+    },
+    {
+      "id": "zp6",
+      "title": "《关于建筑创作的泛意识形态论——「实验的作品」与「商业的产品」》",
+      "authors": "庄惟敏",
+      "year": 2003,
+      "venue": "建筑学报 2003 年第 2 期，第 53 页",
+      "url": "https://doi.org/10.15302/J-LAF-20170608",
+      "coreQuestion": "（题录级，未读）据 LAF 文献作者的转述：批判泛意识形态对建筑创作的误导。",
+      "methodAndConclusions": "未读原文；其主旨经 LAF 文献（参考文献 [6]）作者本人转述确证。",
+      "forDiscussion": "区分「实验的作品」与「商业的产品」两种创作价值取向的早期论文（本人代表作之一）。",
+      "readingScope": "LAF 期刊文献参考文献 [6] 确证题录与主旨句（该文献已读全文）；原文未读，题录级。"
     }
   ],
   "sources": [
@@ -442,6 +540,16 @@
       "url": "https://www.ggj.gov.cn/ecpi/ggjxw/202412/t20241203_47004.htm",
       "type": "政府报道",
       "note": "「建筑双碳路径下根植于中华文化基因的科学决策」主题报告"
+    },
+    {
+      "id": "z8",
+      "title": "《建筑策划的反思与完善：从前策划－后评估到全过程咨询》（受访者：庄惟敏；采访：佘依爽、汪默英、王楠），景观设计学（Landscape Architecture Frontiers）2017, 5(6): 62-67",
+      "sourceType": "学术期刊文献（本人访谈整理，已实际阅读全文）",
+      "displayTitle": "景观设计学·建筑策划的反思与完善（2017）",
+      "displayable": true,
+      "url": "https://doi.org/10.15302/J-LAF-20170608",
+      "type": "学术期刊（DOI 文献）",
+      "note": "DOI: 10.15302/J-LAF-20170608。庄院士以受访者/主笔身份系统阐述：建筑策划基本底线（用最少的钱盖最好的房子）、50 年年限与 30 余年即拆的「题出错了」、策划—设计—施工—运营—后评估—策划闭环与配套软件、UIA 建筑师职责、评估与评论之辨、全体论与全过程咨询、菜市口 220KV 变电站（电力科技馆）策划实践。全文 PDF（高等教育出版社期刊官网）已实际阅读"
     }
   ]
 }

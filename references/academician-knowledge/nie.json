@@ -1,7 +1,7 @@
 {
-  "version": 3,
+  "version": 4,
   "cardType": "academician-knowledge",
-  "disclaimer": "知识卡基于公开资料蒸馏。attribution：academician=院士公开成果或表述；domain-general=领域通用知识，不归因本人。confidence：documented=有来源可核验；inferred=AI 推演（borrowForDiscussion 与 sampleAnswers 恒为推演）。publications 中未实际阅读的文献仅作题录著录，不作为 knowledgePoints 的知识来源。displayName 仅含姓氏与头衔（公开版本匿名化约定）。 domain-general 条目为领域公知内容（sourceId=general，无外部引用，展示时不显示来源）。",
+  "disclaimer": "知识卡基于公开资料蒸馏。attribution：academician=院士公开成果或表述；domain-general=领域通用知识，不归因本人。confidence：documented=有来源可核验；inferred=AI 推演（borrowForDiscussion 与 sampleAnswers 恒为推演）。publications 中未实际阅读的文献仅作题录著录，不作为 knowledgePoints 的知识来源。displayName 仅含姓氏与头衔（公开版本匿名化约定）。 domain-general 条目为领域公知内容（sourceId=general，无外部引用，展示时不显示来源）。 P3.3 后新增学术文献条目（sources.sourceType=学术期刊文献）均已实际阅读其摘要或全文，实际阅读范围在 publications.readingScope 注明；仅有题录的文献不参与知识蒸馏。",
   "member": {
     "id": "nie",
     "displayName": "聂院士",
@@ -125,6 +125,27 @@
       "sourceId": "general",
       "attribution": "domain-general",
       "confidence": "documented"
+    },
+    {
+      "text": "复合受力数值模拟方法：基于纤维梁截面的正应变平截面假定与剪应变线性分布假定，引入 Hsu 转角软化桁架模型的混凝土二维本构关系，从基本材料力学原理推导本构求解流程，在 ABAQUS 中以 UEL 用户子程序（FORTRAN）实现——开发的钢管混凝土纤维梁模型能模拟轴力-弯矩-扭矩复合受力下的全过程力学行为，支持任意加载路径，兼具精度与求解效率。",
+      "tag": "研究成果（文献）",
+      "sourceId": "n7",
+      "attribution": "academician",
+      "confidence": "documented"
+    },
+    {
+      "text": "组合梁疲劳性能：国内组合梁疲劳研究长期较少；系统综述国内外试验研究、计算方法与各国规范规定，归纳组合梁疲劳破坏形态与影响因素（栓钉连接件的疲劳寿命与疲劳刚度是关键），并基于大量栓钉疲劳试验数据对比各国规范规定——为疲劳试验研究、设计与规范修订提供参考依据。",
+      "tag": "研究成果（文献）",
+      "sourceId": "n8",
+      "attribution": "academician",
+      "confidence": "documented"
+    },
+    {
+      "text": "折减刚度法：1995 年发表国内关于组合梁滑移效应的第一篇论文（界面滑移使组合梁刚度降低、变形增大）；其后提出的折减刚度法被多部规范规程采用，成为其最具代表性的学术成果之一，也使钢-混凝土组合结构从偏冷方向变为行业主流。",
+      "tag": "研究成果/事实",
+      "sourceId": "n6",
+      "attribution": "academician",
+      "confidence": "documented"
     }
   ],
   "methodology": [
@@ -215,6 +236,16 @@
       "strategy": "瞄准新型大跨重载组合结构前沿持续研究，取得大跨双向组合结构、大跨组合转换结构、系列节点构造技术和综合抗裂技术等多项发明，解决传统大跨重载结构中的多项瓶颈难题。",
       "borrowForDiscussion": "「体系级创新」而非单点修补：当旧体系多项指标同时受限时，重新设计传力路径比逐项优化更有效。",
       "sourceId": "n2",
+      "attribution": "academician",
+      "confidence": "documented"
+    },
+    {
+      "name": "钢管混凝土纤维梁模型（数值方法研究，2012，工程力学）",
+      "background": "钢管混凝土柱常处于轴力-弯矩-扭矩复合受力状态，其全过程力学行为难以用既有杆系模型直接模拟。",
+      "coreProblem": "在保证求解效率的前提下，把含扭转的复合受力非线性全过程行为纳入可工程化使用的数值模型。",
+      "strategy": "从基本材料力学原理出发（平截面假定 + 剪应变线性分布假定），引入 Hsu 转角软化桁架模型混凝土二维本构，推导本构关系求解流程；基于 ABAQUS 的 UEL 用户子程序以 FORTRAN 实现纤维梁单元，模拟精度与求解效率俱佳（文献 n7 摘要已实际阅读确证）。",
+      "borrowForDiscussion": "「理论推导 + 工程工具实现」的路线：复杂问题先抓住主要力学假设建立简化模型，再落到通用工具里验证——跨学科仿真讨论可照此拆解。",
+      "sourceId": "n7",
       "attribution": "academician",
       "confidence": "documented"
     }
@@ -333,6 +364,26 @@
         "cases[3]"
       ],
       "confidence": "inferred"
+    },
+    {
+      "scenario": "仿真/数字样机的结果可不可信",
+      "answer": "数值模拟要可信，得从力学原理出发建模型，而不是直接信软件的默认输出。我们做钢管混凝土复合受力分析，就是从平截面假定这些基本原理推导本构关系，再到通用有限元里自己写单元实现——精度和求解效率都能保证。数字样机同理：先说清楚简化假设是什么，再看它覆盖不覆盖真实的受力路径。",
+      "cites": [
+        "knowledgePoints[14]",
+        "cases[6]",
+        "sources[n7]"
+      ],
+      "confidence": "inferred"
+    },
+    {
+      "scenario": "连接件长年使用会不会出问题（疲劳与耐久）",
+      "answer": "这正是疲劳问题——组合结构的疲劳薄弱点在栓钉连接件上。我们系统综述过各国规范的疲劳设计规定，并拿大量栓钉疲劳试验数据做过对比，关键指标就是疲劳寿命和疲劳刚度。凡是往复加载、高频使用的结构，连接件的疲劳校核都不能省。",
+      "cites": [
+        "knowledgePoints[15]",
+        "knowledgePoints[11]",
+        "sources[n8]"
+      ],
+      "confidence": "inferred"
     }
   ],
   "sources": [
@@ -385,6 +436,36 @@
       "sourceType": "官方网站",
       "displayTitle": "中国工程院·做一等事业育一流人才",
       "displayable": true
+    },
+    {
+      "id": "n6",
+      "title": "清华大学学生职业发展指导中心 · 聂建国院士：为土木工程强国梦奋斗卅载",
+      "sourceType": "官方网站",
+      "displayTitle": "清华就业网·聂建国院士报道",
+      "displayable": true,
+      "url": "https://career.tsinghua.edu.cn/info/1077/3967.htm",
+      "type": "高校官网",
+      "note": "1995 年发表关于组合梁滑移效应的第一篇论文、此后提出的折减刚度法被多部规范规程采用（最具代表性成果之一）；北京 100 余座桥梁采用叠合板组合桥面系；成果应用于天津津塔、武汉中心、中国博览会综合体等 100 余项工程；2013 年带队获土木工程领域第一个国家技术发明一等奖"
+    },
+    {
+      "id": "n7",
+      "title": "聂建国、王宇航、樊健生《考虑扭转作用的钢管混凝土纤维梁模型》，工程力学 2012, 29(10): 82-90",
+      "sourceType": "学术期刊文献（本人第一作者论文，已实际阅读摘要）",
+      "displayTitle": "工程力学·钢管混凝土纤维梁模型（2012）",
+      "displayable": true,
+      "url": "https://doi.org/10.6052/j.issn.1000-4750.2010.12.0955",
+      "type": "学术期刊（DOI 文献）",
+      "note": "DOI: 10.6052/j.issn.1000-4750.2010.12.0955。基于平截面假定与剪应变线性分布假定、引入 Hsu 转角软化桁架模型二维本构，在 ABAQUS（UEL 子程序，FORTRAN）开发可考虑扭转的钢管混凝土纤维梁模型，可模拟轴力-弯矩-扭矩复合受力全过程与任意加载路径。期刊官网摘要页已实际阅读"
+    },
+    {
+      "id": "n8",
+      "title": "聂建国、王宇航《钢-混凝土组合梁疲劳性能研究综述》，工程力学 2012, 29(6): 1-11",
+      "sourceType": "学术期刊文献（本人第一作者论文，已实际阅读摘要）",
+      "displayTitle": "工程力学·组合梁疲劳性能研究综述（2012）",
+      "displayable": true,
+      "url": "https://doi.org/10.6052/j.issn.1000-4750.2010.08.0587",
+      "type": "学术期刊（DOI 文献）",
+      "note": "DOI: 10.6052/j.issn.1000-4750.2010.08.0587。综述国内外组合梁疲劳试验研究、计算方法与规范规定，论述疲劳破坏形态与影响因素，基于大量栓钉疲劳试验数据分析各国规范。期刊官网摘要页已实际阅读"
     }
   ],
   "publications": [
@@ -435,6 +516,42 @@
       "methodAndConclusions": "未读原书，不作推测。",
       "forDiscussion": "组合结构基础原理的教学级参照。",
       "readingScope": "官网著作列表著录（题录级）；未读原书。"
+    },
+    {
+      "id": "np5",
+      "title": "《考虑扭转作用的钢管混凝土纤维梁模型》",
+      "authors": "聂建国、王宇航、樊健生",
+      "year": 2012,
+      "venue": "工程力学 2012 年第 29 卷第 10 期，第 82–90 页",
+      "url": "https://doi.org/10.6052/j.issn.1000-4750.2010.12.0955",
+      "coreQuestion": "钢管混凝土柱在轴力-弯矩-扭矩复合受力下的全过程力学行为模拟。",
+      "methodAndConclusions": "方法：平截面假定 + 剪应变线性分布假定，引入 Hsu 转角软化桁架模型二维本构，ABAQUS UEL 子程序（FORTRAN）实现纤维梁单元；结论：模型可预测复合受力全过程、支持任意加载路径，精度与求解效率高。",
+      "forDiscussion": "「基本力学假设 → 简化模型 → 通用工具实现」的仿真方法论参照（对应 knowledgePoints[14] 与 cases[6]）。",
+      "readingScope": "已读期刊官网摘要页（中英文摘要与题录元数据）；未读全文正文。"
+    },
+    {
+      "id": "np6",
+      "title": "《钢-混凝土组合梁疲劳性能研究综述》",
+      "authors": "聂建国、王宇航",
+      "year": 2012,
+      "venue": "工程力学 2012 年第 29 卷第 6 期，第 1–11 页",
+      "url": "https://doi.org/10.6052/j.issn.1000-4750.2010.08.0587",
+      "coreQuestion": "组合梁疲劳性能的试验研究、计算方法与规范规定的系统梳理。",
+      "methodAndConclusions": "方法：综述国内外疲劳试验研究、计算方法与各国规范，归纳疲劳破坏形态与影响因素，基于大量栓钉疲劳试验数据对比各国规范规定；结论：为组合梁疲劳试验研究、工程设计与规范修订提供参考。",
+      "forDiscussion": "「以试验数据校核设计规范」的证据链思路（对应 knowledgePoints[15]）。",
+      "readingScope": "已读期刊官网摘要页（中英文摘要与题录元数据）；未读全文正文。"
+    },
+    {
+      "id": "np7",
+      "title": "《基于ABAQUS的钢-混凝土组合结构纤维梁模型的开发及应用》",
+      "authors": "聂建国、王宇航",
+      "year": 2012,
+      "venue": "工程力学 2012 年第 29 卷第 1 期，第 70–80 页",
+      "url": "https://doi.org/10.6052/j.issn.1000-4750.2010.04.0278",
+      "coreQuestion": "（题录级，未读）组合结构纤维梁模型的开发与工程应用。",
+      "methodAndConclusions": "未读摘要或全文，不作推测。",
+      "forDiscussion": "与 np5 同系列的组合结构数值方法论文（题录经检索确证）。",
+      "readingScope": "题录级：期刊官网 2012 年 29 卷 1 期目录页实际阅读确证（含 DOI）；未读摘要或全文。"
     }
   ]
 }
