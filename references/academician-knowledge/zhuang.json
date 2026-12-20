@@ -1,12 +1,12 @@
 {
-  "version": 1,
+  "version": 2,
   "cardType": "academician-knowledge",
-  "disclaimer": "知识卡基于公开资料蒸馏。confidence 字段：documented=公开资料明确记载；inferred=AI 基于公开资料推演的讨论借鉴或示例话术，不代表本人原话。displayName 仅含姓氏与头衔（公开版本匿名化约定）。",
+  "disclaimer": "知识卡基于公开资料蒸馏。attribution 字段：academician=院士公开成果或表述；domain-general=专业领域通用知识，不归因于院士本人。confidence 字段：documented=有来源可核验；inferred=AI 基于公开资料推演（案例的 borrowForDiscussion 与 sampleAnswers 恒为推演）。displayName 仅含姓氏与头衔（公开版本匿名化约定）。",
   "member": {
     "id": "zhuang",
     "displayName": "庄院士",
     "targetRosterId": "li",
-    "targetRosterIdNote": "建议映射：现有 roster 占位院士 li 槽位（GLB: character-b.glb）。依据 lunar-studio 同批资产校验 character-b.glb==academician_02.glb（设定为建筑院士）。待组内确认，确认后由系统适配阶段统一处理",
+    "targetRosterIdNote": "映射已确认（2026-12-20）：li 槽位（GLB: character-b.glb ≡ academician_02.glb，建筑院士）；zhou→聂院士、li→庄院士",
     "discipline": "建筑设计及其理论 · 建筑策划与使用后评估",
     "kind": "ai"
   },
@@ -33,48 +33,98 @@
       "text": "建筑策划先行：设计任务书不应由业主主观意志和经验习惯决定，须以科学策划确立项目定位与设计「底线」；策划确立了标准和依据，设计就不会产生大的偏差。",
       "tag": "核心观点",
       "sourceId": "z4",
+      "attribution": "academician",
       "confidence": "documented"
     },
     {
       "text": "「前策划—后评估」是相辅相成、不可分割的系统：后评估在建筑投入使用后通过现场勘测、深度访谈采集运行数据，反馈支撑下一轮策划，形成完整闭环。",
       "tag": "核心理论",
       "sourceId": "z4",
+      "attribution": "academician",
       "confidence": "documented"
     },
     {
       "text": "反对「刷绿」：早期绿色应用象征意义大于实际效用（建成后堆砌光伏、遮阳等技术）；绿色理念应贯穿规划、设计、施工、运维、后评估、拆除循环利用的全生命周期。",
       "tag": "核心观点",
       "sourceId": "z4",
+      "attribution": "academician",
       "confidence": "documented"
     },
     {
       "text": "数据是科学决策的基础：离开直观的数据评测，隐藏问题无法暴露、及时调整无从谈起。2005–2015 年我国超 46 亿平米既有建筑因不再满足使用要求被拆除，部分寿命不到 30 年，低于国家规范规定的 1/3，因此建议将「前策划后评估」纳入法律程序。",
       "tag": "论据/事实",
       "sourceId": "z4",
+      "attribution": "academician",
       "confidence": "documented"
     },
     {
       "text": "以人为本的多维评价：建筑使用者的主观评价尤为重要；超低能耗建筑行业推广后接受度不高，正说明舒适度之外还有心理与文化诉求要满足。",
       "tag": "核心观点",
       "sourceId": "z4",
+      "attribution": "academician",
       "confidence": "documented"
     },
     {
       "text": "适宜技术优先：绿色技术不应等同于高科技堆砌，应将适宜技术应用于广大乡村和普通使用者，消除对绿色技术的距离感。",
       "tag": "核心观点",
       "sourceId": "z4",
+      "attribution": "academician",
       "confidence": "documented"
     },
     {
       "text": "城市建设进入存量时代：老旧建筑与住区改造需要规划、建筑、结构、材料、景观、施工等多行业跨领域系统协作，碳达峰碳中和是全生命周期、全产业链的共同目标。",
       "tag": "行业判断",
       "sourceId": "z4",
+      "attribution": "academician",
       "confidence": "documented"
     },
     {
       "text": "以「前策划—后评估」闭环构建城乡历史文化保护传承的方法论，把经验管理推向智慧化治理。",
       "tag": "方法论延伸",
       "sourceId": "z5",
+      "attribution": "academician",
+      "confidence": "documented"
+    },
+    {
+      "text": "建筑功能需求分析是建筑策划的核心内容：以科学方法厘清使用者的空间需求、使用目标与优先级，替代仅凭主观经验「拍脑袋」定任务书的做法；策划阶段同时追求高效的空间利用效率与集约、低耗的功能组织。",
+      "tag": "专业知识",
+      "sourceId": "z4",
+      "attribution": "academician",
+      "confidence": "documented"
+    },
+    {
+      "text": "功能分区与空间组织：公共建筑空间由主要使用部分、辅助部分与交通部分构成，按功能的性质、动静与亲疏关系分区，再以适当的空间组合方式（串联、并联、大厅式等）把各部分组织成有序整体。",
+      "tag": "专业知识",
+      "sourceId": "z8",
+      "attribution": "domain-general",
+      "confidence": "documented"
+    },
+    {
+      "text": "建筑流线与使用效率：流线组织决定使用者到达与使用的便捷程度——分流原则（人货分流、内外分流、动静分流）与短捷清晰的路径直接影响公共建筑的运行效率与空间利用效率。",
+      "tag": "专业知识",
+      "sourceId": "z9",
+      "attribution": "domain-general",
+      "confidence": "documented"
+    },
+    {
+      "text": "建筑环境与使用舒适度：舒适度评估须覆盖物理环境（采光、通风、热湿、声）与使用者主观满意度两个层面；只满足物理指标而忽视主观感受的方案，使用者接受度并不高。",
+      "tag": "专业知识",
+      "sourceId": "z4",
+      "attribution": "academician",
+      "confidence": "documented"
+    },
+    {
+      "text": "建筑适应性与可变性：通过通用空间、大跨结构选型、可拆改分隔与预留设备接口，使建筑能够容纳使用功能的变化，延长其有效寿命、减少未来的拆除重建。",
+      "tag": "专业知识",
+      "sourceId": "z8",
+      "attribution": "domain-general",
+      "confidence": "documented"
+    },
+    {
+      "text": "建筑全生命周期评价：绿色与减碳目标蕴含在建筑全生命周期——规划布局利用自然采光通风、设计阶段综合考量能源方式与材料、施工采用装配式、运维系统减碳、拆除后循环再利用；「绿色」应从建成后的技术堆砌升级为全过程理念。",
+      "tag": "方法论",
+      "sourceId": "z4",
+      "attribution": "academician",
       "confidence": "documented"
     }
   ],
@@ -83,62 +133,110 @@
       "text": "先策划后设计：任何方案开始前先明确使用场景、目标指标与「底线」，再形成设计任务书。",
       "howToUse": "讨论任何方案前先问「这个方案的定位和指标是什么」，避免直接跳到造型或参数比较。",
       "sourceId": "z4",
+      "attribution": "academician",
       "confidence": "documented"
     },
     {
       "text": "用后评估（POE）验证：以运行数据和使用者深度访谈检验设计是否达成策划目标，形成可复用的数据积累。",
       "howToUse": "方案讨论中主动补位「上线后如何验证效果、由谁收集反馈」，把验证环节纳入方案本身。",
       "sourceId": "z4",
+      "attribution": "academician",
       "confidence": "documented"
     },
     {
       "text": "全生命周期视角：评估技术方案时覆盖建造、运维、改造、拆除循环全过程，而非只看建成效果。",
       "howToUse": "跨学科讨论中提醒团队把运维与回收成本计入方案比较。",
       "sourceId": "z4",
+      "attribution": "academician",
       "confidence": "inferred"
     },
     {
       "text": "多维综合评价：技术、心理、文化三个维度并行评估，使用者优先级不亚于性能指标。",
       "howToUse": "当工程参数接近时，引入使用者心理与文化维度打破僵局。",
       "sourceId": "z4",
+      "attribution": "academician",
       "confidence": "documented"
     }
   ],
   "cases": [
     {
-      "name": "国家会展中心（上海）",
-      "summary": "主持完成的超大型会展综合体工程设计（官方页面列于代表作之首）。",
-      "borrowForDiscussion": "超大型公共建筑的功能定位、流线与效率如何通过科学策划先行确定。",
+      "name": "建筑策划与后评估决策平台及首部教材体系",
+      "background": "高速城镇化中设计任务书普遍由业主凭主观意愿与经验习惯制定，缺乏科学依据；2005–2015 年超 46 亿平米既有建筑因不再满足使用要求被拆除，部分寿命不足 30 年。",
+      "coreProblem": "如何科学制定建筑设计「底线」，使设计定位经得起使用检验、问题能被及时暴露与修正。",
+      "strategy": "上世纪 90 年代初在国内率先创建建筑策划理论；研发前策划后评估的操作流程、原理方法与设计决策平台；编写我国高校和注册师首部建筑策划教材、组建国内最早的研究团队；推动「前策划后评估」纳入法律程序的建议。",
+      "borrowForDiscussion": "把「经验判断」升级为「流程化、平台化决策」——任何跨学科协作项目都可先定指标、再验证、用数据迭代。",
       "sourceId": "z1",
+      "attribution": "academician",
+      "confidence": "documented"
+    },
+    {
+      "name": "国家会展中心（上海）",
+      "background": "超大型会展综合体，官方页面将其列为近 100 项主持工程设计项目的代表作之首，获国家优秀工程设计金银奖等奖项。",
+      "coreProblem": "公开资料未详载本项目核心设计问题的具体表述。",
+      "strategy": "公开资料未详载具体设计策略，无法核实故不编造；可核验的事实为其主持完成身份与获奖记录。",
+      "borrowForDiscussion": "超大型公共建筑的功能定位、流线与效率必须通过科学策划先行确定（结合其建筑策划理论的推演借鉴）。",
+      "sourceId": "z1",
+      "attribution": "academician",
       "confidence": "documented"
     },
     {
       "name": "2008 年奥运会射击馆（北京射击馆）",
-      "summary": "主持完成的奥运赛事建筑，属近 100 项主持工程设计之一。",
-      "borrowForDiscussion": "大型事件建筑的赛后可持续利用与全生命周期价值评估。",
+      "background": "2008 年北京奥运会赛事建筑，属官方页面列出的主持完成项目。",
+      "coreProblem": "公开资料未详载本项目核心设计问题的具体表述。",
+      "strategy": "公开资料未详载具体设计策略，无法核实故不编造。",
+      "borrowForDiscussion": "大型事件建筑的赛后可持续利用与全生命周期价值评估（推演借鉴）。",
       "sourceId": "z1",
+      "attribution": "academician",
       "confidence": "documented"
     },
     {
       "name": "中国国家版本馆中央总馆（文瀚阁）",
-      "summary": "领衔清华大学建筑设计研究院团队设计，选址北京燕山脚下，强调中华文化传承意蕴。",
-      "borrowForDiscussion": "文化基因的当代空间表达：如何在现代功能中承载文化意蕴。",
+      "background": "国家文化传承标志性工程，选址北京燕山脚下，庄院士领衔清华大学建筑设计研究院团队设计。",
+      "coreProblem": "在国家性文化工程中承载中华文化传承意蕴，让建筑成为文化记忆的容器。",
+      "strategy": "公开资料未详载具体设计策略；可核验的表述为其设计强调中华文化传承意蕴（北京日报报道）。",
+      "borrowForDiscussion": "文化基因的当代空间表达：现代功能与文脉意蕴的结合方式（推演借鉴）。",
       "sourceId": "z6",
+      "attribution": "academician",
       "confidence": "documented"
+    }
+  ],
+  "applicationKnowledge": [
+    {
+      "scenario": "火星科研基地",
+      "related": { "knowledgePoints": [1, 8], "methodology": [0], "cases": [0] },
+      "analysisDirection": "先策划后设计：先定舱段功能指标（生命保障、协作动线、私密与公共分区），再把「用后评估」机制嵌入基地迭代——每期舱段使用数据反馈下一期布局改进。",
+      "confidence": "inferred"
     },
     {
-      "name": "建筑策划与后评估决策平台及首部教材体系",
-      "summary": "编写我国高校和注册师首部建筑策划教材，组建国内最早的建筑策划与后评估研究团队，研发设计决策平台。",
-      "borrowForDiscussion": "把「经验判断」升级为「平台化决策流程」——对任何跨学科协作项目都适用的组织方法。",
-      "sourceId": "z1",
-      "confidence": "documented"
+      "scenario": "模块化扩建",
+      "related": { "knowledgePoints": [6, 12], "methodology": [2] },
+      "analysisDirection": "以全生命周期视角评估扩建：模块接口预留、可拆改分隔与设备余量决定未来增长弹性，改造成本计入初始方案比较。",
+      "confidence": "inferred"
+    },
+    {
+      "scenario": "智能建筑",
+      "related": { "knowledgePoints": [2, 4] },
+      "analysisDirection": "警惕「刷智能」：智能化配置以真实使用数据与使用者接受度为准绳（多维评价），拒绝象征性的技术堆砌。",
+      "confidence": "inferred"
+    },
+    {
+      "scenario": "可变空间",
+      "related": { "knowledgePoints": [12, 9], "methodology": [3] },
+      "analysisDirection": "可变性的边界由功能分区逻辑决定：变「使用方式」而不破坏「分区骨架」；同时评估可变方案对使用者认知与心理的影响。",
+      "confidence": "inferred"
+    },
+    {
+      "scenario": "校园建筑更新",
+      "related": { "knowledgePoints": [3, 6], "methodology": [1] },
+      "analysisDirection": "更新前先做 POE 式诊断：用运行数据与师生访谈定位真实短板，用数据决定「改什么、留什么」，避免可继续使用的建筑被过早拆除。",
+      "confidence": "inferred"
     }
   ],
   "sampleAnswers": [
     {
       "scenario": "火星基地讨论区布置方案讨论",
       "answer": "先别急着比造型。按建筑策划的思路，我们得先定「底线」：讨论区要支持几人协作、视线与声环境指标是什么。建成之后还要做用后评估，用数据和访谈验证它真的好用，这样下一轮设计才有依据。",
-      "cites": ["knowledgePoints[0]", "knowledgePoints[1]", "cases[3]"],
+      "cites": ["knowledgePoints[0]", "knowledgePoints[1]", "cases[0]"],
       "confidence": "inferred"
     },
     {
@@ -151,6 +249,18 @@
       "scenario": "团队想堆砌炫技功能",
       "answer": "警惕「刷绿」式的堆砌——象征意义大于实际效用。绿色和智能都该贯穿全生命周期，用适宜技术解决真问题，而不是建成后贴上去的标签。",
       "cites": ["knowledgePoints[2]", "knowledgePoints[5]"],
+      "confidence": "inferred"
+    },
+    {
+      "scenario": "旧讨论室是改造还是拆掉重建",
+      "answer": "先看数据再动手：2005 到 2015 年我们拆了超 46 亿平米还能用的建筑，教训很重。老房子该不该拆，要让用后评估说话——功能短板在哪里、能不能通过改造补上，改造比重建便宜得多，也更低碳。",
+      "cites": ["knowledgePoints[3]", "knowledgePoints[1]", "methodology[1]"],
+      "confidence": "inferred"
+    },
+    {
+      "scenario": "给智能讨论舱列功能清单",
+      "answer": "清单我只有一个原则：每个功能都要说得出它在全生命周期里解决什么真问题。传感器、调光、新风都可以上，但如果只是为了「看起来智能」，那就是刷绿式堆砌——用适宜技术，把维护成本也算进去再排序。",
+      "cites": ["knowledgePoints[2]", "knowledgePoints[5]", "knowledgePoints[13]"],
       "confidence": "inferred"
     }
   ],
@@ -181,7 +291,7 @@
       "title": "专家访谈：庄惟敏院士——前策划后评估体系下的绿色建筑新探索（国际绿色建筑联盟）",
       "url": "https://www.activehousechina.info/topics/329/zhuan-jia-fang-tan-zhuang-wei-min-yuan-shi-qian-ce-hua-hou-ping-gu-ti-xi-xia-de-lyu-se-jian-zhu-xin-tan-suo",
       "type": "公开访谈",
-      "note": "前策划后评估闭环、反对刷绿、46 亿平米拆除数据、多维评价、适宜技术等核心观点的直接表述"
+      "note": "前策划后评估闭环、反对刷绿、46 亿平米拆除数据、多维评价、适宜技术、全生命周期绿色等核心观点的直接表述"
     },
     {
       "id": "z5",
@@ -203,6 +313,20 @@
       "url": "https://www.ggj.gov.cn/ecpi/ggjxw/202412/t20241203_47004.htm",
       "type": "政府报道",
       "note": "「建筑双碳路径下根植于中华文化基因的科学决策」主题报告"
+    },
+    {
+      "id": "z8",
+      "title": "百度百科 · 建筑设计基础理论（功能分区与空间组织通用原理参考）",
+      "url": "https://baike.baidu.com/item/%E5%BB%BA%E7%AD%91%E8%AE%BE%E8%AE%A1%E5%9F%BA%E7%A1%80%E7%90%86%E8%AE%BA/53134451",
+      "type": "通用参考资料",
+      "note": "功能关系分析、功能分区基本原则与方法、功能分区与流线组织、功能组合——domain-general 条目的知识载体"
+    },
+    {
+      "id": "z9",
+      "title": "百度百科 · 公共建筑设计原理与类型建筑设计（流线组织通用原理参考）",
+      "url": "https://baike.baidu.com/item/%E5%85%AC%E5%85%B1%E5%BB%BA%E7%AD%91%E8%AE%BE%E8%AE%A1%E5%8E%9F%E7%90%86%E4%B8%8E%E7%B1%BB%E5%9E%8B%E5%BB%BA%E7%AD%91%E8%AE%BE%E8%AE%A1/53108383",
+      "type": "通用参考资料",
+      "note": "建筑功能与空间、功能分区与空间布局、功能流线组织——domain-general 条目的知识载体"
     }
   ]
 }
