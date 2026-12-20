@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "disclaimer": "个人 Agent 资料库统一模板。字符串中的「（…）」为填写占位符，数组为「一条一句」示例；正式使用时替换占位符并删除本字段。",
+  "member": {
+    "id": "（member.id，与 src/contracts.ts 的 roster 一致，如 chen / lin）",
+    "name": "（角色显示名）",
+    "discipline": "（专业方向，与 roster 一致）",
+    "kind": "ai"
+  },
+  "levels": {
+    "l1_identity": {
+      "education": ["（教育经历：学历 · 专业，最近在前）"],
+      "direction": "（一句话专业方向）",
+      "researchAreas": ["（研究领域）"]
+    },
+    "l2_knowledge": {
+      "theories": ["（掌握的专业理论，一条一个）"],
+      "courses": ["（核心课程）"],
+      "literature": ["（阅读文献方向或代表工作）"]
+    },
+    "l3_perspective": {
+      "interests": ["（研究兴趣）"],
+      "viewpoints": ["（个人观点，一句一条，供讨论中体现立场）"],
+      "designPreferences": ["（设计与工程偏好）"],
+      "thinkingStyle": "（思考方式，一句话）"
+    },
+    "l4_experience": {
+      "projects": [
+        { "name": "（项目名）", "role": "（承担角色）", "outcome": "（成果一句话）" }
+      ],
+      "research": ["（科研经历）"],
+      "practice": ["（实践 / 实习 / 竞赛）"]
+    },
+    "l5_collaboration": []
+  }
+}
