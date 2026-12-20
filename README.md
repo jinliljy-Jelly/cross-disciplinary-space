@@ -104,7 +104,7 @@ VITE_DEMO_ONLY=true 会将应用固定为离线演示，并设置 /cross-discipl
 
 预览使用轻量人物占位，确认后显示项目原有的GLB人物，以降低预览期间的内存占用。环境更换独立于人物加载。阴影在场景或发言状态变化时更新，低帧率时会适度降低渲染分辨率。现有 Tripo 核心模型继续显示，替代组合场景中的桌面核心物体。
 
-完整 SceneSpec 保存在 IndexedDB 项目记录中。刷新和项目切换直接重建，不重复调用AI。旧 themeConfig 项目及讨论教室、火星基地两个预设继续兼容；另提供完整还原参考项目的「火星科研穹顶」预设（程序化火星地表与远山、落日天空与 PMREM 环境反射、透明玻璃经纬网格穹顶与智能调光、圆台讨论区、椭圆桌与种植池、沙尘微动态、穹顶内坐席机位与四人站位），支持按钮或 G 键切换玻璃调光，在线与离线演示均可用。离线演示构建使用火星、博物馆、庭院三套已验证的组合示例，并标明离线内容。
+完整 SceneSpec 保存在 IndexedDB 项目记录中。刷新和项目切换直接重建，不重复调用AI。旧 themeConfig 项目及讨论教室、火星基地两个预设继续兼容；另提供完整还原参考项目的「火星科研穹顶」预设（程序化火星地表与远山、落日天空与 PMREM 环境反射、透明玻璃经纬网格穹顶与智能调光、穹顶整体缩放以适配教室尺度的矩形讨论桌与四人站位（与讨论教室共用同一舞台数据源），外围种植池与沙尘微动态），支持按钮或 G 键切换玻璃调光，在线与离线演示均可用。离线演示构建使用火星、博物馆、庭院三套已验证的组合示例，并标明离线内容。
 
 POST /api/v1/ai/scene-compose 请求包含 name、topic、description、seed、requestId 和可选 projectId。返回 spec、summary、warnings 及原请求标识。客户端90秒超时，服务端85秒整体截止，结构或空间校验失败最多修复一次。网络失败不自动重试，取消时中断上游请求。DeepSeek 场景生成采用非思考模式以缩短等待，其他供应商保持兼容请求格式。此接口不调用 Tripo。
 
@@ -121,6 +121,8 @@ POST /api/v1/ai/scene-compose 请求包含 name、topic、description、seed、r
 ### 数据与构建
 
 新结果为 SceneSpecV2，完整设计方案保存在 sceneSpec.plan。V1 和旧 themeConfig 按原有路径读取，无需数据库迁移。新增 roundedBox、extrude、lathe、tube、rock，以及 environment.terrain 和 distributions（array/path/scatter）。layoutOverrides 保存确定性避让和缩放结果。程序不执行 AI 返回的脚本或外部地址。
+
+V2 场景可选 `environment.basePreset: "mars-dome"`（需与 `plan.basePreset` 一致，V1 拒绝该字段）：客户端在火星科研穹顶预设环境与舞台之上叠加 AI 生成的 V2 物体，复用天空、PMREM、地形、灯光、玻璃穹顶、圆台与椭圆桌，不重复创建地面与灯光；规划/写作提示词会引导 AI 仅在穹顶外围或地形上设计补充设施。新增离线示例 `exampleSceneV2("mars-dome")` 与对应单测，V2 候选现在可直接在 Composer 预览与正式项目中渲染。
 
 挤出为简单二维轮廓沿 Z 轴居中挤出，旋转成型绕 Y 轴且轮廓高度递增，管道使用有限控制点。地形在讨论区平整，分布保留数量并避开讨论区与通道，复杂度预算按全部展开部件统计。墙体实例可声明 cutaway，镜头转动时临时隐藏遮挡人物的实体部件，复位后恢复。
 
