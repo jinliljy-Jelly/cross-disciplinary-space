@@ -258,10 +258,11 @@ function buildDome(m: Materials) {
 
   const wallMat = m.stone.clone();
   wallMat.side = THREE.DoubleSide;
-  const floorRing = (inner: number, outer: number, y: number) => {
+  // 台阶沿用原舞台材质：石台阶（stone）+ 室内地坪（deck）
+  const floorRing = (inner: number, outer: number, y: number, mat: THREE.Material) => {
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(inner, outer, 72),
-      m.deck,
+      mat,
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = y;
@@ -279,14 +280,14 @@ function buildDome(m: Materials) {
     return wall;
   };
 
-  // 外围地面环（与原石盘顶面同高）
-  group.add(floorRing(pitR, baseR + 0.12, slabTopY));
-  // 由中心岛向外逐级下沉：内环 -0.15，外环（坑底）-0.29
-  group.add(floorRing(islandR, midR, step1Y));
+  // 外围地面环（与原石盘顶面同高，室内地坪材质）
+  group.add(floorRing(pitR, baseR + 0.12, slabTopY, m.deck));
+  // 由中心岛向外逐级下沉：内环 -0.15，外环（坑底）-0.29，台阶面用石材
+  group.add(floorRing(islandR, midR, step1Y, m.stone));
   group.add(pitWall(midR, step1Y, step2Y));
-  group.add(floorRing(midR, pitR, step2Y));
+  group.add(floorRing(midR, pitR, step2Y, m.stone));
   group.add(pitWall(pitR, slabTopY, step2Y));
-  // 中心岛：柱体顶面即地面高度，侧壁为最内圈台阶立面
+  // 中心岛：柱体顶面即地面高度（室内地坪材质），侧壁为最内圈台阶立面
   const island = new THREE.Mesh(
     new THREE.CylinderGeometry(islandR, islandR, slabTopY - step2Y + 0.04, 72),
     m.deck,
@@ -295,6 +296,22 @@ function buildDome(m: Materials) {
   island.receiveShadow = true;
   island.castShadow = true;
   group.add(island);
+
+  // 恢复原舞台的 8 个坐垫小圆饼，摆在第一级下沉台阶上（世界半径约 4.9）
+  const cushionGeo = new THREE.SphereGeometry(0.46, 20, 12);
+  cushionGeo.scale(1, 0.34, 1);
+  for (let i = 0; i < 8; i += 1) {
+    const a = (i / 8) * Math.PI * 2 + 0.4;
+    const cushion = new THREE.Mesh(
+      cushionGeo,
+      i % 3 === 0 ? m.fabricDark : m.fabric,
+    );
+    cushion.position.set(Math.cos(a) * 4.9, step1Y + 0.025, Math.sin(a) * 4.9);
+    cushion.rotation.y = -a + Math.PI / 2;
+    cushion.castShadow = true;
+    cushion.receiveShadow = true;
+    group.add(cushion);
+  }
 
   // 经纬网格结构：经线肋 + 纬线环 + 节点球
   const SUB_MERIDIANS = 8;
