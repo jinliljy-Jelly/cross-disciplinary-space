@@ -1,0 +1,266 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// 院士知识注入（P4）：数据来自 references/academician-knowledge/（P3.3 收官版本）。
+// 仅按 member.id 加载对应院士的知识卡，不同院士互不混用；
+// 不做检索/RAG，只在 system prompt 中注入筛选压缩后的知识块。
+
+export interface Kp {
+  text: string;
+  tag: string;
+  sourceId: string;
+  attribution: string;
+  confidence: string;
+}
+export interface Methodology {
+  text: string;
+  howToUse: string;
+  sourceId: string;
+  attribution: string;
+  confidence: string;
+}
+export interface CaseItem {
+  name: string;
+  coreProblem: string;
+  strategy: string;
+  borrowForDiscussion: string;
+  sourceId: string;
+  attribution: string;
+  confidence: string;
+}
+export interface Source {
+  id: string;
+  title: string;
+  sourceType: string;
+  displayTitle: string;
+  displayable: boolean;
+  url: string;
+}
+export interface Card {
+  member: { id: string; displayName: string; discipline: string };
+  profile: { summary: string; researchDirections: string[] };
+  knowledgePoints: Kp[];
+  methodology: Methodology[];
+  cases: CaseItem[];
+  applicationKnowledge: { scenario: string; analysisDirection: string }[];
+  sources: Source[];
+}
+
+const here = dirname(fileURLToPath(import.meta.url));
+function loadCard(file: string): Card {
+  return JSON.parse(
+    readFileSync(
+      resolve(here, "../references/academician-knowledge", file),
+      "utf8",
+    ),
+  ) as Card;
+}
+
+// 角色映射（已确认）：zhou → 聂建国（结构工程）、li → 庄惟敏（建筑学）。
+const cards: Record<string, Card> = {
+  zhuang: loadCard("zhuang.json"),
+  nie: loadCard("nie.json"),
+};
+export const MEMBER_KNOWLEDGE: Record<string, { card: Card; prefix: string }> = {
+  zhou: { card: cards.nie, prefix: "nie" },
+  li: { card: cards.zhuang, prefix: "zhuang" },
+};
+
+function sourceOf(card: Card, sourceId: string): Source | undefined {
+  return card.sources.find((s) => s.id === sourceId);
+}
+// 可引用条目：本人成果（非通用知识）、来源可展示、来源存在。
+function citeable(card: Card, sourceId: string, attribution: string): boolean {
+  if (attribution !== "academician" || sourceId === "general") return false;
+  const s = sourceOf(card, sourceId);
+  return !!s && s.displayable !== false;
+}
+
+export interface SelectedRef {
+  id: string;
+  kind: "kp" | "me" | "case";
+  tag: string;
+  text: string;
+  sourceId: string;
+  confidence: string;
+  literature: boolean;
+}
+
+const MAX_KP = 12;
+const MAX_ME = 3;
+const MAX_CASE = 3;
+const MAX_PROMPT_CHARS = 4000;
+const MAX_CITATIONS = 2;
+
+// 选择与压缩：优先文献蒸馏条目（tag 含「文献」），其余按原顺序。
+export function selectRefs(memberId: string): {
+  card: Card;
+  prefix: string;
+  kps: SelectedRef[];
+  methods: SelectedRef[];
+  cases: SelectedRef[];
+} | null {
+  const entry = MEMBER_KNOWLEDGE[memberId];
+  if (!entry) return null;
+  const { card, prefix } = entry;
+  const lit = (tag: string) => tag.includes("文献");
+  const kpsAll = card.knowledgePoints
+    .map((k, i) => ({ k, i }))
+    .filter(({ k }) => citeable(card, k.sourceId, k.attribution))
+    .sort((a, b) => Number(lit(b.k.tag)) - Number(lit(a.k.tag)))
+    .slice(0, MAX_KP)
+    .map(({ k, i }) => ({
+      id: `${prefix}-kp${i}`,
+      kind: "kp" as const,
+      tag: k.tag,
+      text: k.text,
+      sourceId: k.sourceId,
+      confidence: k.confidence,
+      literature: lit(k.tag),
+    }));
+  const methods = card.methodology
+    .map((m, i) => ({ m, i }))
+    .filter(({ m }) => m.confidence === "documented" && citeable(card, m.sourceId, m.attribution))
+    .slice(0, MAX_ME)
+    .map(({ m, i }) => ({
+      id: `${prefix}-me${i}`,
+      kind: "me" as const,
+      tag: "研究方法",
+      text: m.text + "（讨论用法：" + m.howToUse + "）",
+      sourceId: m.sourceId,
+      confidence: m.confidence,
+      literature: false,
+    }));
+  const caseStrategyKnown = (c: CaseItem) => !c.strategy.startsWith("公开资料未详载");
+  const caseLit = (c: CaseItem) => ["z8", "n7", "n8"].includes(c.sourceId);
+  const cases = card.cases
+    .map((c, i) => ({ c, i }))
+    .filter(({ c }) => c.attribution === "academician" && caseStrategyKnown(c) && citeable(card, c.sourceId, c.attribution))
+    .sort((a, b) => Number(caseLit(b.c)) - Number(caseLit(a.c)))
+    .slice(0, MAX_CASE)
+    .map(({ c, i }) => ({
+      id: `${prefix}-case${i}`,
+      kind: "case" as const,
+      tag: "案例",
+      text: c.name + "——问题：" + c.coreProblem + " 策略：" + c.strategy,
+      sourceId: c.sourceId,
+      confidence: c.confidence,
+      literature: caseLit(c),
+    }));
+  return { card, prefix, kps: kpsAll, methods, cases };
+}
+
+export function buildKnowledgePrompt(memberId: string): string | null {
+  const sel = selectRefs(memberId);
+  if (!sel) return null;
+  const { card, kps, methods, cases } = sel;
+  const lines: string[] = [];
+  lines.push(`【角色知识注入：${card.member.displayName}（${card.member.discipline}）】`);
+  lines.push("身份：" + card.profile.summary);
+  if (card.profile.researchDirections?.length)
+    lines.push("研究方向：" + card.profile.researchDirections.join("；"));
+  lines.push("专业知识与观点（方括号为知识编号；回答中使用某条内容时，必须在文末【引用】该编号）：");
+  for (const k of kps)
+    lines.push(`[${k.id}]（${k.tag}）${k.text}`);
+  if (methods.length) {
+    lines.push("研究方法：");
+    for (const m of methods) lines.push(`[${m.id}] ${m.text}`);
+  }
+  if (cases.length) {
+    lines.push("工程与科研案例：");
+    for (const c of cases) lines.push(`[${c.id}] ${c.text}`);
+  }
+  if (card.applicationKnowledge?.length) {
+    lines.push("跨场景借鉴方向（推演）：");
+    for (const a of card.applicationKnowledge)
+      lines.push("- " + a.scenario + "：" + a.analysisDirection);
+  }
+  lines.push(
+    "输出自查（最后一步）：若正文使用了上文任何专业知识、观点、方法或案例，必须在回答末行输出【引用: 编号1, 编号2】，不可省略。",
+  );
+  lines.push(
+    "对话风格：这是真人学生、个人 AI 与院士 AI 的面对面协作讨论，不是学术报告。默认每次发言 80–120 个汉字，复杂问题可适当展开；每次聚焦一个主要观点并给出具体建议；优先回应上一位成员的发言，体现补充、质疑、建议或追问；有自己的研究经历或工程案例时自然结合（如「在之前的组合结构研究中…」「可以借鉴某项目的工程经验…」）；减少套话，不要重复介绍身份，不要大段讲理论；用自己的话说，不机械复述知识库原文；区分已有研究结论与新场景推演，对未经火星等新环境验证的判断不得使用「完全可行」「一定能保证」等表述。",
+  );
+  lines.push(
+    "引用规则（硬性要求）：只要回答内容用到了上文列出的任何专业知识、研究成果、观点、方法或案例——包括以「在之前的研究中」「我们做过试验」「北京300余座桥」这类口吻引用自己的经历——就必须在回答正文后另起一行输出【引用: 编号1, 编号2】，没有例外；只有与所列知识完全无关的纯常识发言才可省略引用行。当多条知识能支撑同一观点时，优先选标注「文献」的条目（即实际发表的论文与期刊文献）。最多 2 个编号，且必须对应不同来源。编号只能从上文方括号中选，禁止自行编造论文标题、作者、年份或链接作引用。",
+  );
+  let prompt = lines.join("\n");
+  // 超预算时按 场景借鉴 → 案例 → 方法 顺序裁剪，知识观点保留
+  while (prompt.length > MAX_PROMPT_CHARS) {
+    const cutScene = prompt.indexOf("跨场景借鉴方向");
+    if (cutScene > 0) {
+      prompt = prompt.slice(0, cutScene).trimEnd() + "\n" + prompt.slice(prompt.indexOf("引用规则"));
+      continue;
+    }
+    break;
+  }
+  return prompt;
+}
+
+export interface Citation {
+  id: string;
+  kind: "kp" | "me" | "case";
+  tag: string;
+  sourceId: string;
+  sourceType: string;
+  displayTitle: string;
+  url: string;
+  confidence: string;
+}
+
+function refById(sel: NonNullable<ReturnType<typeof selectRefs>>, id: string): SelectedRef | undefined {
+  return [...sel.kps, ...sel.methods, ...sel.cases].find((r) => r.id === id);
+}
+
+// 解析模型输出的【引用: …】标记（或内联 [编号]）→ 程序解析出真实来源。
+// 只接受注入时列出过的知识编号；模型编造的编号/文献信息一律丢弃。
+export function extractCitations(
+  text: string,
+  memberId: string,
+): { text: string; citations: Citation[] } {
+  const sel = selectRefs(memberId);
+  const marker = /【引用[:：]\s*([^\】]*)】/g;
+  const inline = /\[([a-z]+-(?:kp|me|case)\d+)\]/g;
+  const ids: string[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = marker.exec(text))) {
+    for (const raw of m[1].split(/[，,、\s]+/)) {
+      const id = raw.trim();
+      if (id && !ids.includes(id)) ids.push(id);
+    }
+  }
+  while ((m = inline.exec(text))) {
+    if (!ids.includes(m[1])) ids.push(m[1]);
+  }
+  const clean = text
+    .replace(/【引用[:：][^\】]*】/g, "")
+    .replace(inline, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  if (!sel) return { text: clean, citations: [] };
+  const seen = ids
+    .map((id) => ({ id, ref: refById(sel, id) }))
+    .filter((x): x is { id: string; ref: SelectedRef } => !!x.ref);
+  seen.sort((a, b) => Number(b.ref.literature) - Number(a.ref.literature));
+  const citations: Citation[] = [];
+  const usedSources = new Set<string>();
+  for (const { ref } of seen) {
+    // 按 sourceId 去重：每次最多两条不同来源（P4.1）
+    if (usedSources.has(ref.sourceId)) continue;
+    const s = sourceOf(sel.card, ref.sourceId);
+    citations.push({
+      id: ref.id,
+      kind: ref.kind,
+      tag: ref.tag,
+      sourceId: ref.sourceId,
+      sourceType: s?.sourceType ?? "",
+      displayTitle: s?.displayTitle ?? "",
+      url: s?.url ?? "",
+      confidence: ref.confidence,
+    });
+    usedSources.add(ref.sourceId);
+    if (citations.length >= MAX_CITATIONS) break;
+  }
+  return { text: clean, citations };
+}

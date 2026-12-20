@@ -69,6 +69,23 @@ test("提示词包含引用规则且禁止编造文献信息", () => {
   const p = buildKnowledgePrompt("zhou") as string;
   assert.ok(p.includes("【引用:"));
   assert.ok(p.includes("禁止自行编造论文标题"));
+  assert.ok(p.includes("80–120"), "应包含对话长度要求");
+  assert.ok(p.includes("优先选标注「文献」"), "应包含文献优先规则");
+  assert.ok(p.includes("面对面协作"), "应包含协作场景风格约束");
+});
+
+test("引用解析：按 sourceId 去重，最多两条不同来源", () => {
+  const { citations } = extractCitations(
+    "……【引用: zhuang-kp0, zhuang-me1, zhuang-kp14】",
+    "li",
+  );
+  assert.equal(citations.length, 2);
+  assert.equal(citations[0].id, "zhuang-kp14"); // 文献条目优先
+  assert.equal(citations[0].sourceId, "z8");
+  assert.equal(citations[1].id, "zhuang-kp0");
+  assert.equal(citations[1].sourceId, "z4");
+  const ids = new Set(citations.map((c) => c.sourceId));
+  assert.equal(ids.size, 2, "两条引用来源必须不同");
 });
 
 test("引用解析：只接受列出过的编号，编造编号被丢弃", () => {
