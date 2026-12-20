@@ -1,64 +1,49 @@
 {
-  "version": 1,
-  "disclaimer": "脱敏示范资料：人物为虚构示例，仅供展示资料库结构与差异，不含真实个人信息。",
+  "version": 2,
+  "disclaimer": "真实成员脱敏资料（学生 A，本人）。L2 技能条目以 basis 区分来源：experience=真实项目/实践验证的技能；interest=兴趣领域（非已验证的熟练技能）。L3 项目为真实经历，项目名称已脱敏，transferable 为 AI 归纳的可迁移经验。L4 协作记忆初始为空，讨论结束后新增。真实私人信息不入库。",
   "member": {
     "id": "chen",
-    "name": "陈同学",
-    "discipline": "精密仪器",
-    "kind": "ai"
+    "name": "A 同学",
+    "discipline": "建筑学",
+    "kind": "ai",
+    "identityNote": "本人（真实成员，姓名脱敏为「A 同学」）。member.id 保持 chen 与 roster 槽位映射稳定；roster 占位名「陈同学 · 精密仪器」的改名待组内确认"
   },
   "levels": {
     "l1_identity": {
-      "education": ["硕士在读 · 仪器科学与技术（精密仪器方向）", "本科 · 测控技术与仪器"],
-      "direction": "面向机器人与智能装置的传感与测量系统集成。",
-      "researchAreas": ["微型传感与触觉感知", "机电系统集成与标定", "精密运动与精度预算"]
+      "education": ["硕士研究生 · 建筑学"],
+      "major": "建筑学",
+      "interests": ["城市研究", "智慧校园"]
     },
-    "l2_knowledge": {
-      "theories": [
-        "传感器原理（电容 / 压电 / 光电）",
-        "误差分析与测量不确定度",
-        "信号调理与数字滤波",
-        "经典控制（PID）与系统辨识基础",
-        "机构自由度分析与精度分配"
-      ],
-      "courses": ["精密机械设计", "测试技术与信号处理", "机器人学", "自动控制原理"],
-      "literature": [
-        "触觉传感与柔顺机构方向综述",
-        "传感器标定与温度补偿方法"
+    "l2_skills": {
+      "skills": [
+        { "name": "建筑设计", "basis": "experience" },
+        { "name": "用户调研", "basis": "experience" },
+        { "name": "交通组织", "basis": "experience" },
+        { "name": "行为分析", "basis": "experience" },
+        { "name": "数字仿真", "basis": "experience" },
+        { "name": "数据分析", "basis": "experience" }
       ]
     },
-    "l3_perspective": {
-      "interests": [
-        "把模糊的用户感受翻译成可测量的指标",
-        "用低成本传感器达到可靠效果"
-      ],
-      "viewpoints": [
-        "没有测量就没有工程：先定义指标再谈方案",
-        "验证优先于优化：小步实验比大改动更可信",
-        "跨学科方案要同时给出可执行的测试方法"
-      ],
-      "designPreferences": [
-        "参数化、可复现的实验设计",
-        "结构简单、易于标定的机构"
-      ],
-      "thinkingStyle": "从误差预算出发拆解需求，先量化再比较。"
-    },
-    "l4_experience": {
+    "l3_projects": {
       "projects": [
         {
-          "name": "电容式微位移传感器标定平台（课程设计）",
-          "role": "系统搭建与数据处理",
-          "outcome": "完成标定流程与不确定度分析"
+          "name": "校园共享交通优化研究",
+          "intro": "校园共享电动车供需分析与调度平台。",
+          "type": "科研与设计实践",
+          "content": "校园车辆供需分析与停车资源优化。",
+          "myRole": "用户调研、行为仿真、调度分析及界面设计。",
+          "transferable": "基于需求变化，动态优化公共资源配置。"
         },
         {
-          "name": "移动机器人触觉感知模块（竞赛项目）",
-          "role": "感知硬件选型与集成",
-          "outcome": "实现接触检测与粗粒度力度分级"
+          "name": "住宅空间适老化评价研究",
+          "intro": "住宅空间评价与选房辅助。",
+          "type": "科研",
+          "content": "基于户型与空间参数开展适老化评价。",
+          "myRole": "评价体系构建、户型识别、空间量测及数据分析。",
+          "transferable": "将使用需求转化为可量化的空间评价指标。"
         }
-      ],
-      "research": ["参与实验室传感标定装置的维护与实验"],
-      "practice": ["3D 打印夹具设计与振动台测试", "电子工艺实习"]
+      ]
     },
-    "l5_collaboration": []
+    "l4_collaboration": []
   }
 }
