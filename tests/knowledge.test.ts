@@ -69,7 +69,7 @@ test("提示词包含引用规则且禁止编造文献信息", () => {
   const p = buildKnowledgePrompt("zhou") as string;
   assert.ok(p.includes("【引用:"));
   assert.ok(p.includes("禁止自行编造论文标题"));
-  assert.ok(p.includes("80–120"), "应包含对话长度要求");
+  assert.ok(p.includes("60–80"), "应包含对话长度要求");
   assert.ok(p.includes("优先选标注「文献」"), "应包含文献优先规则");
   assert.ok(p.includes("面对面协作"), "应包含协作场景风格约束");
 });
