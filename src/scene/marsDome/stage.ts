@@ -99,7 +99,7 @@ export const MARS_DOME_STAGE: StageConfig = {
   },
   controls: {
     minDistance: 6,
-    maxDistance: 15,
+    maxDistance: 14.8,
     minPolarAngle: 0.35,
     maxPolarAngle: Math.PI / 2 - 0.04,
     dampingFactor: 0.08,
