@@ -1,0 +1,133 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  MEMBER_KNOWLEDGE,
+  buildKnowledgePrompt,
+  extractCitations,
+  selectRefs,
+} from "../server/knowledge";
+import { offlineReply } from "../src/ai";
+
+test("角色映射：zhou→聂、li→庄，且互不混用", () => {
+  assert.equal(MEMBER_KNOWLEDGE.zhou.card.member.id, "nie");
+  assert.equal(MEMBER_KNOWLEDGE.li.card.member.id, "zhuang");
+  assert.equal(MEMBER_KNOWLEDGE.chen, undefined);
+});
+
+test("知识注入：zhou 提示词含聂的文献知识、不含庄的内容", () => {
+  const p = buildKnowledgePrompt("zhou");
+  assert.ok(p, "zhou 应有知识注入");
+  assert.ok(p.includes("聂院士"));
+  assert.ok(p.includes("纤维梁"));
+  assert.ok(p.includes("疲劳"));
+  assert.ok(!p.includes("建筑策划"));
+  assert.ok(!p.includes("庄院士"));
+});
+
+test("知识注入：li 提示词含庄的文献知识、不含聂的内容", () => {
+  const p = buildKnowledgePrompt("li");
+  assert.ok(p, "li 应有知识注入");
+  assert.ok(p.includes("庄院士"));
+  assert.ok(p.includes("建筑策划"));
+  assert.ok(p.includes("使用后评估"));
+  assert.ok(!p.includes("栓钉"));
+  assert.ok(!p.includes("聂院士"));
+});
+
+test("非院士成员无知识注入", () => {
+  assert.equal(buildKnowledgePrompt("chen"), null);
+  assert.equal(buildKnowledgePrompt("lin"), null);
+  assert.equal(buildKnowledgePrompt("me"), null);
+});
+
+test("提示词长度受控（≤4000 字符）", () => {
+  for (const id of ["zhou", "li"]) {
+    const p = buildKnowledgePrompt(id) as string;
+    assert.ok(p.length <= 4000, `${id} prompt ${p.length} chars 超预算`);
+    assert.ok(p.length > 1000, `${id} prompt 内容过少`);
+  }
+});
+
+test("提示词中的知识编号全部可引用（本人成果 + 来源可展示）", () => {
+  for (const id of ["zhou", "li"]) {
+    const sel = selectRefs(id)!;
+    const p = buildKnowledgePrompt(id) as string;
+    const ids = [...p.matchAll(/\[([a-z]+-(?:kp|me|case)\d+)\]/g)].map((m) => m[1]);
+    assert.ok(ids.length > 0);
+    const all = [...sel.kps, ...sel.methods, ...sel.cases];
+    for (const kid of ids) {
+      const ref = all.find((r) => r.id === kid);
+      assert.ok(ref, `编号 ${kid} 未在可选集中`);
+      assert.equal(ref.confidence, "documented");
+      const src = sel.card.sources.find((s) => s.id === ref.sourceId);
+      assert.ok(src && src.displayable !== false, `编号 ${kid} 的来源不可展示`);
+    }
+  }
+});
+
+test("提示词包含引用规则且禁止编造文献信息", () => {
+  const p = buildKnowledgePrompt("zhou") as string;
+  assert.ok(p.includes("【引用:"));
+  assert.ok(p.includes("禁止自行编造论文标题"));
+});
+
+test("引用解析：只接受列出过的编号，编造编号被丢弃", () => {
+  const { text, citations } = extractCitations(
+    "方案要关注连接件的疲劳。这是我的推断。【引用: nie-kp14, nie-kp999】",
+    "zhou",
+  );
+  assert.ok(!text.includes("【引用"));
+  assert.equal(citations.length, 1);
+  assert.equal(citations[0].id, "nie-kp14");
+  assert.equal(citations[0].sourceId, "n7");
+  assert.ok(citations[0].displayTitle.includes("纤维梁"));
+});
+
+test("引用解析：最多 2 条，文献条目优先", () => {
+  const { citations } = extractCitations(
+    "……【引用: nie-me0, nie-kp15, nie-kp14】",
+    "zhou",
+  );
+  assert.equal(citations.length, 2);
+  assert.equal(citations[0].id, "nie-kp15");
+  assert.equal(citations[1].id, "nie-kp14");
+});
+
+test("引用解析：无标记时正常返回，不强加引用", () => {
+  const { text, citations } = extractCitations("这个方向值得再讨论。", "li");
+  assert.equal(citations.length, 0);
+  assert.equal(text, "这个方向值得再讨论。");
+});
+
+test("引用解析：内联 [编号] 兜底提取并从正文清除", () => {
+  const { text, citations } = extractCitations(
+    "不亲临现场看不出真问题[nie-kp6]，样机要真跑起来。",
+    "zhou",
+  );
+  assert.ok(!text.includes("[nie-kp6]"), "内联编号应从正文清除");
+  assert.equal(citations.length, 1);
+  assert.equal(citations[0].id, "nie-kp6");
+  // 编造的内联编号同样被丢弃
+  const bad = extractCitations("胡编一个[fake-kp1]试试。", "zhou");
+  assert.equal(bad.citations.length, 0);
+});
+
+test("引用解析：庄院士侧解析正确", () => {
+  const { citations } = extractCitations(
+    "任务书要先做策划。【引用: zhuang-kp17】",
+    "li",
+  );
+  assert.equal(citations.length, 1);
+  assert.equal(citations[0].sourceId, "z8");
+  assert.ok(citations[0].displayTitle.includes("建筑策划"));
+});
+
+test("离线模式：zhou/li 的离线回答标注为示例，不冒充真实模型", () => {
+  const member = (id: string) =>
+    ({ id, name: "x", discipline: "y", model: null, profile: null, kind: "ai" }) as any;
+  const base = { topic: "t", text: "t", messages: [], explain: false, discipline: "y" };
+  const zhou = offlineReply({ ...base, member: member("zhou") });
+  const li = offlineReply({ ...base, member: member("li") });
+  assert.ok(zhou.includes("离线"));
+  assert.ok(li.includes("离线"));
+});

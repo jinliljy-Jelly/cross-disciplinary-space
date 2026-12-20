@@ -131,16 +131,51 @@ LAF 期刊文献论建筑师策划职责、引工程力学论文论纤维梁仿�
 4. `confidence: inferred` 的内容展示时必须带「（推演）」标记，**不得冒充院士本人观点
    或原始文献结论**；`attribution: domain-general` 的条目展示时标注「通用专业知识」
    且不显示来源引用（`sourceId: "general"`）。
-5. **引用解析机制（P3.3）**：Agent 回答可返回知识 ID（如 `knowledgePoints[14]`、
-   `sources[z8]`），程序据此从 `knowledgePoints[].sourceId` → `sources[]` 解析出
-   真实文献的 `displayTitle`、作者、年份、DOI——即「回答引用知识 ID，前端展示真实
-   文献名」。文献蒸馏条目（tag 含「文献」）的 sourceId 均指向已实际阅读的期刊文献
-   来源（z8 / n7 / n8）或官方记载（n6），不会用未读文献背书。
-6. 本阶段仅定义字段与规范：`displayable` 过滤 + `displayTitle` 短名 + 点击展开
-   `sources[]` 完整条目。检索/引用组件留待前端阶段。
+5. **引用解析机制（P3.3 定义 / P4 服务端已实现）**：模型回答只回传知识编号
+   （【引用: …】行或内联 `[编号]`），服务端 `server/knowledge.ts` 只接受注入清单内的
+   编号，程序据此从 `knowledgePoints[].sourceId` → `sources[]` 解析出真实来源，
+   以 `citations[]` 数组随 `{text}` 一起返回（含 `displayTitle/sourceType/url/
+   confidence`）——即「模型引用知识 ID，前端展示真实文献名」。模型编造的编号一律
+   丢弃。文献蒸馏条目（tag 含「文献」）的 sourceId 均指向已实际阅读的期刊文献来源
+   （z8 / n7 / n8）或官方记载（n6），不会用未读文献背书。
+6. **前端引用组件留待后续阶段**：`citations[]` 数据已随回复返回，前端展示
+   （displayable 过滤 + displayTitle 短名 + 点击展开 sources[] 完整条目）另行开发。
 
 ## 7. 边界
 
-不做 RAG、向量数据库、模型微调、知识冲突处理；不修改主系统业务代码；不编造内容，
-`confidence` 字段区分公开资料记载与 AI 推演；未实际阅读的文献不作知识来源；真实私人
-信息不入库。**本阶段结束后原则上不再扩充院士知识库。**
+不做 RAG、向量数据库、模型微调、知识冲突处理；不编造内容，`confidence` 字段区分
+公开资料记载与 AI 推演；未实际阅读的文献不作知识来源；真实私人信息不入库。
+**院士知识库内容已收官（P3.3），不再扩充文献。**
+
+## 8. P4 知识注入实现说明
+
+**改动文件**：`server/knowledge.ts`（新增，注入与引用解析）、`server/index.ts`
+（reply 任务接线，约 +30 行）、`src/ai.ts`（离线模式 zhou/li 示例）、
+`tests/knowledge.test.ts`（新增 13 项测试）、`references/academician-knowledge/`
+（知识卡 v5 小修正 + 本验证记录）。
+
+**注入设计**：
+
+- 角色映射（已确认）：`zhou` → `nie.json`（聂院士·结构工程）、`li` → `zhuang.json`
+  （庄院士·建筑学）；其余成员（chen/lin/me）无注入，行为不变。不同院士只读自己的卡。
+- 仅 `reply` 任务注入：身份行 + 文献蒸馏知识点优先（≤12 条）+ 研究方法（≤3 条，仅
+  documented）+ 策略级有据案例（≤3 条）+ 五场景借鉴（标注推演）+ 引用规则。
+  提示词总量 ≤4000 字符（实测 zhou 2786 / li 2950），超预算按场景借鉴→案例→方法裁剪。
+- 知识编号由服务端按索引生成（`nie-kp14`、`zhuang-case4` 等），只在注入清单内的编号
+  才可能被解析为引用。
+- 响应在现有 `{text}` 基础上追加可选 `citations[]`（≤2 条，字段
+  `id/kind/tag/sourceId/sourceType/displayTitle/url/confidence`），前端不读不影响，
+  属兼容性增量。demo/离线模式不经过该链路，离线 zhou/li 回答标注「离线示例」。
+
+**本地真实模型测试方法**：
+
+```bash
+# 1) 仓库根目录建 .env（已在 .gitignore）：AI_BASE_URL / AI_MODEL / AI_API_KEY
+#    GLM 示例：AI_BASE_URL=https://open.bigmodel.cn/api/coding/paas/v4  AI_MODEL=glm-5.3
+#    （服务端对 bigmodel 端点自动追加 thinking:{type:"disabled"}，避免长提示词超时）
+# 2) 启动服务：npm run server          # 默认 0.0.0.0:3001
+# 3) 冒烟：node tests/live-smoke.mjs   # 或参考 references/academician-knowledge/p4-live-verification.md
+```
+
+真实对话验证记录（三场景 × 两位院士的模型原文与引用解析结果）见
+[p4-live-verification.md](p4-live-verification.md)。

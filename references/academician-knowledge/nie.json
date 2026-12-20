@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "cardType": "academician-knowledge",
   "disclaimer": "知识卡基于公开资料蒸馏。attribution：academician=院士公开成果或表述；domain-general=领域通用知识，不归因本人。confidence：documented=有来源可核验；inferred=AI 推演（borrowForDiscussion 与 sampleAnswers 恒为推演）。publications 中未实际阅读的文献仅作题录著录，不作为 knowledgePoints 的知识来源。displayName 仅含姓氏与头衔（公开版本匿名化约定）。 domain-general 条目为领域公知内容（sourceId=general，无外部引用，展示时不显示来源）。 P3.3 后新增学术文献条目（sources.sourceType=学术期刊文献）均已实际阅读其摘要或全文，实际阅读范围在 publications.readingScope 注明；仅有题录的文献不参与知识蒸馏。",
   "member": {
@@ -337,7 +337,7 @@
     },
     {
       "scenario": "方案可靠性验证怎么做",
-      "answer": "土木工程没有容错率，这句话放在任何产品上都成立。模型试验要做两三个月，破坏只发生几分钟——必须亲临现场盯着，第一手观察才能暴露真问题。样机试验环节不能省，照片代替不了现场。",
+      "answer": "土木工程没有容错率——放到我们这个基地的结构方案上，同样成立。模型试验要做两三个月，破坏只发生几分钟——必须亲临现场盯着，第一手观察才能暴露真问题。样机试验环节不能省，照片代替不了现场。",
       "cites": [
         "knowledgePoints[3]",
         "knowledgePoints[6]",
@@ -479,7 +479,8 @@
       "coreQuestion": "（书内容未读，不作推测）著述主题为钢-混凝土组合结构的基本原理与工程实例，对应 knowledgePoints[0][8][9] 的主题域。",
       "methodAndConclusions": "未读原书，不从题录推测方法与结论；其研究内容的公开记载见来源 n1（官网主页）与 n2（工程院报道）。",
       "forDiscussion": "组合结构「材料分工+连接件协同」的基本原理参照。",
-      "readingScope": "清华大学土木工程系官网著作列表著录（题录级）；未读原书。"
+      "readingScope": "清华大学土木工程系官网著作列表著录（题录级）；未读原书。",
+      "urlType": "题录核验链接（清华土木系官网著作列表，非原文）"
     },
     {
       "id": "np2",
@@ -491,7 +492,8 @@
       "coreQuestion": "（书内容未读，不作推测）著述主题为组合梁的试验、理论与应用，对应 knowledgePoints[9][11] 的主题域。",
       "methodAndConclusions": "未读原书，不作推测。",
       "forDiscussion": "组合梁「试验→理论→应用」研究路径的参照。",
-      "readingScope": "官网著作列表著录（题录级）；未读原书。"
+      "readingScope": "官网著作列表著录（题录级）；未读原书。",
+      "urlType": "题录核验链接（清华土木系官网著作列表，非原文）"
     },
     {
       "id": "np3",
@@ -503,7 +505,8 @@
       "coreQuestion": "（书内容未读，不作推测）著述主题为组合结构桥梁，对应 knowledgePoints[12] 与 cases[3]（叠合板组合桥面系规模化应用）的主题域。",
       "methodAndConclusions": "未读原书，不作推测；桥面系应用的公开记载见来源 n2。",
       "forDiscussion": "标准化组合桥面系技术及其规模化应用路径的参照。",
-      "readingScope": "官网著作列表著录（题录级）；未读原书。"
+      "readingScope": "官网著作列表著录（题录级）；未读原书。",
+      "urlType": "题录核验链接（清华土木系官网著作列表，非原文）"
     },
     {
       "id": "np4",
@@ -515,7 +518,8 @@
       "coreQuestion": "（书内容未读，不作推测）著述主题为钢与混凝土组合结构总体原理，对应 knowledgePoints[8] 的主题域。",
       "methodAndConclusions": "未读原书，不作推测。",
       "forDiscussion": "组合结构基础原理的教学级参照。",
-      "readingScope": "官网著作列表著录（题录级）；未读原书。"
+      "readingScope": "官网著作列表著录（题录级）；未读原书。",
+      "urlType": "题录核验链接（清华土木系官网著作列表，非原文）"
     },
     {
       "id": "np5",
@@ -527,7 +531,8 @@
       "coreQuestion": "钢管混凝土柱在轴力-弯矩-扭矩复合受力下的全过程力学行为模拟。",
       "methodAndConclusions": "方法：平截面假定 + 剪应变线性分布假定，引入 Hsu 转角软化桁架模型二维本构，ABAQUS UEL 子程序（FORTRAN）实现纤维梁单元；结论：模型可预测复合受力全过程、支持任意加载路径，精度与求解效率高。",
       "forDiscussion": "「基本力学假设 → 简化模型 → 通用工具实现」的仿真方法论参照（对应 knowledgePoints[14] 与 cases[6]）。",
-      "readingScope": "已读期刊官网摘要页（中英文摘要与题录元数据）；未读全文正文。"
+      "readingScope": "已读期刊官网摘要页（中英文摘要与题录元数据）；未读全文正文。",
+      "urlType": "期刊官网文章页（摘要已读，全文未读）"
     },
     {
       "id": "np6",
@@ -539,7 +544,8 @@
       "coreQuestion": "组合梁疲劳性能的试验研究、计算方法与规范规定的系统梳理。",
       "methodAndConclusions": "方法：综述国内外疲劳试验研究、计算方法与各国规范，归纳疲劳破坏形态与影响因素，基于大量栓钉疲劳试验数据对比各国规范规定；结论：为组合梁疲劳试验研究、工程设计与规范修订提供参考。",
       "forDiscussion": "「以试验数据校核设计规范」的证据链思路（对应 knowledgePoints[15]）。",
-      "readingScope": "已读期刊官网摘要页（中英文摘要与题录元数据）；未读全文正文。"
+      "readingScope": "已读期刊官网摘要页（中英文摘要与题录元数据）；未读全文正文。",
+      "urlType": "期刊官网文章页（摘要已读，全文未读）"
     },
     {
       "id": "np7",
@@ -551,7 +557,8 @@
       "coreQuestion": "（题录级，未读）组合结构纤维梁模型的开发与工程应用。",
       "methodAndConclusions": "未读摘要或全文，不作推测。",
       "forDiscussion": "与 np5 同系列的组合结构数值方法论文（题录经检索确证）。",
-      "readingScope": "题录级：期刊官网 2012 年 29 卷 1 期目录页实际阅读确证（含 DOI）；未读摘要或全文。"
+      "readingScope": "题录级：期刊官网 2012 年 29 卷 1 期目录页实际阅读确证（含 DOI）；未读摘要或全文。",
+      "urlType": "题录核验链接（期刊官网目录页确证，非原文）"
     }
   ]
 }
