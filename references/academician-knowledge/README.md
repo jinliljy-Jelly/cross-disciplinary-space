@@ -18,19 +18,21 @@
 
 ## 2. 资料来源索引
 
-### 庄院士（9 份）
+### 庄院士（院士相关来源 7 份）
 
-| id | 类型 | 来源 |
-|---|---|---|
-| z1 | 高校官网 | [清华大学官网 · 两院院士 · 庄惟敏](https://www.tsinghua.edu.cn/info/1166/93885.htm) |
-| z2 | 高校官网 | [清华建筑学院 · 当选院士新闻](https://www.arch.tsinghua.edu.cn/info/xw/1532) |
-| z3 | 机构官网 | [THAD · 关于我们](https://www.thad.com.cn/front/page/aboutUS) |
-| z4 | 公开访谈 | [前策划后评估体系下的绿色建筑新探索（国际绿色建筑联盟）](https://www.activehousechina.info/topics/329/zhuan-jia-fang-tan-zhuang-wei-min-yuan-shi-qian-ce-hua-hou-ping-gu-ti-xi-xia-de-lyu-se-jian-zhu-xin-tan-suo) |
-| z5 | 媒体报道 | [以前策划与后评估闭环构建城乡历史文化保护传承方法论](https://www.sohu.com/a/995646795_121106869) |
-| z6 | 媒体报道 | [北京日报 · 清华建筑人（国家版本馆中央总馆）](https://peking.bjd.com.cn/content/s66724a61e4b064178156cbea.html) |
-| z7 | 政府报道 | [国管局绿色低碳讲堂（2024 第四期）](https://www.ggj.gov.cn/ecpi/ggjxw/202412/t20241203_47004.htm) |
-| z8 | 通用参考 | [百度百科 · 建筑设计基础理论](https://baike.baidu.com/item/%E5%BB%BA%E7%AD%91%E8%AE%BE%E8%AE%A1%E5%9F%BA%E7%A1%80%E7%90%86%E8%AE%BA/53134451)（功能分区/空间组织通用原理载体） |
-| z9 | 通用参考 | [百度百科 · 公共建筑设计原理与类型建筑设计](https://baike.baidu.com/item/%E5%85%AC%E5%85%B1%E5%BB%BA%E7%AD%91%E8%AE%BE%E8%AE%A1%E5%8E%9F%E7%90%86%E4%B8%8E%E7%B1%BB%E5%9E%8B%E5%BB%BA%E7%AD%91%E8%AE%BE%E8%AE%A1/53108383)（流线组织通用原理载体） |
+| id | sourceType | 可展示 | 来源 |
+|---|---|---|---|
+| z1 | 官方网站 | ✅ | [清华大学官网 · 两院院士 · 庄惟敏](https://www.tsinghua.edu.cn/info/1166/93885.htm) |
+| z2 | 官方网站 | ✅ | [清华建筑学院 · 当选院士新闻](https://www.arch.tsinghua.edu.cn/info/xw/1532) |
+| z3 | 官方网站 | ✅ | [THAD · 关于我们](https://www.thad.com.cn/front/page/aboutUS) |
+| z4 | 本人学术访谈 | ✅ | [前策划后评估体系下的绿色建筑新探索（国际绿色建筑联盟）](https://www.activehousechina.info/topics/329/zhuan-jia-fang-tan-zhuang-wei-min-yuan-shi-qian-ce-hua-hou-ping-gu-ti-xi-xia-de-lyu-se-jian-zhu-xin-tan-suo) |
+| z5 | 媒体报道 | ❌ | [以前策划与后评估闭环构建城乡历史文化保护传承方法论](https://www.sohu.com/a/995646795_121106869) |
+| z6 | 媒体报道 | ❌ | [北京日报 · 清华建筑人（国家版本馆中央总馆）](https://peking.bjd.com.cn/content/s66724a61e4b064178156cbea.html) |
+| z7 | 官方网站 | ✅ | [国管局绿色低碳讲堂（2024 第四期）](https://www.ggj.gov.cn/ecpi/ggjxw/202412/t20241203_47004.htm) |
+
+> 通用专业知识条目（`attribution: domain-general`）为领域公知内容，**不设外部引用**
+> （`sourceId: "general"`），展示时不显示来源——院士 Agent 的引用体系只体现其个人
+> 专业来源（2026-12-20 按用户意见调整）。
 
 ### 聂院士（5 份）
 
@@ -74,7 +76,15 @@
   （火星科研基地 / 模块化扩建 / 智能建筑 / 可变空间 / 校园建筑更新），每条含 `related`
   索引与 `analysisDirection`（分析方向，不预设完整对话），全部 `inferred`。
 - `sampleAnswers[]`：示例回答（仅用于展示与调试），含 `cites` 指向所引用的知识点。
-- `sources[]`：原始来源（`id` 被上述条目引用），前端展示为「来源」链接列表。
+- `publications[]`：**学术文献著录（P3.2 新增）**——本人发表/参与的论文与专著，含
+  `authors/year/venue/url`、`coreQuestion/methodAndConclusions`（仅实际阅读内容才提炼，
+  题录级文献如实标注「未读，不作推测」）、`forDiscussion`（讨论借鉴）、`readingScope`
+  （**实际阅读范围**）。未实际阅读的文献仅作著录，**不作为 knowledgePoints 的来源**。
+- `sources[]`：**院士相关资料来源**（`id` 被 knowledgePoints/methodology/cases 引用），
+  每条带 `sourceType`、`displayTitle`（前端简短名）、`displayable`（是否可在正式讨论
+  界面展示；论文/专著/官网/官方工程资料=true，百科与普通媒体=false）。
+- domain-general 通用条目 `sourceId: "general"`：领域公知内容，不设外部引用、展示时
+  不显示来源（院士引用体系只体现个人专业来源）。
 
 **Prompt 注入预算建议**（衔接 P2 §4 注入方案）：身份行 + ≤6 条观点 + ≤3 条方法 +
 ≤2 条案例，总量 ≤2000 字符；超限按 cases → methodology → knowledgePoints 顺序裁剪。
@@ -87,7 +97,20 @@ inferred`），**不是本人原话**，仅用于：①课程展示该 Agent 的
 测试的对照样本。`cites` 字段说明每句回答引用了哪些知识点/方法/案例，便于核对
 「回答是否有出处」。正式讨论中 Agent 的回答由模型基于注入知识生成，无需逐句引用。
 
-## 6. 边界
+## 6. 对话来源展示规范（P3.2，供后续前端实现，本阶段不开发组件）
+
+1. 每次发言最多展示 **1–2 条**实际引用的知识依据；无实际引用时不强制显示。
+2. 优先显示具体论文、专著或工程项目名称（`displayTitle`），点击可展开完整文献信息
+   （作者/年份/venue/原始链接）。
+3. 只展示 `displayable: true` 的来源；百科词条与普通媒体报道不进入讨论界面。
+4. `confidence: inferred` 的内容展示时必须带「（推演）」标记，**不得冒充院士本人观点
+   或原始文献结论**；`attribution: domain-general` 的条目展示时标注「通用专业知识」
+   且不显示来源引用（`sourceId: "general"`）。
+5. 本阶段仅定义字段与规范：`displayable` 过滤 + `displayTitle` 短名 + 点击展开
+   `sources[]`/`generalReferences[]` 完整条目。检索/引用组件留待前端阶段。
+
+## 7. 边界
 
 不做 RAG、向量数据库、模型微调、知识冲突处理；不修改主系统业务代码；不编造内容，
-`confidence` 字段区分公开资料记载与 AI 推演；真实私人信息不入库。
+`confidence` 字段区分公开资料记载与 AI 推演；未实际阅读的文献不作知识来源；真实私人
+信息不入库。**本阶段结束后原则上不再扩充院士知识库。**

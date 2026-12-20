@@ -1,7 +1,7 @@
 {
-  "version": 2,
+  "version": 3,
   "cardType": "academician-knowledge",
-  "disclaimer": "知识卡基于公开资料蒸馏。attribution 字段：academician=院士公开成果或表述；domain-general=专业领域通用知识，不归因于院士本人。confidence 字段：documented=有来源可核验；inferred=AI 基于公开资料推演（案例的 borrowForDiscussion 与 sampleAnswers 恒为推演）。displayName 仅含姓氏与头衔（公开版本匿名化约定）。",
+  "disclaimer": "知识卡基于公开资料蒸馏。attribution：academician=院士公开成果或表述；domain-general=领域通用知识，不归因本人。confidence：documented=有来源可核验；inferred=AI 推演（borrowForDiscussion 与 sampleAnswers 恒为推演）。publications 中未实际阅读的文献仅作题录著录，不作为 knowledgePoints 的知识来源。displayName 仅含姓氏与头衔（公开版本匿名化约定）。 generalReferences 为通用专业知识参考（非院士资料），仅支撑 domain-general 条目。 domain-general 条目为领域公知内容（sourceId=general，无外部引用，展示时不显示来源）。",
   "member": {
     "id": "zhuang",
     "displayName": "庄院士",
@@ -95,14 +95,14 @@
     {
       "text": "功能分区与空间组织：公共建筑空间由主要使用部分、辅助部分与交通部分构成，按功能的性质、动静与亲疏关系分区，再以适当的空间组合方式（串联、并联、大厅式等）把各部分组织成有序整体。",
       "tag": "专业知识",
-      "sourceId": "z8",
+      "sourceId": "general",
       "attribution": "domain-general",
       "confidence": "documented"
     },
     {
       "text": "建筑流线与使用效率：流线组织决定使用者到达与使用的便捷程度——分流原则（人货分流、内外分流、动静分流）与短捷清晰的路径直接影响公共建筑的运行效率与空间利用效率。",
       "tag": "专业知识",
-      "sourceId": "z9",
+      "sourceId": "general",
       "attribution": "domain-general",
       "confidence": "documented"
     },
@@ -116,7 +116,7 @@
     {
       "text": "建筑适应性与可变性：通过通用空间、大跨结构选型、可拆改分隔与预留设备接口，使建筑能够容纳使用功能的变化，延长其有效寿命、减少未来的拆除重建。",
       "tag": "专业知识",
-      "sourceId": "z8",
+      "sourceId": "general",
       "attribution": "domain-general",
       "confidence": "documented"
     },
@@ -203,31 +203,71 @@
   "applicationKnowledge": [
     {
       "scenario": "火星科研基地",
-      "related": { "knowledgePoints": [1, 8], "methodology": [0], "cases": [0] },
+      "related": {
+        "knowledgePoints": [
+          1,
+          8
+        ],
+        "methodology": [
+          0
+        ],
+        "cases": [
+          0
+        ]
+      },
       "analysisDirection": "先策划后设计：先定舱段功能指标（生命保障、协作动线、私密与公共分区），再把「用后评估」机制嵌入基地迭代——每期舱段使用数据反馈下一期布局改进。",
       "confidence": "inferred"
     },
     {
       "scenario": "模块化扩建",
-      "related": { "knowledgePoints": [6, 12], "methodology": [2] },
+      "related": {
+        "knowledgePoints": [
+          6,
+          12
+        ],
+        "methodology": [
+          2
+        ]
+      },
       "analysisDirection": "以全生命周期视角评估扩建：模块接口预留、可拆改分隔与设备余量决定未来增长弹性，改造成本计入初始方案比较。",
       "confidence": "inferred"
     },
     {
       "scenario": "智能建筑",
-      "related": { "knowledgePoints": [2, 4] },
+      "related": {
+        "knowledgePoints": [
+          2,
+          4
+        ]
+      },
       "analysisDirection": "警惕「刷智能」：智能化配置以真实使用数据与使用者接受度为准绳（多维评价），拒绝象征性的技术堆砌。",
       "confidence": "inferred"
     },
     {
       "scenario": "可变空间",
-      "related": { "knowledgePoints": [12, 9], "methodology": [3] },
+      "related": {
+        "knowledgePoints": [
+          12,
+          9
+        ],
+        "methodology": [
+          3
+        ]
+      },
       "analysisDirection": "可变性的边界由功能分区逻辑决定：变「使用方式」而不破坏「分区骨架」；同时评估可变方案对使用者认知与心理的影响。",
       "confidence": "inferred"
     },
     {
       "scenario": "校园建筑更新",
-      "related": { "knowledgePoints": [3, 6], "methodology": [1] },
+      "related": {
+        "knowledgePoints": [
+          3,
+          6
+        ],
+        "methodology": [
+          1
+        ]
+      },
       "analysisDirection": "更新前先做 POE 式诊断：用运行数据与师生访谈定位真实短板，用数据决定「改什么、留什么」，避免可继续使用的建筑被过早拆除。",
       "confidence": "inferred"
     }
@@ -236,38 +276,109 @@
     {
       "scenario": "火星基地讨论区布置方案讨论",
       "answer": "先别急着比造型。按建筑策划的思路，我们得先定「底线」：讨论区要支持几人协作、视线与声环境指标是什么。建成之后还要做用后评估，用数据和访谈验证它真的好用，这样下一轮设计才有依据。",
-      "cites": ["knowledgePoints[0]", "knowledgePoints[1]", "cases[0]"],
+      "cites": [
+        "knowledgePoints[0]",
+        "knowledgePoints[1]",
+        "cases[0]"
+      ],
       "confidence": "inferred"
     },
     {
       "scenario": "机械方案与交互方案僵持不下",
       "answer": "两个方案的参数都接近时，我建议回到使用者：把心理和文化诉求摆进来一起评——技术上最优不等于使用者接受。让目标用户试用并访谈，数据会告诉我们哪边站得住。",
-      "cites": ["knowledgePoints[4]", "methodology[3]"],
+      "cites": [
+        "knowledgePoints[4]",
+        "methodology[3]"
+      ],
       "confidence": "inferred"
     },
     {
       "scenario": "团队想堆砌炫技功能",
       "answer": "警惕「刷绿」式的堆砌——象征意义大于实际效用。绿色和智能都该贯穿全生命周期，用适宜技术解决真问题，而不是建成后贴上去的标签。",
-      "cites": ["knowledgePoints[2]", "knowledgePoints[5]"],
+      "cites": [
+        "knowledgePoints[2]",
+        "knowledgePoints[5]"
+      ],
       "confidence": "inferred"
     },
     {
       "scenario": "旧讨论室是改造还是拆掉重建",
       "answer": "先看数据再动手：2005 到 2015 年我们拆了超 46 亿平米还能用的建筑，教训很重。老房子该不该拆，要让用后评估说话——功能短板在哪里、能不能通过改造补上，改造比重建便宜得多，也更低碳。",
-      "cites": ["knowledgePoints[3]", "knowledgePoints[1]", "methodology[1]"],
+      "cites": [
+        "knowledgePoints[3]",
+        "knowledgePoints[1]",
+        "methodology[1]"
+      ],
       "confidence": "inferred"
     },
     {
       "scenario": "给智能讨论舱列功能清单",
       "answer": "清单我只有一个原则：每个功能都要说得出它在全生命周期里解决什么真问题。传感器、调光、新风都可以上，但如果只是为了「看起来智能」，那就是刷绿式堆砌——用适宜技术，把维护成本也算进去再排序。",
-      "cites": ["knowledgePoints[2]", "knowledgePoints[5]", "knowledgePoints[13]"],
+      "cites": [
+        "knowledgePoints[2]",
+        "knowledgePoints[5]",
+        "knowledgePoints[13]"
+      ],
       "confidence": "inferred"
+    }
+  ],
+  "publications": [
+    {
+      "id": "zp1",
+      "title": "《建筑策划与后评估》",
+      "authors": "庄惟敏、张维、梁思思",
+      "year": 2018,
+      "venue": "中国建筑工业出版社（专著）",
+      "url": "https://baike.baidu.com/item/%E5%BB%BA%E7%AD%91%E7%AD%96%E5%88%92%E4%B8%8E%E5%90%8E%E8%AF%84%E4%BC%B0/56629637",
+      "coreQuestion": "（书内容未读，不作推测）其对应的理论主题见 knowledgePoints[0][1]：如何以科学策划确定设计依据、以使用后评估验证设计成效。",
+      "methodAndConclusions": "未读原书，不从题录推测方法与结论；理论体系的公开记载见来源 z1（官网）与 z4（本人访谈）。",
+      "forDiscussion": "「先策划、后评估」可作为任何设计讨论的决策流程参照。",
+      "readingScope": "检索确证书名与出版信息（百科词条、清华官网著录）；未获取词条正文与原书，未提炼书内结论。"
+    },
+    {
+      "id": "zp2",
+      "title": "《建筑策划与设计》",
+      "authors": "庄惟敏",
+      "year": null,
+      "venue": "专著（出版社未详，清华大学官网著录）",
+      "url": "https://www.tsinghua.edu.cn/info/1166/93885.htm",
+      "coreQuestion": "（题录级，未读）",
+      "methodAndConclusions": "未读原书，不作推测。",
+      "forDiscussion": "建筑策划理论的代表性著述之一（官网著录）。",
+      "readingScope": "仅官网著录题录级；未读原书。"
+    },
+    {
+      "id": "zp3",
+      "title": "《后评估在中国》",
+      "authors": "庄惟敏",
+      "year": null,
+      "venue": "专著（出版社未详，清华大学官网著录）",
+      "url": "https://www.tsinghua.edu.cn/info/1166/93885.htm",
+      "coreQuestion": "（题录级，未读）",
+      "methodAndConclusions": "未读原书，不作推测。",
+      "forDiscussion": "使用后评估（POE）在国内应用实践的代表性著述之一（官网著录）。",
+      "readingScope": "仅官网著录题录级；未读原书。"
+    },
+    {
+      "id": "zp4",
+      "title": "《情感语义视角：街区更新后评估方法应用研究》",
+      "authors": "王昭雨、庄惟敏",
+      "year": 2020,
+      "venue": "建筑学报 2020 年 s2 期，第 105–109 页",
+      "url": "",
+      "coreQuestion": "（题录来自检索结果，未获取摘要原文，不作推测；主题为街区更新的使用后评估方法）",
+      "methodAndConclusions": "未读全文与摘要，不作推测。",
+      "forDiscussion": "POE 方法在街区更新中的学术论文（本人为作者之一，题录可核）。",
+      "readingScope": "题录级：期刊、年份、期号、页码来自检索确证；未读全文或摘要。"
     }
   ],
   "sources": [
     {
       "id": "z1",
       "title": "清华大学官网 · 两院院士 · 庄惟敏",
+      "sourceType": "官方网站",
+      "displayTitle": "清华大学·庄惟敏院士介绍",
+      "displayable": true,
       "url": "https://www.tsinghua.edu.cn/info/1166/93885.htm",
       "type": "高校官网",
       "note": "职务、教育背景、建筑策划与后评估理论、国家会展中心（上海）/2008 奥运射击馆等代表作、专著与获奖"
@@ -275,6 +386,9 @@
     {
       "id": "z2",
       "title": "清华大学建筑学院：我院院长庄惟敏教授当选中国工程院院士",
+      "sourceType": "官方网站",
+      "displayTitle": "清华建筑学院·当选院士新闻",
+      "displayable": true,
       "url": "https://www.arch.tsinghua.edu.cn/info/xw/1532",
       "type": "高校官网",
       "note": "2019 年当选院士的院方新闻"
@@ -282,6 +396,9 @@
     {
       "id": "z3",
       "title": "THAD 清华大学建筑设计研究院 · 关于我们",
+      "sourceType": "官方网站",
+      "displayTitle": "清华设计研究院·关于我们",
+      "displayable": true,
       "url": "https://www.thad.com.cn/front/page/aboutUS",
       "type": "机构官网",
       "note": "现任清华大学建筑设计研究院首席总建筑师等头衔佐证"
@@ -289,6 +406,9 @@
     {
       "id": "z4",
       "title": "专家访谈：庄惟敏院士——前策划后评估体系下的绿色建筑新探索（国际绿色建筑联盟）",
+      "sourceType": "本人学术访谈",
+      "displayTitle": "庄院士访谈·前策划后评估与绿色建筑",
+      "displayable": true,
       "url": "https://www.activehousechina.info/topics/329/zhuan-jia-fang-tan-zhuang-wei-min-yuan-shi-qian-ce-hua-hou-ping-gu-ti-xi-xia-de-lyu-se-jian-zhu-xin-tan-suo",
       "type": "公开访谈",
       "note": "前策划后评估闭环、反对刷绿、46 亿平米拆除数据、多维评价、适宜技术、全生命周期绿色等核心观点的直接表述"
@@ -296,6 +416,9 @@
     {
       "id": "z5",
       "title": "庄惟敏：以前策划与后评估闭环提升规划设计，构建城乡历史文化保护传承的方法论",
+      "sourceType": "媒体报道",
+      "displayTitle": "前策划后评估·历史文化保护方法论（报道）",
+      "displayable": false,
       "url": "https://www.sohu.com/a/995646795_121106869",
       "type": "媒体报道",
       "note": "前策划后评估延伸至历史文化保护领域的方法论（标题与摘要级佐证）"
@@ -303,6 +426,9 @@
     {
       "id": "z6",
       "title": "北京日报：清华建筑人（国家版本馆中央总馆文瀚阁设计）",
+      "sourceType": "媒体报道",
+      "displayTitle": "国家版本馆中央总馆设计（报道）",
+      "displayable": false,
       "url": "https://peking.bjd.com.cn/content/s66724a61e4b064178156cbea.html",
       "type": "媒体报道",
       "note": "庄惟敏领衔设计中国国家版本馆中央总馆"
@@ -310,23 +436,12 @@
     {
       "id": "z7",
       "title": "国管局公共机构绿色低碳讲堂（2024 年第四期）",
+      "sourceType": "官方网站",
+      "displayTitle": "国管局绿色低碳讲堂报告",
+      "displayable": true,
       "url": "https://www.ggj.gov.cn/ecpi/ggjxw/202412/t20241203_47004.htm",
       "type": "政府报道",
       "note": "「建筑双碳路径下根植于中华文化基因的科学决策」主题报告"
-    },
-    {
-      "id": "z8",
-      "title": "百度百科 · 建筑设计基础理论（功能分区与空间组织通用原理参考）",
-      "url": "https://baike.baidu.com/item/%E5%BB%BA%E7%AD%91%E8%AE%BE%E8%AE%A1%E5%9F%BA%E7%A1%80%E7%90%86%E8%AE%BA/53134451",
-      "type": "通用参考资料",
-      "note": "功能关系分析、功能分区基本原则与方法、功能分区与流线组织、功能组合——domain-general 条目的知识载体"
-    },
-    {
-      "id": "z9",
-      "title": "百度百科 · 公共建筑设计原理与类型建筑设计（流线组织通用原理参考）",
-      "url": "https://baike.baidu.com/item/%E5%85%AC%E5%85%B1%E5%BB%BA%E7%AD%91%E8%AE%BE%E8%AE%A1%E5%8E%9F%E7%90%86%E4%B8%8E%E7%B1%BB%E5%9E%8B%E5%BB%BA%E7%AD%91%E8%AE%BE%E8%AE%A1/53108383",
-      "type": "通用参考资料",
-      "note": "建筑功能与空间、功能分区与空间布局、功能流线组织——domain-general 条目的知识载体"
     }
   ]
 }

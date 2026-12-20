@@ -1,7 +1,7 @@
 {
-  "version": 2,
+  "version": 3,
   "cardType": "academician-knowledge",
-  "disclaimer": "知识卡基于公开资料蒸馏。attribution 字段：academician=院士公开成果或表述；domain-general=专业领域通用知识，不归因于院士本人。confidence 字段：documented=有来源可核验；inferred=AI 基于公开资料推演（案例的 borrowForDiscussion 与 sampleAnswers 恒为推演）。displayName 仅含姓氏与头衔（公开版本匿名化约定）。",
+  "disclaimer": "知识卡基于公开资料蒸馏。attribution：academician=院士公开成果或表述；domain-general=领域通用知识，不归因本人。confidence：documented=有来源可核验；inferred=AI 推演（borrowForDiscussion 与 sampleAnswers 恒为推演）。publications 中未实际阅读的文献仅作题录著录，不作为 knowledgePoints 的知识来源。displayName 仅含姓氏与头衔（公开版本匿名化约定）。 domain-general 条目为领域公知内容（sourceId=general，无外部引用，展示时不显示来源）。",
   "member": {
     "id": "nie",
     "displayName": "聂院士",
@@ -87,14 +87,14 @@
     {
       "text": "钢与混凝土的协同受力机制：钢材抗拉强度高、混凝土受压性能好且成本低——组合结构通过抗剪连接件（栓钉等）界面上可靠传递剪力，使两种材料形成整体共同工作，从而扬长避短；连接件的粘结滑移性能是组合构件受力分析的关键。",
       "tag": "专业知识",
-      "sourceId": "n1",
+      "sourceId": "general",
       "attribution": "domain-general",
       "confidence": "documented"
     },
     {
       "text": "不同组合构件的受力特点：组合梁以钢梁受拉、混凝土翼板受压为基本工作模式，需考虑界面剪切滑移对刚度与承载力的影响；组合楼板（如叠合板）施工阶段与使用阶段受力状态不同；组合剪力墙与组合柱兼顾承载力、延性与防火。",
       "tag": "专业知识",
-      "sourceId": "n1",
+      "sourceId": "general",
       "attribution": "domain-general",
       "confidence": "documented"
     },
@@ -115,14 +115,14 @@
     {
       "text": "标准化构件与装配建造：标准化预制构件可工厂化生产、现场装配，减少湿作业与模板用量、提升质量稳定性；叠合板组合桥面系在北京 300 余座桥梁的规模化应用，验证了「标准化构件 + 可靠连接」路径的可复制性。",
       "tag": "专业知识",
-      "sourceId": "n2",
+      "sourceId": "general",
       "attribution": "domain-general",
       "confidence": "documented"
     },
     {
       "text": "结构耐久性与可靠性：结构在全生命周期内须抵御荷载、环境侵蚀与疲劳效应的累积作用；既有结构的检测评定与加固改造（而非一拆了之）是维持安全与延长寿命的重要路径。",
       "tag": "专业知识",
-      "sourceId": "n1",
+      "sourceId": "general",
       "attribution": "domain-general",
       "confidence": "documented"
     }
@@ -222,31 +222,65 @@
   "applicationKnowledge": [
     {
       "scenario": "火星科研基地",
-      "related": { "knowledgePoints": [8, 11], "cases": [5] },
+      "related": {
+        "knowledgePoints": [
+          8,
+          11
+        ],
+        "cases": [
+          5
+        ]
+      },
       "analysisDirection": "舱体与桁架的「材料组合」思路：承压部位用重质高强材料、抗拉与连接部位用韧性材料；火星低重力与温差环境下的连接件可靠性（节点）是比跨度更关键的校核点。",
       "confidence": "inferred"
     },
     {
       "scenario": "模块化扩建",
-      "related": { "knowledgePoints": [12], "cases": [3] },
+      "related": {
+        "knowledgePoints": [
+          12
+        ],
+        "cases": [
+          3
+        ]
+      },
       "analysisDirection": "照「北京 300 座桥」的规模化路径：先定型标准化接口构件，再保证每个连接节点的可靠性——扩建质量取决于节点施工的重复性，而非单个模块的性能。",
       "confidence": "inferred"
     },
     {
       "scenario": "智能建筑",
-      "related": { "knowledgePoints": [4], "methodology": [2] },
+      "related": {
+        "knowledgePoints": [
+          4
+        ],
+        "methodology": [
+          2
+        ]
+      },
       "analysisDirection": "传感器与结构一体化埋设必须在施工可行的前提下设计：预埋方案要能按现有工艺安装、损坏后可更换，否则再先进的感知方案也是纸上谈兵。",
       "confidence": "inferred"
     },
     {
       "scenario": "可变空间",
-      "related": { "knowledgePoints": [10], "cases": [5] },
+      "related": {
+        "knowledgePoints": [
+          10
+        ],
+        "cases": [
+          5
+        ]
+      },
       "analysisDirection": "大跨无柱空间是功能可变的结构前提：用大跨组合结构取消中柱获得自由平面；功能重组时优先用「转换结构」思路调整楼层荷载路径，而非重建。",
       "confidence": "inferred"
     },
     {
       "scenario": "校园建筑更新",
-      "related": { "knowledgePoints": [13, 3] },
+      "related": {
+        "knowledgePoints": [
+          13,
+          3
+        ]
+      },
       "analysisDirection": "先做结构体检评定既有承载力与剩余寿命，优先加固改造而非拆除重建；安全没有容错率，评定结论不明时宁可保守。",
       "confidence": "inferred"
     }
@@ -255,31 +289,49 @@
     {
       "scenario": "机器人小狗的结构件选材争论（全金属 vs 金属+复合材料组合）",
       "answer": "我的本行是组合结构，思路是让每种材料干它最擅长的事：刚度要求高的地方用金属，减重和减振的地方用复合材料，关键在连接件——节点可靠，组合才有意义。另外先想清楚怎么装配、坏了怎么换，做出来才有意义。",
-      "cites": ["knowledgePoints[0]", "knowledgePoints[4]"],
+      "cites": [
+        "knowledgePoints[0]",
+        "knowledgePoints[4]"
+      ],
       "confidence": "inferred"
     },
     {
       "scenario": "团队想跟风引入热门技术",
       "answer": "做研究我讲「四个不」：不赶时髦、不随大流、不凑热闹、不凑数量。当前热点要做，但更该问三年后它还是不是真需求——需求驱动的原创方案才有引领价值。",
-      "cites": ["knowledgePoints[2]", "knowledgePoints[5]"],
+      "cites": [
+        "knowledgePoints[2]",
+        "knowledgePoints[5]"
+      ],
       "confidence": "inferred"
     },
     {
       "scenario": "方案可靠性验证怎么做",
       "answer": "土木工程没有容错率，这句话放在任何产品上都成立。模型试验要做两三个月，破坏只发生几分钟——必须亲临现场盯着，第一手观察才能暴露真问题。样机试验环节不能省，照片代替不了现场。",
-      "cites": ["knowledgePoints[3]", "knowledgePoints[6]", "methodology[1]"],
+      "cites": [
+        "knowledgePoints[3]",
+        "knowledgePoints[6]",
+        "methodology[1]"
+      ],
       "confidence": "inferred"
     },
     {
       "scenario": "火星基地舱体桁架的材料与跨度怎么定",
       "answer": "分两步看。材料上让钢和复合材料各干擅长的事，真正要盯死的是连接节点——组合能不能成整体，全看连接件；跨度上，别为一个大空间把整个舱做重，用大跨组合体系的传力思路，把荷载引到少数关键支撑点上，其他地方自然就轻了。",
-      "cites": ["knowledgePoints[8]", "knowledgePoints[11]", "knowledgePoints[10]", "cases[5]"],
+      "cites": [
+        "knowledgePoints[8]",
+        "knowledgePoints[11]",
+        "knowledgePoints[10]",
+        "cases[5]"
+      ],
       "confidence": "inferred"
     },
     {
       "scenario": "讨论舱想以后隔出第二间实验室，现在要不要预留",
       "answer": "要，而且按标准化的思路预留：接口构件定型、连接点做成可重复施工的形式——北京三百多座桥能用同一套叠合板桥面系，靠的就是「标准构件 + 可靠节点」能被复制。扩建是复制出来的，不是每次重新发明的。",
-      "cites": ["knowledgePoints[12]", "cases[3]"],
+      "cites": [
+        "knowledgePoints[12]",
+        "cases[3]"
+      ],
       "confidence": "inferred"
     }
   ],
@@ -289,35 +341,100 @@
       "title": "清华大学土木工程系 · 聂建国（个人主页）",
       "url": "https://www.civil.tsinghua.edu.cn/ce/info/1130/1782.htm",
       "type": "高校官网",
-      "note": "教育背景、研究领域（组合结构/新体系新技术/加固改造）、科研项目、2012 国家技术发明一等奖等全部奖励荣誉、代表论著（《钢-混凝土组合结构原理与实例》等）；domain-general 组合结构条目的知识载体"
+      "note": "教育背景、研究领域（组合结构/新体系新技术/加固改造）、科研项目、2012 国家技术发明一等奖等全部奖励荣誉、代表论著（《钢-混凝土组合结构原理与实例》等）；domain-general 组合结构条目的知识载体",
+      "sourceType": "官方网站",
+      "displayTitle": "清华土木系·聂建国个人主页",
+      "displayable": true
     },
     {
       "id": "n2",
       "title": "中国工程院 · 热爱可抵岁月长——记清华大学土木水利学院聂建国院士（转载自中国教育报）",
       "url": "https://www.cae.cn/cae/html/main/col36/2021-04/06/20210406095741185925155_1.html",
       "type": "人物报道/访谈",
-      "note": "「四个不」「源于工程…引领工程」科研理念、无容错率表述、施工可行性、试验方法、大跨双向组合结构/转换结构/节点构造/抗裂技术发明、深中通道/津塔/武汉中心/滨州会展/武昌火车站/北京 300 余座桥梁等应用工程清单"
+      "note": "「四个不」「源于工程…引领工程」科研理念、无容错率表述、施工可行性、试验方法、大跨双向组合结构/转换结构/节点构造/抗裂技术发明、深中通道/津塔/武汉中心/滨州会展/武昌火车站/北京 300 余座桥梁等应用工程清单",
+      "sourceType": "官方网站",
+      "displayTitle": "中国工程院·聂建国院士人物报道",
+      "displayable": true
     },
     {
       "id": "n3",
       "title": "清华大学土木工程系 · 聂建国教授荣获 ASCE 大中华区终身成就奖章",
       "url": "https://www.civil.tsinghua.edu.cn/ce/info/1112/2346.htm",
       "type": "高校新闻",
-      "note": "钢-混凝土组合结构领域开创性工作的国际认可"
+      "note": "钢-混凝土组合结构领域开创性工作的国际认可",
+      "sourceType": "官方网站",
+      "displayTitle": "ASCE 大中华区终身成就奖章",
+      "displayable": true
     },
     {
       "id": "n4",
       "title": "清华大学官网 · 两院院士 · 聂建国",
       "url": "https://www.tsinghua.edu.cn/info/1166/93911.htm",
       "type": "高校官网",
-      "note": "院士身份与总体介绍"
+      "note": "院士身份与总体介绍",
+      "sourceType": "官方网站",
+      "displayTitle": "清华大学·聂建国院士介绍",
+      "displayable": true
     },
     {
       "id": "n5",
       "title": "中国工程院 · 聂建国：做一等事业育一流人才",
       "url": "https://www.cae.cn/cae/html/main/col36/2014-11/13/20141113090023982251535_1.html",
       "type": "人物报道",
-      "note": "院士人物专访（延伸阅读）"
+      "note": "院士人物专访（延伸阅读）",
+      "sourceType": "官方网站",
+      "displayTitle": "中国工程院·做一等事业育一流人才",
+      "displayable": true
+    }
+  ],
+  "publications": [
+    {
+      "id": "np1",
+      "title": "《钢-混凝土组合结构原理与实例》",
+      "authors": "聂建国 著",
+      "year": 2009,
+      "venue": "科学出版社（专著）",
+      "url": "https://www.civil.tsinghua.edu.cn/ce/info/1130/1782.htm",
+      "coreQuestion": "（书内容未读，不作推测）著述主题为钢-混凝土组合结构的基本原理与工程实例，对应 knowledgePoints[0][8][9] 的主题域。",
+      "methodAndConclusions": "未读原书，不从题录推测方法与结论；其研究内容的公开记载见来源 n1（官网主页）与 n2（工程院报道）。",
+      "forDiscussion": "组合结构「材料分工+连接件协同」的基本原理参照。",
+      "readingScope": "清华大学土木工程系官网著作列表著录（题录级）；未读原书。"
+    },
+    {
+      "id": "np2",
+      "title": "《钢-混凝土组合梁结构——试验、理论与应用》",
+      "authors": "聂建国 著",
+      "year": 2005,
+      "venue": "科学出版社（专著）",
+      "url": "https://www.civil.tsinghua.edu.cn/ce/info/1130/1782.htm",
+      "coreQuestion": "（书内容未读，不作推测）著述主题为组合梁的试验、理论与应用，对应 knowledgePoints[9][11] 的主题域。",
+      "methodAndConclusions": "未读原书，不作推测。",
+      "forDiscussion": "组合梁「试验→理论→应用」研究路径的参照。",
+      "readingScope": "官网著作列表著录（题录级）；未读原书。"
+    },
+    {
+      "id": "np3",
+      "title": "《钢-混凝土组合结构桥梁》",
+      "authors": "聂建国 编著",
+      "year": 2011,
+      "venue": "人民交通出版社（编著）",
+      "url": "https://www.civil.tsinghua.edu.cn/ce/info/1130/1782.htm",
+      "coreQuestion": "（书内容未读，不作推测）著述主题为组合结构桥梁，对应 knowledgePoints[12] 与 cases[3]（叠合板组合桥面系规模化应用）的主题域。",
+      "methodAndConclusions": "未读原书，不作推测；桥面系应用的公开记载见来源 n2。",
+      "forDiscussion": "标准化组合桥面系技术及其规模化应用路径的参照。",
+      "readingScope": "官网著作列表著录（题录级）；未读原书。"
+    },
+    {
+      "id": "np4",
+      "title": "《钢与混凝土组合结构》",
+      "authors": "聂建国、刘明、叶列平 编著",
+      "year": 2005,
+      "venue": "中国建筑工业出版社（编著）",
+      "url": "https://www.civil.tsinghua.edu.cn/ce/info/1130/1782.htm",
+      "coreQuestion": "（书内容未读，不作推测）著述主题为钢与混凝土组合结构总体原理，对应 knowledgePoints[8] 的主题域。",
+      "methodAndConclusions": "未读原书，不作推测。",
+      "forDiscussion": "组合结构基础原理的教学级参照。",
+      "readingScope": "官网著作列表著录（题录级）；未读原书。"
     }
   ]
 }
