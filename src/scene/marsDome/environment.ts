@@ -67,9 +67,10 @@ export function makeHeightField() {
 
     const h = dune + swell + fine - cut + ledge;
 
-    // 建筑台地：内圈平整，外缘缓坡下沉与地貌咬合
+    // 建筑台地：内圈平整并整体低于室内石盘顶面（缩放后 -0.01m），
+    // 避免地形网格在穹顶内穿出地面；外缘缓坡下沉与地貌咬合
     const padK = smoothstep(PAD_RADIUS - 3.5, PAD_RADIUS + 15, r);
-    const apron = (fbm2(x * 0.6, z * 0.6, 2) - 0.5) * 0.04;
+    const apron = (fbm2(x * 0.6, z * 0.6, 2) - 0.5) * 0.04 - 0.035;
     const outer = h - Math.max(0, r - PAD_RADIUS) * 0.05;
     return lerp(apron, outer, padK);
   }
