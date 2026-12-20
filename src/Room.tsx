@@ -3,7 +3,6 @@ import type { SceneSpec } from "./scene/spec";
 import {
   createMarsDomePreset,
   MARS_DOME_STAGE,
-  marsDomeProfile,
   type MarsDomePreset,
 } from "./scene/marsDome";
 import { LEGACY_STAGE, type StageConfig } from "./scene/marsDome/stage";
@@ -47,10 +46,12 @@ export function Room({
   onClick: (i: number) => void;
   onLoad: (s: string) => void;
 }) {
+  // 主题预设或 AI 场景以火星穹顶为 basePreset 时，都使用穹顶舞台与预设环境。
   const marsDome =
-    !preview &&
-    (themeChoice === "mars-dome" ||
-      (!themeChoice && theme.preset === "mars-dome"));
+    sceneSpec?.environment.basePreset === "mars-dome" ||
+    (!preview &&
+      (themeChoice === "mars-dome" ||
+        (!themeChoice && theme.preset === "mars-dome")));
   const stage: StageConfig = marsDome ? MARS_DOME_STAGE : LEGACY_STAGE;
   const [glassShaded, setGlassShaded] = useState(false);
   const glassToggle = useRef<() => void>(() => {});
@@ -134,7 +135,8 @@ export function Room({
     renderer.toneMappingExposure = stage.exposure;
     container.append(renderer.domElement);
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(...(wideScene ? [0, 1.8, 0] : stage.camera.target));
+    if (wideScene) controls.target.set(0, 1.8, 0);
+    else controls.target.set(...stage.camera.target);
     controls.enableDamping = true;
     controls.dampingFactor = stage.controls.dampingFactor;
     controls.enablePan = false;
@@ -428,22 +430,17 @@ export function Room({
     let framedVersion = wideScene ? 2 : 1;
     swapEnvironment.current = (spec) => {
       let candidate: BuiltScene | undefined;
-      const v2Record =
-        spec && (spec as { version?: number }).version === 2 ? spec : null;
       try {
-        if (spec && !v2Record) candidate = buildScene(spec);
+        if (spec) candidate = buildScene(spec);
       } catch (e) {
         onLoad("场景构建失败：" + (e as Error).message);
         return;
       }
-      if (v2Record) {
-        onLoad("该场景由 V2 生成，当前版本暂不支持，已回退默认环境");
-        return;
-      }
       composed?.dispose();
       composed = candidate;
+      const overlay = composed?.spec.environment.basePreset === "mars-dome";
       const nextVersion = spec?.version === 2 ? 2 : 1;
-      if (nextVersion !== framedVersion) {
+      if (!marsDome && nextVersion !== framedVersion) {
         camera.position.set(
           0,
           nextVersion === 2 ? 5.5 : 4.3,
@@ -457,20 +454,26 @@ export function Room({
       renderer.shadowMap.needsUpdate = true;
       if (marsDome && presetEnv) {
         legacyEnvironment.visible = false;
-        presetEnv.root.visible = !composed;
+        presetEnv.root.visible = !composed || overlay;
         if (composed) {
           scene.add(composed.root);
-          scene.environment = null;
-          scene.background = new T.Color(composed.spec.environment.sky);
-          scene.fog = new T.Fog(
-            composed.spec.environment.sky,
-            composed.spec.environment.fogNear,
-            composed.spec.environment.fogFar,
-          );
+          if (overlay) {
+            // 火星穹顶作为基础层：保留预设天空/PMREM/雾/灯光并叠加 AI 生成物体。
+            presetEnv.applyAtmosphere(scene, renderer);
+          } else {
+            scene.environment = null;
+            scene.background = new T.Color(composed.spec.environment.sky);
+            scene.fog = new T.Fog(
+              composed.spec.environment.sky,
+              composed.spec.environment.fogNear,
+              composed.spec.environment.fogFar,
+            );
+          }
           renderer.toneMappingExposure = stage.exposure;
           composed.core.visible = !loadedModel;
         } else {
           presetEnv.applyAtmosphere(scene, renderer);
+          renderer.toneMappingExposure = stage.exposure;
         }
       } else {
         legacyEnvironment.visible = !composed;
@@ -584,17 +587,13 @@ export function Room({
         try {
           const base = import.meta.env.BASE_URL + "assets/models/";
           const seat = seats[i];
-          let profile: CharacterProfile;
-          if (marsDome) {
-            const reference = marsDomeProfile(m.model);
-            profile = reference ?? (await fetchProfile(base + m.profile + ".json"));
-          } else {
-            profile = await fetchProfile(base + m.profile + ".json");
-          }
+          // 人物加载与教室模板完全统一：读 JSON profile，不做参考姿态校准。
+          const profile: CharacterProfile = await fetchProfile(
+            base + m.profile + ".json",
+          );
           const h = await loadCharacter(base + m.model + ".glb", {
             profile,
             targetHeight: seat.targetHeight,
-            calibrateRestPose: marsDome,
           });
           if (dead) {
             h.dispose();
@@ -870,6 +869,7 @@ export function Room({
     JSON.stringify(theme),
     modelUrl,
     themeChoice,
+    sceneSpec?.environment.basePreset,
   ]);
   return (
     <>
