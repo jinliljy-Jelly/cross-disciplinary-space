@@ -1,63 +1,50 @@
 {
-  "version": 1,
-  "disclaimer": "脱敏示范资料：人物为虚构示例，仅供展示资料库结构与差异，不含真实个人信息。",
+  "version": 2,
+  "disclaimer": "真实成员脱敏资料（学生 B，昵称 Pluto，来自《个人 Agent 身份信息采集（已填写）》）。L2 技能条目以 basis 区分来源：experience=真实项目/实践验证的技能；interest=兴趣领域（非已验证的熟练技能，不得在讨论中表述为熟练掌握）。L3 项目为真实经历，transferable 为 AI 归纳的可迁移经验。L4 协作记忆初始为空，讨论结束后新增。真实私人信息不入库。",
   "member": {
     "id": "lin",
-    "name": "林同学",
-    "discipline": "工业设计",
-    "kind": "ai"
+    "name": "Pluto",
+    "discipline": "建筑学",
+    "kind": "ai",
+    "identityNote": "真实成员，公开昵称 Pluto。member.id 保持 lin 与 roster 槽位映射稳定；roster 占位名「林同学 · 工业设计」的改名待组内确认"
   },
   "levels": {
     "l1_identity": {
-      "education": ["硕士在读 · 设计学（信息与交互设计方向）", "本科 · 工业设计"],
-      "direction": "以用户研究驱动的产品与服务体验设计。",
-      "researchAreas": ["人机交互与具身交互", "服务设计与系统设计", "设计研究方法"]
+      "education": ["硕士研究生 · 建筑学"],
+      "major": "建筑学",
+      "nickname": "Pluto",
+      "interests": []
     },
-    "l2_knowledge": {
-      "theories": [
-        "设计心理学与情感化设计",
-        "可用性工程与人体工学",
-        "产品语义与交互隐喻",
-        "服务设计的触点与旅程模型"
-      ],
-      "courses": ["产品设计程序与方法", "交互设计", "设计认知与用户研究"],
-      "literature": [
-        "设计思维与以用户为中心的创新案例",
-        "具身交互与自然用户界面方向文献"
+    "l2_skills": {
+      "skills": [
+        { "name": "VR 眼动实验", "basis": "experience", "note": "搭建过 VR 眼动实验系统并开展用户实验" },
+        { "name": "虚拟场景构建", "basis": "experience", "note": "有历史场景复原与三维建模实践" },
+        { "name": "数字化复原与动态展示", "basis": "experience", "note": "完成壁画复原与动画叙事展示" },
+        { "name": "计算机与人工智能", "basis": "interest" },
+        { "name": "游戏与虚拟世界", "basis": "interest" },
+        { "name": "地理、气象、交通", "basis": "interest" }
       ]
     },
-    "l3_perspective": {
-      "interests": [
-        "用户测试如何驱动方案收敛",
-        "跨学科团队中的共同语言构建"
-      ],
-      "viewpoints": [
-        "自然的交互先于复杂的功能",
-        "方案分歧应回到使用场景比较，而不是参数比较",
-        "早期低保真原型比精致渲染更能暴露问题"
-      ],
-      "designPreferences": [
-        "快速原型与迭代",
-        "克制的形式、清晰的功能语义"
-      ],
-      "thinkingStyle": "从场景与行为出发，先描述理想体验再反推技术条件。"
-    },
-    "l4_experience": {
+    "l3_projects": {
       "projects": [
         {
-          "name": "智慧家居服务设计课程项目",
-          "role": "用户研究与概念整合",
-          "outcome": "产出服务蓝图与可点击原型"
+          "name": "工业遗产场景偏好测量研究",
+          "intro": "基于 VR 眼动的工业遗产场景评价与优化。",
+          "type": "科研",
+          "content": "利用注视行为获取用户偏好，使设计评价与场景优化相结合。",
+          "myRole": "搭建 VR 眼动实验系统、开展用户实验及偏好分析。",
+          "transferable": "利用隐性行为数据辅助空间体验评价。"
         },
         {
-          "name": "校园公共空间导视系统改造（课程实践）",
-          "role": "调研与方案设计",
-          "outcome": "导视分级方案被课程展览收录"
+          "name": "传统壁画数字化复原与展示",
+          "intro": "永乐宫壁画故事场景复原与动态展示。",
+          "type": "课程",
+          "content": "依据壁画资料复原历史场景，并通过动画进行叙事展示。",
+          "myRole": "壁画解读、分镜设计、模型与色彩复原及动画制作。",
+          "transferable": "将历史资料转化为三维场景和沉浸式叙事。"
         }
-      ],
-      "research": ["参与设计认知方向的实验组织与数据分析"],
-      "practice": ["组织设计工作坊", "执行可用性测试与访谈"]
+      ]
     },
-    "l5_collaboration": []
+    "l4_collaboration": []
   }
 }

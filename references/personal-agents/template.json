@@ -1,36 +1,36 @@
 {
-  "version": 1,
-  "disclaimer": "个人 Agent 资料库统一模板。字符串中的「（…）」为填写占位符，数组为「一条一句」示例；正式使用时替换占位符并删除本字段。",
+  "version": 2,
+  "disclaimer": "个人 Agent 资料库统一模板（四层结构）。字符串中的「（…）」为填写占位符；正式使用时替换占位符并删除本字段。",
   "member": {
-    "id": "（member.id，与 src/contracts.ts 的 roster 一致，如 chen / lin）",
-    "name": "（角色显示名）",
-    "discipline": "（专业方向，与 roster 一致）",
-    "kind": "ai"
+    "id": "（member.id，与 src/contracts.ts 的 roster 槽位一致，如 chen / lin）",
+    "name": "（角色显示名，脱敏）",
+    "discipline": "（专业）",
+    "kind": "ai",
+    "identityNote": "（真实身份与脱敏说明；roster 占位名改名待组内确认，member.id 保持不变）"
   },
   "levels": {
     "l1_identity": {
-      "education": ["（教育经历：学历 · 专业，最近在前）"],
-      "direction": "（一句话专业方向）",
-      "researchAreas": ["（研究领域）"]
+      "education": ["（学历 · 专业）"],
+      "major": "（专业）",
+      "interests": ["（研究兴趣标签）"]
     },
-    "l2_knowledge": {
-      "theories": ["（掌握的专业理论，一条一个）"],
-      "courses": ["（核心课程）"],
-      "literature": ["（阅读文献方向或代表工作）"]
+    "l2_skills": {
+      "skills": [
+        { "name": "（技能/知识标签）", "basis": "（experience=真实项目/实践验证的技能；interest=兴趣领域，非已验证的熟练技能）" }
+      ]
     },
-    "l3_perspective": {
-      "interests": ["（研究兴趣）"],
-      "viewpoints": ["（个人观点，一句一条，供讨论中体现立场）"],
-      "designPreferences": ["（设计与工程偏好）"],
-      "thinkingStyle": "（思考方式，一句话）"
-    },
-    "l4_experience": {
+    "l3_projects": {
       "projects": [
-        { "name": "（项目名）", "role": "（承担角色）", "outcome": "（成果一句话）" }
-      ],
-      "research": ["（科研经历）"],
-      "practice": ["（实践 / 实习 / 竞赛）"]
+        {
+          "name": "（项目名称，已脱敏）",
+          "intro": "（项目简介，一句话）",
+          "type": "（项目类型：科研 / 课程 / 科研与设计实践等）",
+          "content": "（项目内容，一句话）",
+          "myRole": "（个人参与，一句一条列举）",
+          "transferable": "（可迁移经验，AI 归纳自真实项目经历）"
+        }
+      ]
     },
-    "l5_collaboration": []
+    "l4_collaboration": []
   }
 }
