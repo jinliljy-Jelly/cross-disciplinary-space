@@ -43,8 +43,8 @@ export const PLANET_PRESETS = {
 
 type MarsPreset = (typeof PLANET_PRESETS)["mars"];
 
-export const PAD_RADIUS = 12;
-export const DOME_RING = { rBase: 8.8, rSkirt: 11.2 };
+export const PAD_RADIUS = 16;
+export const DOME_RING = { rBase: 15.4, rSkirt: 19.6 };
 
 // ────────────────────────────────────────────────────────────
 // 高度场
