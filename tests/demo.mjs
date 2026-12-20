@@ -82,7 +82,7 @@ try {
   await page.getByRole("button", { name: "收起 ×" }).click();
   await page.getByRole("button", { name: "切换项目⌄" }).click();
   await page.getByRole("button", { name: "＋ 新建项目" }).click();
-  await expect(page.getByRole("radio")).toHaveCount(2);
+  await expect(page.getByRole("radio")).toHaveCount(3);
   await expect(
     page.getByRole("radio", { name: /结合项目内容创建场景/ }),
   ).toHaveCount(0);
@@ -94,6 +94,20 @@ try {
   await expect(page.locator(".loading")).toHaveCount(0, { timeout: 60000 });
   await page.reload({ waitUntil: "networkidle" });
   await expect(page.locator(".project-control")).toContainText("火星探索演示");
+  await page.getByRole("button", { name: "切换项目⌄" }).click();
+  await page.getByRole("button", { name: "＋ 新建项目" }).click();
+  await expect(page.getByRole("radio")).toHaveCount(3);
+  await expect(
+    page.getByRole("radio", { name: /火星科研穹顶/ }),
+  ).toBeVisible();
+  await page.locator(".modal input").fill("火星穹顶演示");
+  await page.locator(".modal textarea").fill("如何在穹顶内开展科研讨论？");
+  await page.getByRole("radio", { name: /火星科研穹顶/ }).click();
+  await page.getByRole("button", { name: "创建并进入 ↗" }).click();
+  await expect(page.locator(".project-control")).toContainText("火星穹顶演示");
+  await expect(page.locator(".loading")).toHaveCount(0, { timeout: 60000 });
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(page.locator(".project-control")).toContainText("火星穹顶演示");
   await page.getByRole("button", { name: "切换项目⌄" }).click();
   await page
     .locator(".project-menu button")
@@ -114,7 +128,7 @@ try {
   assert.deepEqual(failedResources, [], "All page and model resources loaded");
   await expect(page.locator('[role="alert"]')).toHaveCount(0);
   console.log(
-    "PASS static demo: models, local member summary, join, reply, topics, projects, presets, persistence; zero API requests/errors",
+    "PASS static demo: models, local member summary, join, reply, topics, projects, presets (classroom, mars, mars dome), persistence; zero API requests/errors",
   );
 } finally {
   await browser.close();
