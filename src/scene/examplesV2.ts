@@ -3,6 +3,7 @@ import { exampleScene } from "./examples";
 import { fitSceneLayout } from "./builder";
 export type ExampleKind =
   | "mars"
+  | "mars-dome"
   | "museum"
   | "garden"
   | "temple"
@@ -14,6 +15,7 @@ export function examplePlan(kind: ExampleKind): ScenePlan {
     version: 1,
     title: {
       mars: "火星科研基地",
+      "mars-dome": "火星科研穹顶扩展",
       museum: "博物馆",
       garden: "生态庭院",
       temple: "山间寺庙",
@@ -21,6 +23,7 @@ export function examplePlan(kind: ExampleKind): ScenePlan {
       underwater: "海底研究中心",
       rooftop: "未来城市天台",
     }[kind],
+    ...(kind === "mars-dome" ? { basePreset: "mars-dome" as const } : {}),
     spaceType:
       kind === "museum"
         ? "indoor"
@@ -81,6 +84,103 @@ const mesh = (
 });
 const group = (...children: any[]) => ({ kind: "group", children });
 export function exampleSceneV2(kind: ExampleKind, seed = 1): SceneSpec {
+  if (kind === "mars-dome") {
+    const plan = examplePlan("mars-dome");
+    const base: any = {
+      version: 2,
+      title: plan.title,
+      summary: "离线V2示例：以火星科研穹顶为基底，生成穹顶外的科研扩展设施。",
+      seed,
+      plan,
+      environment: {
+        sky: "#dfb493",
+        ground: "#8d5335",
+        groundSize: [32, 32],
+        basePreset: "mars-dome",
+      },
+      materials: [
+        { id: "frame", color: "#e6dccd", roughness: 0.4, metalness: 0.25 },
+        { id: "panel", color: "#2f3f52", roughness: 0.35, metalness: 0.45 },
+        { id: "accent", color: "#e2a060", roughness: 0.6, metalness: 0.1 },
+        { id: "stone", color: "#8f5a41", roughness: 0.95, metalness: 0 },
+        { id: "glow", color: "#ffe1ad", emissive: "#8a5e20" },
+      ],
+      lighting: {
+        ambient: 2,
+        sunColor: "#ffe0b8",
+        sunIntensity: 2.8,
+        sunPosition: [-4, 9, 5],
+        points: [],
+      },
+      definitions: [],
+      instances: [],
+      distributions: [],
+    };
+    const def = (id: string, node: any) => base.definitions.push({ id, node });
+    const add = (
+      id: string,
+      definition: string,
+      position: number[],
+      rotation = [0, 0, 0],
+      scale = [1, 1, 1],
+      cutaway = false,
+    ) =>
+      base.instances.push({
+        id,
+        definition,
+        position,
+        rotation,
+        scale,
+        role: "environment",
+        cutaway,
+      });
+    def(
+      "solar-bank",
+      group(
+        mesh("box", "frame", { size: [10, 0.12, 0.9] }, [0, 1.2, 0]),
+        ...[-3.6, 0, 3.6].flatMap((x) => [
+          mesh("box", "panel", { size: [3.2, 0.08, 2], }, [x, 1.45, -0.2], [-0.45, 0, 0]),
+          mesh("cylinder", "frame", { radius: 0.08, topRadius: 0.08, height: 1.2 }, [x, 0.6, 0]),
+        ]),
+      ),
+    );
+    add("solar-bank", "solar-bank", [-11, 0, -14], [0, 12, 0], [1, 1, 1], true);
+    def(
+      "beacon",
+      group(
+        mesh("cylinder", "frame", { radius: 0.3, topRadius: 0.16, height: 5.6 }, [0, 2.8, 0]),
+        mesh("torus", "accent", { radius: 1.2, tube: 0.07 }, [0, 4.4, 0], [90, 0, 0]),
+        mesh("sphere", "glow", { radius: 0.24 }, [0, 5.7, 0]),
+      ),
+    );
+    add("beacon", "beacon", [11, 0, -13], [0, 0, 0], [1, 1, 1], true);
+    def(
+      "rover-bay",
+      group(
+        mesh("roundedBox", "frame", { size: [4.2, 2.2, 2.6], bevel: 0.22 }, [0, 1.35, 0]),
+        mesh("roundedBox", "panel", { size: [1.8, 1.1, 0.15], bevel: 0.08 }, [0, 1.5, 1.32]),
+        ...[-1.5, 1.5].map((x) =>
+          mesh("cylinder", "stone", { radius: 0.22, topRadius: 0.18, height: 0.5 }, [x, 0.25, 0]),
+        ),
+      ),
+    );
+    add("rover-bay", "rover-bay", [0, 0, -18], [0, 0, 0], [1, 1, 1], true);
+    def(
+      "pad-rock",
+      mesh("rock", "stone", { radius: 0.09, irregularity: 0.35, seed }, [0, 0.05, 0]),
+    );
+    base.distributions.push({
+      id: "pad-rocks",
+      definition: "pad-rock",
+      type: "scatter",
+      count: 8,
+      area: [-20, -15, -14, -8],
+      scaleRange: [0.8, 1.25],
+      minDistance: 1.1,
+      seed,
+    });
+    return fitSceneLayout(parseScene(base)).spec;
+  }
   if (kind === "mars" || kind === "museum" || kind === "garden") {
     const raw: any = structuredClone(exampleScene(kind, seed));
     raw.version = 2;
@@ -159,7 +259,10 @@ export function exampleSceneV2(kind: ExampleKind, seed = 1): SceneSpec {
     },
     materials: [
       { id: "light", color: "#e7dbbc" },
-      { id: "accent", color: kind === "temple" ? "#9c5148" : "#86bcb8" },
+      {
+        id: "accent",
+        color: kind === "temple" ? "#9c5148" : "#86bcb8",
+      },
       { id: "dark", color: "#3e5657" },
       { id: "wood", color: "#986d49" },
       { id: "leaf", color: "#55835a" },
