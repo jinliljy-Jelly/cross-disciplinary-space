@@ -83,14 +83,27 @@ export const LEGACY_STAGE: StageConfig = {
   pixelRatioCap: 1.8,
 };
 
-// 火星穹顶：舞台（站位/桌子/相机/轨道）与教室完全一致；
+// 火星穹顶：站位/桌子与教室一致；相机在教室机位基础上稍收紧轨道半径、
+// 减小俯角，避免相机贴到穹顶内壁（穹顶半径 15，相机在近壁处转动视觉差）；
 // far 放大到 6000 以保留火星天空球与远山。
 export const MARS_DOME_STAGE: StageConfig = {
   id: "mars-dome",
   floorY: DISCUSSION_STAGE_DATA.floorY,
   seats: DISCUSSION_STAGE_DATA.seats,
-  camera: { ...DISCUSSION_STAGE_DATA.camera, far: 6000 },
-  controls: DISCUSSION_STAGE_DATA.controls,
+  camera: {
+    position: [0, 3.7, 11.5],
+    target: [0, 1.85, 0],
+    fov: 36,
+    near: 0.1,
+    far: 6000,
+  },
+  controls: {
+    minDistance: 6,
+    maxDistance: 15,
+    minPolarAngle: 0.35,
+    maxPolarAngle: Math.PI / 2 - 0.04,
+    dampingFactor: 0.08,
+  },
   exposure: 1.0,
   pixelRatioCap: 2,
 };
