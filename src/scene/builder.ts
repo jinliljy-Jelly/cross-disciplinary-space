@@ -6,7 +6,10 @@ import {
   expandInstances,
   terrainHeight,
 } from "./procedural";
+import { makeHeightField } from "./marsDome/environment";
+import { DISCUSSION_STAGE_DATA } from "./marsDome/stage";
 export { makeGeometry, expandInstances, terrainHeight } from "./procedural";
+const marsHeightAt = makeHeightField();
 const protectedBox = new T.Box3(
   new T.Vector3(-4.1, 0.13, -2),
   new T.Vector3(4.1, 3.6, 2.8),
@@ -29,9 +32,33 @@ const compositionCamera = new T.PerspectiveCamera(36, 1.6, 0.1, 80);
 compositionCamera.position.copy(defaultCamera);
 compositionCamera.lookAt(0, 1.8, 0);
 compositionCamera.updateMatrixWorld(true);
-function centerInView(box: T.Box3) {
+// 火星科研穹顶：舞台（站位/机位）与教室一致，仅 far 需要覆盖火星远山。
+const marsDomeCamera = new T.Vector3(...DISCUSSION_STAGE_DATA.camera.position);
+const marsCompositionCamera = new T.PerspectiveCamera(
+  DISCUSSION_STAGE_DATA.camera.fov,
+  1.6,
+  0.1,
+  6000,
+);
+marsCompositionCamera.position.copy(marsDomeCamera);
+marsCompositionCamera.lookAt(0, DISCUSSION_STAGE_DATA.camera.target[1], 0);
+marsCompositionCamera.updateMatrixWorld(true);
+function viewConfig(spec: SceneSpec) {
+  return spec.environment.basePreset === "mars-dome"
+    ? {
+        camera: marsDomeCamera,
+        targets: avatarTargets,
+        viewCamera: marsCompositionCamera,
+      }
+    : {
+        camera: defaultCamera,
+        targets: avatarTargets,
+        viewCamera: compositionCamera,
+      };
+}
+function centerInView(box: T.Box3, camera = compositionCamera) {
   if (box.max.y <= 0.13) return true;
-  const p = box.getCenter(new T.Vector3()).project(compositionCamera);
+  const p = box.getCenter(new T.Vector3()).project(camera);
   return Math.abs(p.x) <= 0.95 && p.z < 1;
 }
 export function blocksView(
@@ -109,6 +136,8 @@ export interface BuiltScene {
 export function buildScene(input: unknown): BuiltScene {
   const spec = parseScene(input);
   if (spec.materials.length > 31) throw Error("材质总数超过32（包含地面）");
+  const basePreset = spec.environment.basePreset;
+  const view = viewConfig(spec);
   const root = new T.Group(),
     core = new T.Group();
   root.name = "composed-environment";
@@ -155,7 +184,11 @@ export function buildScene(input: unknown): BuiltScene {
     const cutaways: { mesh: T.Mesh; box: T.Box3 }[] = [];
     const [width, depth] = spec.environment.groundSize;
     let meshCount = 0,
-      triangles = spec.environment.terrain ? 48 * 48 * 2 : 2;
+      triangles = spec.environment.terrain
+        ? 48 * 48 * 2
+        : basePreset
+          ? 0
+          : 2;
     for (const i of expandInstances(spec)) {
       const item = new T.Group();
       item.name = i.id;
@@ -179,7 +212,10 @@ export function buildScene(input: unknown): BuiltScene {
         holder.updateMatrixWorld(true);
         const fit = new T.Box3().setFromObject(holder),
           center = fit.getCenter(new T.Vector3());
-        holder.position.set(-center.x, 1.2 - fit.min.y, 0.75 - center.z);
+        // 核心物体落点：教室与火星穹顶共用 DISCUSSION_STAGE_DATA.core。
+        const { y: coreY, z: coreZ } = DISCUSSION_STAGE_DATA.core;
+        void basePreset;
+        holder.position.set(-center.x, coreY - fit.min.y, coreZ - center.z);
         holder.traverse((o) => {
           if (o instanceof T.Mesh) {
             o.userData.generated = true;
@@ -201,7 +237,7 @@ export function buildScene(input: unknown): BuiltScene {
         if (
           spec.version === 2 &&
           box.max.y > 0.3 &&
-          blocksView(box, defaultCamera)
+          blocksView(box, view.camera, view.targets)
         )
           throw Error("物体 " + i.id + " 遮挡默认视角人物");
         if (i.cutaway && box.max.y > 1.2) {
@@ -232,50 +268,52 @@ export function buildScene(input: unknown): BuiltScene {
       m.computeBoundingSphere();
       root.add(m);
     }
-    const ground = makeTerrain(spec);
-    geometries.set("__ground", ground);
-    ground.computeBoundingBox();
-    if (ground.boundingBox!.min.y < -3.5 || ground.boundingBox!.max.y > 9)
-      throw Error("地形高度超出边界");
-    const groundMat = new T.MeshStandardMaterial({
-      color: spec.environment.ground,
-      roughness: 0.9,
-      side: T.DoubleSide,
-    });
-    extraMaterials.push(groundMat);
-    const floor = new T.Mesh(ground, groundMat);
-    floor.position.y = spec.environment.terrain ? 0 : -0.01;
-    floor.receiveShadow = true;
-    root.add(floor);
-    root.add(
-      new T.HemisphereLight(
-        0xffffff,
-        spec.environment.ground,
-        spec.lighting.ambient,
-      ),
-    );
-    const sun = new T.DirectionalLight(
-      spec.lighting.sunColor,
-      spec.lighting.sunIntensity,
-    );
-    sun.position.fromArray(spec.lighting.sunPosition);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.bias = -0.0005;
-    sun.shadow.normalBias = 0.045;
-    Object.assign(sun.shadow.camera, {
-      left: -width / 2,
-      right: width / 2,
-      top: depth / 2,
-      bottom: -depth / 2,
-      near: 0.1,
-      far: 65,
-    });
-    root.add(sun);
-    for (const p of spec.lighting.points) {
-      const light = new T.PointLight(p.color, p.intensity, p.distance, 2);
-      light.position.fromArray(p.position);
-      root.add(light);
+    if (!basePreset) {
+      const ground = makeTerrain(spec);
+      geometries.set("__ground", ground);
+      ground.computeBoundingBox();
+      if (ground.boundingBox!.min.y < -3.5 || ground.boundingBox!.max.y > 9)
+        throw Error("地形高度超出边界");
+      const groundMat = new T.MeshStandardMaterial({
+        color: spec.environment.ground,
+        roughness: 0.9,
+        side: T.DoubleSide,
+      });
+      extraMaterials.push(groundMat);
+      const floor = new T.Mesh(ground, groundMat);
+      floor.position.y = spec.environment.terrain ? 0 : -0.01;
+      floor.receiveShadow = true;
+      root.add(floor);
+      root.add(
+        new T.HemisphereLight(
+          0xffffff,
+          spec.environment.ground,
+          spec.lighting.ambient,
+        ),
+      );
+      const sun = new T.DirectionalLight(
+        spec.lighting.sunColor,
+        spec.lighting.sunIntensity,
+      );
+      sun.position.fromArray(spec.lighting.sunPosition);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.bias = -0.0005;
+      sun.shadow.normalBias = 0.045;
+      Object.assign(sun.shadow.camera, {
+        left: -width / 2,
+        right: width / 2,
+        top: depth / 2,
+        bottom: -depth / 2,
+        near: 0.1,
+        far: 65,
+      });
+      root.add(sun);
+      for (const p of spec.lighting.points) {
+        const light = new T.PointLight(p.color, p.intensity, p.distance, 2);
+        light.position.fromArray(p.position);
+        root.add(light);
+      }
     }
     return {
       root,
@@ -288,7 +326,7 @@ export function buildScene(input: unknown): BuiltScene {
       updateCutaway(camera) {
         let changed = false;
         for (const c of cutaways) {
-          const visible = !blocksView(c.box, camera);
+          const visible = !blocksView(c.box, camera, view.targets);
           if (c.mesh.visible !== visible) {
             c.mesh.visible = visible;
             changed = true;
@@ -309,6 +347,8 @@ export function fitSceneLayout(input: unknown): {
   const spec = parseScene(input),
     warnings: string[] = [],
     defs = new Map(spec.definitions.map((d) => [d.id, d.node]));
+  const basePreset = spec.environment.basePreset;
+  const view = viewConfig(spec);
   const [width, depth] = spec.environment.groundSize,
     resources: T.BufferGeometry[] = [];
   const material = new T.MeshBasicMaterial(),
@@ -373,7 +413,13 @@ export function fitSceneLayout(input: unknown): {
         spec.version === 2 && bounds.max.y <= 0.13 && bounds.min.y >= -0.15;
       const ground = lowSurface
         ? 0
-        : terrainHeight(i.position[0], i.position[2], spec.environment.terrain);
+        : basePreset === "mars-dome"
+          ? marsHeightAt.sample(i.position[0], i.position[2])
+          : terrainHeight(
+              i.position[0],
+              i.position[2],
+              spec.environment.terrain,
+            );
       const dy = bounds.min.y < ground - 0.001 ? ground - bounds.min.y : 0;
       const dx =
         bounds.min.x < -width / 2 + 0.02
@@ -398,7 +444,8 @@ export function fitSceneLayout(input: unknown): {
             !(
               spec.version === 2 &&
               moved.max.y > 0.3 &&
-              (blocksView(moved, defaultCamera) || !centerInView(moved))
+              (blocksView(moved, view.camera, view.targets) ||
+                !centerInView(moved, view.viewCamera))
             )
           );
         });
