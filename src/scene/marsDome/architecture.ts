@@ -246,14 +246,55 @@ function buildDome(m: Materials) {
   baseCoping.castShadow = true;
   group.add(baseCoping);
 
-  // 室内地面石盘
-  const slab = new THREE.Mesh(
-    new THREE.CylinderGeometry(baseR + 0.05, baseR + 0.12, 0.12, RING_SEGS),
+  // 室内地面石盘：中心岛（桌/人物区，世界半径约 4.3m）保持地面高度，
+  // 外围两圈下沉台阶（世界深度 0.15/0.29m），找回参考项目的环形层次。
+  // 本组整体被 domeWrap 缩放 DOME_SCALE，以下均为局部单位（除以 DOME_SCALE）。
+  const islandR = 4.3 / DOME_SCALE;
+  const midR = 5.55 / DOME_SCALE;
+  const pitR = 6.8 / DOME_SCALE;
+  const slabTopY = -0.01;
+  const step1Y = -0.15 / DOME_SCALE;
+  const step2Y = -0.29 / DOME_SCALE;
+
+  const wallMat = m.stone.clone();
+  wallMat.side = THREE.DoubleSide;
+  const floorRing = (inner: number, outer: number, y: number) => {
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(inner, outer, 72),
+      m.deck,
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = y;
+    ring.receiveShadow = true;
+    return ring;
+  };
+  const pitWall = (r: number, top: number, bottom: number) => {
+    const wall = new THREE.Mesh(
+      new THREE.CylinderGeometry(r, r, top - bottom, 72, 1, true),
+      wallMat,
+    );
+    wall.position.y = (top + bottom) / 2;
+    wall.receiveShadow = true;
+    wall.castShadow = true;
+    return wall;
+  };
+
+  // 外围地面环（与原石盘顶面同高）
+  group.add(floorRing(pitR, baseR + 0.12, slabTopY));
+  // 由中心岛向外逐级下沉：内环 -0.15，外环（坑底）-0.29
+  group.add(floorRing(islandR, midR, step1Y));
+  group.add(pitWall(midR, step1Y, step2Y));
+  group.add(floorRing(midR, pitR, step2Y));
+  group.add(pitWall(pitR, slabTopY, step2Y));
+  // 中心岛：柱体顶面即地面高度，侧壁为最内圈台阶立面
+  const island = new THREE.Mesh(
+    new THREE.CylinderGeometry(islandR, islandR, slabTopY - step2Y + 0.04, 72),
     m.deck,
   );
-  slab.position.y = -0.07;
-  slab.receiveShadow = true;
-  group.add(slab);
+  island.position.y = slabTopY - (slabTopY - step2Y + 0.04) / 2;
+  island.receiveShadow = true;
+  island.castShadow = true;
+  group.add(island);
 
   // 经纬网格结构：经线肋 + 纬线环 + 节点球
   const SUB_MERIDIANS = 8;
@@ -552,14 +593,15 @@ function buildDiscussion(m: Materials) {
       group.add(leg);
     }
 
+  // 落地灯移到下沉台阶外圈（r≈7），落在石盘外环顶面（世界 -0.0175）
   for (const [x, z] of [
-    [-4.1, 2.9],
-    [4.1, -2.8],
-    [-3.6, -3.4],
-    [-4.6, -0.4],
+    [-6.2, 4.4],
+    [6.2, -4.2],
+    [-5.6, -5.1],
+    [-7.2, -0.6],
   ]) {
     const lamp = buildLamp(m);
-    lamp.position.set(x, 0.02, z);
+    lamp.position.set(x, -0.005, z);
     group.add(lamp);
   }
 
@@ -684,7 +726,10 @@ export function createMarsArchitecture(
   domeWrap.scale.setScalar(DOME_SCALE);
   const dome = buildDome(m);
   domeWrap.add(dome.group);
-  domeWrap.add(buildPlanting(m));
+  // 种植池随台地下沉（地形平整区在穹顶内约 -0.32m）
+  const planting = buildPlanting(m);
+  planting.position.y = -0.185;
+  domeWrap.add(planting);
   root.add(domeWrap);
 
   const discussion = buildDiscussion(m);
