@@ -83,6 +83,12 @@ export interface DevicesOptions {
    * 不传则只上报事件，由调用方自己处理（测试里常用）。
    */
   pipeline?: RecordPipeline;
+  /**
+   * 额外要广播给网页的消息（转录结果等）。
+   * 传入一个接收函数，registerDevices 启动时会把内部广播器交给它，
+   * 调用方此后就能往所有 WebSocket 连接推消息。
+   */
+  onBroadcast?: (fn: (msg: Record<string, unknown>) => void) => void;
 }
 
 /**
@@ -492,6 +498,26 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
       sockets.delete(ws);
     };
   }
+
+  /**
+   * 把一条消息推给所有已连接的网页。
+   *
+   * 发不动（连接已断、半关闭）就从集合里摘掉，避免每次广播都
+   * 在一个死连接上抛异常。单条失败不影响其他连接。
+   */
+  function broadcast(msg: Record<string, unknown>): void {
+    const payload = JSON.stringify(msg);
+    for (const ws of sockets) {
+      try {
+        ws.send(payload);
+      } catch {
+        sockets.delete(ws);
+      }
+    }
+  }
+
+  // 把广播器交回给调用方（server/index.ts 的 pipeline 回调要用）。
+  opts.onBroadcast?.(broadcast);
 
   // ───────────────────────── 主机下发 ─────────────────────────
 

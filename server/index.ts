@@ -179,8 +179,36 @@ await registerTripo(app);
 {
   const registry = new DeviceRegistry();
   const asr = engineFromEnv();
-  const pipeline = new RecordPipeline({ registry, asr });
-  await registerDevices(app, { registry, asr, pipeline });
+
+  // 广播器由 registerDevices 在内部建好并通过 onBroadcast 交回来。
+  // 先声明一个空壳，pipeline 的回调闭包引用它——pipeline 要在
+  // registerDevices 之前构造，两边只能这么串起来。
+  let notify: (msg: Record<string, unknown>) => void = () => {};
+
+  const pipeline = new RecordPipeline({
+    registry,
+    asr,
+    // 学生按下「说完」后，文字只在网页这边出现：
+    // 屏幕上不显示草稿、也不要求确认，所以这里必须广播出去，
+    // 否则这段发言就丢了。日志同时在服务端留一份，现场排查方便。
+    onTranscript: ({ deviceId, memberId, text, durationMs }) => {
+      app.log.info({ deviceId, memberId, durationMs }, `识别完成：${text}`);
+      notify({ kind: "transcript", deviceId, memberId, text, durationMs });
+    },
+    onFailure: ({ deviceId, memberId, message, reason }) => {
+      app.log.warn({ deviceId, memberId, reason }, `识别失败：${message}`);
+      notify({ kind: "transcriptFailed", deviceId, memberId, message, reason });
+    },
+  });
+
+  await registerDevices(app, {
+    registry,
+    asr,
+    pipeline,
+    onBroadcast: (fn) => {
+      notify = fn;
+    },
+  });
 
   // 固件把回调地址写死在两个端口上，而服务在 PORT（默认 3001）：
   //   7070 = 头顶触摸传感器（shake / pet / tap）
