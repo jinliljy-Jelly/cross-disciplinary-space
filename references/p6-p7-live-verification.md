@@ -4,7 +4,7 @@
 - 环境：`npm run dev:main`（前端 5174 + 服务端 3001，tsx + Fastify），`.env` 为本地未提交配置
 - 模型：智谱 GLM `glm-5.3`（`thinking: disabled` 仅对 bigmodel 端点）
 - 驱动方式：Playwright（无头浏览器）驱动真实页面完成全流程，截图存于
-  `references/screenshots/`，回答为真实模型输出（未删改），citations 为程序解析结果
+  `references/screenshots/`（按阶段分 `p6/`、`p7/` 子目录），回答为真实模型输出（未删改），citations 为程序解析结果
 
 ## 闭环步骤与证据
 
@@ -95,15 +95,22 @@
 → 两位学生请求携带协作记忆（服务端注入），回答直接按「共识推进」并给出分工与时间点；
 庄院士补充方法论并带文献引用——「知识库查看 → 真实讨论 → 成果生成 → 记忆沉淀 → 再次调用」闭环完整成立。
 
-## 演示截图索引（references/screenshots/）
+## 演示截图索引（references/screenshots/p6/ 与 p7/）
+
+**P6（screenshots/p6/）**：library-四张身份卡、summary/saved/l4-record/after-reload/followup/records（首次闭环验证）。
+
+**P7（screenshots/p7/）——席位修复后四 Agent 全员演示**：
 
 | 文件 | 内容 |
 |---|---|
-| p7-discuss-聂院士/A/Pluto/庄院士.png | 全员讨论轮：四位成员的分句气泡与引用条（依次抓拍） |
-| p7-discuss-scene.png | 讨论全景 |
-| p7-summary.png / p7-saved.png | 会议摘要悬停面板 / 保存成功（本场讨论已保存 ✓） |
-| p7-l4-chen.png / p7-l4-lin.png | 两位学生 L4 协作记忆新增记录 |
-| p7-after-reload.png | 刷新后记录仍在 |
-| p7-memory-*.png / p7-memory-scene.png | 记忆调用轮：四位成员回应 |
-| p7-records.png | 发言记录面板（含引用条） |
-| p6-library-*.png | 四张身份卡（资料库面板） |
+| p7-discuss-聂院士-01…07.png | 聂院士的分句气泡（开场：模块化组合体系+标准化接口；回应 A 的行为量化提议：节点清单分工） |
+| p7-discuss-A-01…05.png | A 同学：驻留时长梯度空间（引用共享交通/校园行为仿真经验）；记忆轮「舱段分级草案：短驻/常驻/长驻三级，两周内互换清单」 |
+| p7-discuss-Pluto-01…03.png | Pluto：VR 眼动验证各舱空间体验（工业遗产研究方法迁移） |
+| p7-discuss-庄院士-01…04.png | 庄院士：先补策划环节——生命保障指标/人员规模/动线底线，「避免题出错」 |
+| p7-summary.png / p7-saved.png | 会议摘要面板 / 保存成功（本场讨论已保存 ✓） |
+| p7-l4-chen.png / p7-l4-lin.png / p7-after-reload.png | 两位学生 L4 新增记录 / 刷新后仍在 |
+| p7-memory-scene.png / p7-records.png | 记忆调用轮全景 / 发言记录面板（含引用条） |
+| p6-library-zhou/li/chen/lin.png | （p6/）四张身份卡 |
+
+说明：连续抓拍后二次检查——思考态帧（11 张）已删除，仅保留真实发言帧（19 张）；
+同一回复的多帧为分句气泡展示期间的连续画面。
