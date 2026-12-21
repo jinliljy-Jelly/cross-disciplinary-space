@@ -1,0 +1,164 @@
+# 固件（StackChan / M5Stack CoreS3）
+
+两台实体机器人运行同一份固件。**不需要为每台改配置再分别编译**——固件启动时会自己探测身份。
+
+## 一句话说明
+
+机器人是学生的语音输入 + 文字确认终端。**AI 跑在电脑上，机器人本地不跑任何模型**。
+它负责：录音并交给电脑、把电脑生成的草稿显示在屏幕上、按学生点击决定发不发送。
+
+## 文件
+
+| 文件 | 说明 |
+|---|---|
+| `openapi-fw.ino` | 主固件，单文件 Arduino sketch（约 2250 行） |
+| `config.h` | 热点名/密码、静态 IP、回调地址 |
+
+编译产物（`.bin`）不入库，见下方「编译」。
+
+## 两台机器人怎么区分
+
+`setup()` 里会先探测 `192.168.137.110` 是否被占用：
+
+| 探测结果 | 分配到 | 网页上的成员 |
+|---|---|---|
+| `.110` 空闲 | `stu-a` / `192.168.137.110` / `stackchan-a` | chen |
+| `.110` 已被占 | `stu-b` / `192.168.137.111` / `stackchan-b` | lin |
+
+屏幕开机时会显示自己的身份和 MAC 后两字节。所以**先开机的是 A，后开机的是 B**。
+两台都要连同一个热点 `StackChan-AP`（Windows 移动热点，强制 2.4GHz）。
+
+## 编译
+
+需要 arduino-cli 和 `m5stack:esp32@3.3.10` 核心。
+
+```powershell
+# 清代理，否则 arduino-cli 可能走代理卡住
+Remove-Item Env:NO_PROXY,Env:no_proxy,Env:HTTP_PROXY,Env:HTTPS_PROXY,Env:http_proxy,Env:https_proxy -EA SilentlyContinue
+
+$env:ARDUINO_DIRECTORIES_DATA="D:\stackchan\arduino\data"
+$env:ARDUINO_DIRECTORIES_USER="D:\stackchan\arduino\user"
+
+# 在 openapi-fw 目录（含 .ino 和 config.h）编译
+arduino-cli.exe compile --fqbn m5stack:esp32:m5stack_cores3 --output-dir out .
+```
+
+仓库里的 `firmware/` 目录就是编译输入的副本。如果在本机 `D:\stackchan\openapi-fw\` 开发，
+复制过去即可；也可以直接在仓库的 `firmware/` 目录里编译。
+
+## 烧录
+
+16MB 全片写入，`merged.bin` 由编译自动生成。
+
+```powershell
+# 先确认端口和 MAC，别烧错机器
+esptool --port COM3 flash_id
+
+# 烧录
+esptool --chip esp32s3 -p COM3 -b 460800 `
+  --before default-reset --after hard-reset write-flash `
+  --flash-mode dio --flash-size 16MB --flash-freq 80m `
+  0x0 out/openapi-fw.ino.merged.bin
+```
+
+端口在不同电脑上不同（可能是 COM3 / COM4）。**烧录前先 `flash_id` 读 MAC 确认是哪一台。**
+
+## 屏幕上的六个状态
+
+| 状态 | 显示 | 触发 |
+|---|---|---|
+| 待机 | 「录音」「Agent」两个按钮 | 默认 |
+| 录音 | 进度条 + 倒计时 + 「说完了」 | 点「录音」 |
+| 识别中 | 「识别中...」 | 点「说完了」，等电脑返回 |
+| 思考中 | 「思考中...」 | 点「Agent」，等电脑生成 |
+| 草稿 | 6 行文字 + 「麦克风」「发送」 | 电脑推草稿 |
+| 已发送 | 「已发送」（900ms 后回待机） | 点「发送」 |
+
+## 两条交互路径（刻意不对称）
+
+| | 录音路 | Agent 路 |
+|---|---|---|
+| 流程 | 说话 → 传电脑 → 文字直接上网页 | 点 Agent → 电脑生成 → **草稿上屏 → 学生确认** |
+| 要不要确认 | **不要** | **要** |
+
+原因：录音是学生亲口说的，说什么就是什么；草稿是 AI 替他写的，必须过目。
+学生觉得草稿方向不对，可以在草稿态点「麦克风」转回录音，用自己的话说。
+
+## 电脑端调用固件的接口
+
+```
+界面
+  GET /ui?mode=idle|recording|draft
+  GET /draft?text=<中文>          自动折行 6 行
+  GET /mouth?open=0~100
+
+表情动作
+  GET /face?expr=neutral|happy|sad|angry|doubt|sleepy|love|eyeroll
+  GET /servo?yaw=&pitch=&speed=
+  GET /home
+
+录音
+  GET /record?start=1&max=15     开始（立即返回，异步）
+  GET /record?stop=1             停止，返回 WAV
+  GET /record?cancel=1
+  GET /volume
+
+状态与诊断
+  GET /status                    电量/角度/IP
+  GET /screen                    屏幕触摸判定计数（排查"点不动"用）
+  GET /touch                     头顶三区电容值
+  GET /camera                    拍照，返回 JPEG
+```
+
+## 固件向电脑推的事件
+
+```
+POST http://192.168.137.1:7072/touch     ← 屏幕按钮
+POST http://192.168.137.1:7070/touch     ← 头顶传感器
+
+{"event":"touch","type":"agent.request","x":234,"y":198,"mode":0}
+```
+
+`type` 取值：`record.start` | `record.end` | `record.full` | `agent.request` |
+`draft.send` | `draft.edit` | `screen_tap`（点在按钮外，带原始坐标）
+
+**端口别搞混**：屏幕按钮走 7072，头顶传感器走 7070。
+
+## 改固件时必须知道的坑
+
+### 1. 不要在绘制回调里用 `Serial.printf`
+
+绘制跑在 `drawLoop` 任务里，栈极小。加一行 printf 就会触发
+`Guru Meditation Error: Stack canary watchpoint triggered (drawLoop)`，
+表现为设备不断重启、"改了代码完全没反应"。极难定位。
+
+### 2. Arduino 不前置变量声明
+
+只前置函数原型。靠前的函数要用某个变量，该变量必须定义在文件顶部。
+
+### 3. 事件上报必须异步
+
+触摸事件通过队列 + 独立任务（`eventSenderTask`）发送。**不要改回同步 HTTP**——
+`client.connect()` 最坏阻塞 800ms，会把主循环卡住，期间按下又抬起的点击全部丢失。
+实测改回同步后主循环峰值 649ms，改异步后稳定 14ms。
+
+### 4. 触摸判定不要依赖瞬时边沿
+
+M5Unified 的 `wasPressed()` / `wasReleased()` 都只在**那一帧**为真，
+下一帧就变 `none`。主循环只要错过一帧，那次点击就永久消失。
+现在用 `isPressed()` 驱动自维护的按下/松开状态机。
+排查时看 `GET /screen` 的 `downs` / `hits` / `miss` / `short` 计数。
+
+### 5. 等待态标志要清干净
+
+`g_waitingAsr` / `g_waitingAgent` 表示"等电脑回话"。任何状态切换
+（回待机、开始录音、点 Agent、点发送）都必须把它们清掉，
+否则会出现"再点录音却显示识别中"这类状态串味问题。
+
+## 验证与备份
+
+改完固件后的固定动作：改动 → 编译 → 烧录 → **真机验证** → 备份 → 核对 SHA。
+
+**不要只备份 `.ino`，`config.h` 也要**——里面是热点名和 IP。
+
+出厂镜像可回滚到出厂固件，保存在开发机的 `firmware-backup/` 下（体积 16MB，不入库）。
