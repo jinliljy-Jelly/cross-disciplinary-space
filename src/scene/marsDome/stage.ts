@@ -33,14 +33,21 @@ export interface StageConfig {
   pixelRatioCap: number;
 }
 
-// 共享讨论舞台数据：教室与火星穹顶唯一数据源，供 Room、builder、服务端提示词复用。
+// 共享讨论舞台数据：教室、火星穹顶与 AI 组合场景的唯一数据源。
+// 调整站位/桌子/相机/保护区/热区只改这一个对象，全部场景同时生效。
+// 供 Room、builder、服务端提示词复用。
 export const DISCUSSION_STAGE_DATA = {
   floorY: 0,
-  // 教室同款矩形桌：桌面 5.2×0.14×1.55，中心 (0,1.08,0.65)，顶面 1.15；腿 x=±2.25, z=0.12/1.18。
+  // 矩形桌：桌面 5.2×0.14×1.55，中心 (0,1.08,0.65)，顶面 1.15；腿 x=±2.25, z=0.12/1.18。
   table: {
     top: {
       size: [5.2, 0.14, 1.55] as [number, number, number],
       position: [0, 1.08, 0.65] as [number, number, number],
+    },
+    // 桌沿装饰板
+    trim: {
+      size: [5.22, 0.055, 1.58] as [number, number, number],
+      y: 1.005,
     },
     legs: {
       size: [0.1, 1, 0.1] as [number, number, number],
@@ -51,26 +58,35 @@ export const DISCUSSION_STAGE_DATA = {
     topY: 1.15,
   },
   seats: [
-    { position: [-3, 0, 1.25] as [number, number, number], yaw: 0, targetHeight: 2.55, scale: 1, labelY: -0.25, bubbleY: 3.2, lookClamp: 0.25 },
-    { position: [-1.55, 0, -0.85] as [number, number, number], yaw: 0, targetHeight: 2.25, scale: 1, labelY: -0.25, bubbleY: 3.2, lookClamp: 0.25 },
-    { position: [1.55, 0, -0.85] as [number, number, number], yaw: 0, targetHeight: 2.25, scale: 1, labelY: -0.25, bubbleY: 3.2, lookClamp: 0.25 },
-    { position: [3, 0, 1.25] as [number, number, number], yaw: 0, targetHeight: 2.55, scale: 1, labelY: -0.25, bubbleY: 3.2, lookClamp: 0.25 },
+    { position: [-3, 0, 1.25] as [number, number, number], yaw: 0, targetHeight: 2.55, scale: 1, labelY: -0.25, bubbleY: 3.2, lookClamp: 0.62 },
+    { position: [-1.55, 0, -0.85] as [number, number, number], yaw: 0, targetHeight: 2.25, scale: 1, labelY: -0.25, bubbleY: 3.2, lookClamp: 0.62 },
+    { position: [1.55, 0, -0.85] as [number, number, number], yaw: 0, targetHeight: 2.25, scale: 1, labelY: -0.25, bubbleY: 3.2, lookClamp: 0.62 },
+    { position: [3, 0, 1.25] as [number, number, number], yaw: 0, targetHeight: 2.55, scale: 1, labelY: -0.25, bubbleY: 3.2, lookClamp: 0.62 },
   ],
   camera: {
-    position: [0, 4.3, 13.8] as [number, number, number],
-    target: [0, 1.6, 0] as [number, number, number],
+    position: [0, 3.5, 14] as [number, number, number],
+    target: [0, 1.9, 0] as [number, number, number],
     fov: 36,
     near: 0.1,
   },
   controls: {
     minDistance: 6,
-    maxDistance: 20,
+    maxDistance: 14.5,
     minPolarAngle: 0.35,
     maxPolarAngle: Math.PI / 2 - 0.04,
     dampingFactor: 0.08,
   },
-  // AI 生成叠加场景（basePreset）中核心物体落点：与教室一致。
+  // AI 生成叠加场景（basePreset）中核心物体落点。
   core: { y: 1.2, z: 0.75 },
+  // AI 生成时的讨论区保护区（不可被物体占用）。
+  protectedBox: {
+    min: [-4.1, 0.13, -2] as [number, number, number],
+    max: [4.1, 3.6, 2.8] as [number, number, number],
+  },
+  // 人物点击热区尺寸。
+  hotspot: { size: [0.65, 0.05, 0.5] as [number, number, number] },
+  // 视线校验目标高度（builder avatarTargets 使用）。
+  gazeY: 1.7,
 };
 
 export const LEGACY_STAGE: StageConfig = {
@@ -83,28 +99,14 @@ export const LEGACY_STAGE: StageConfig = {
   pixelRatioCap: 1.8,
 };
 
-// 火星穹顶：站位/桌子与教室一致；相机在教室机位基础上稍收紧轨道半径、
-// 减小俯角，避免相机贴到穹顶内壁（穹顶半径 15，相机在近壁处转动视觉差）；
+// 火星穹顶：舞台与教室完全一致（相机已按穹顶调定）；
 // far 放大到 6000 以保留火星天空球与远山。
-// lookClamp 恢复参考项目的 0.62：倾听时头部转向发言者的幅度更明显。
 export const MARS_DOME_STAGE: StageConfig = {
   id: "mars-dome",
   floorY: DISCUSSION_STAGE_DATA.floorY,
-  seats: DISCUSSION_STAGE_DATA.seats.map((s) => ({ ...s, lookClamp: 0.62 })),
-  camera: {
-    position: [0, 3.5, 14],
-    target: [0, 1.9, 0],
-    fov: 36,
-    near: 0.1,
-    far: 6000,
-  },
-  controls: {
-    minDistance: 6,
-    maxDistance: 14.5,
-    minPolarAngle: 0.35,
-    maxPolarAngle: Math.PI / 2 - 0.04,
-    dampingFactor: 0.08,
-  },
+  seats: DISCUSSION_STAGE_DATA.seats,
+  camera: { ...DISCUSSION_STAGE_DATA.camera, far: 6000 },
+  controls: DISCUSSION_STAGE_DATA.controls,
   exposure: 1.0,
   pixelRatioCap: 2,
 };
