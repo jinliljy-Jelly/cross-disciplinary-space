@@ -62,11 +62,13 @@ export function Composer({
       let notes: string[] = [];
       const seed = Math.floor(Math.random() * 2147483647);
       if (DEMO_ONLY || offline) {
-        const kind = /火星|太空/.test(name + description)
-          ? "mars"
-          : /生态|庭院|植物/.test(name + description)
-            ? "garden"
-            : "museum";
+        const kind = /穹顶/.test(name + description)
+          ? "mars-dome"
+          : /火星|太空/.test(name + description)
+            ? "mars"
+            : /生态|庭院|植物/.test(name + description)
+              ? "garden"
+              : "museum";
         spec = exampleSceneV2(kind, seed);
         notes = ["离线演示：展示内置的组合场景示例"];
       } else {

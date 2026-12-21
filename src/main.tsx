@@ -323,6 +323,7 @@ function App() {
       hoverTimer.current = setTimeout(() => setHover("dog"), 250);
     else setHover(id);
   }
+  const marsDomeBase = p.sceneSpec?.environment.basePreset === "mars-dome";
   return (
     <main>
       <Room
@@ -331,7 +332,7 @@ function App() {
         sceneSpec={p.sceneSpec}
         paused={composing}
         modelUrl={
-          DEMO_ONLY || p.themeChoice === "mars-dome"
+          DEMO_ONLY || p.themeChoice === "mars-dome" || marsDomeBase
             ? undefined
             : p.coreModelUrl
         }
@@ -342,7 +343,7 @@ function App() {
         onClick={setManage}
         onLoad={setLoading}
       />
-      {!DEMO_ONLY && (
+      {!DEMO_ONLY && !marsDomeBase && (
         <CoreModel
           project={p}
           onReady={(url) => {

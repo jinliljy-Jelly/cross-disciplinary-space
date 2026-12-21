@@ -129,6 +129,7 @@ export const planSchema = z
     palette: z.array(color).min(3).max(6),
     lightDirection: vector,
     atmosphere: z.object({ sky: color, ground: color }).strict().optional(),
+    basePreset: z.enum(["mars-dome"]).optional(),
   })
   .strict();
 export type ScenePlan = z.infer<typeof planSchema>;
@@ -208,6 +209,7 @@ export const sceneSchema = z
           .default([24, 24]),
         fogNear: num.min(10).max(40).default(24),
         fogFar: num.min(41).max(80).default(55),
+        basePreset: z.enum(["mars-dome"]).optional(),
       })
       .strict(),
     materials: z
@@ -281,9 +283,20 @@ export function parseScene(input: unknown): SceneSpec {
   const spec = sceneSchema.parse(input);
   if (
     spec.version === 1 &&
-    (spec.distributions.length || spec.environment.terrain || spec.plan)
+    (spec.distributions.length ||
+      spec.environment.terrain ||
+      spec.environment.basePreset ||
+      spec.plan)
   )
     throw Error("V1不支持V2扩展字段");
+  if (
+    spec.plan?.basePreset &&
+    spec.environment.basePreset &&
+    spec.plan.basePreset !== spec.environment.basePreset
+  )
+    throw Error("基础预设与空间规划不一致");
+  if (spec.environment.basePreset && spec.environment.terrain)
+    throw Error("火星穹顶基础预设已提供地形，请移除自定义地形");
   if (
     spec.plan &&
     new Set(spec.plan.zones.map((z) => z.id)).size !== spec.plan.zones.length
