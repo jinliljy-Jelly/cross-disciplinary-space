@@ -253,3 +253,70 @@ test("完整链路：固件 /touch → 桥 → 主服务 → 取 WAV → 推草�
   await fakeDevice.close();
   await app.close();
 });
+
+/**
+ * 草稿确认这条路：网页推草稿 → 学生点「发送」→ 文字回到网页。
+ *
+ * 回归测试，对应一个实际踩到的坑：草稿正文必须由**服务端**记着。
+ * 早先记在网页内存里，学生一刷新页面记录就没了，再点「发送」时
+ * 网页不知道要发什么、静默跳过——现象是"点了发送电脑没反应"。
+ */
+test("设备点发送时，事件里带上草稿正文", async () => {
+  const app = Fastify();
+  const registry = new DeviceRegistry();
+  registry.register({ id: "stu-a", baseUrl: "http://device-a", memberId: "chen" });
+
+  const events: { event: string; memberId: string; payload?: Record<string, unknown> }[] = [];
+  await registerDevices(app, {
+    registry,
+    asr: nullEngine(),
+    onEvent: (e) => events.push(e as (typeof events)[number]),
+    fetchImpl: (async () => new Response("{}", { status: 200 })) as unknown as typeof fetch,
+  });
+
+  // 先推一份草稿（网页点完 Agent 后做的事）
+  const draft = await app.inject({
+    method: "POST",
+    url: "/api/v1/devices/stu-a/draft",
+    payload: { text: "我想从共享交通的供需波动说起。" },
+  });
+  assert.equal(draft.statusCode, 200);
+
+  // 学生点机器人上的「发送」。固件只发事件名，不带正文。
+  const tap = await app.inject({
+    method: "POST",
+    url: "/touch",
+    headers: { "x-forwarded-for": "192.168.137.110" },
+    payload: { type: "draft.send", x: 240, y: 207, mode: 2 },
+  });
+  assert.equal(tap.statusCode, 200);
+
+  const sent = events.filter((e) => e.event === "draft.send");
+  assert.equal(sent.length, 1, "应只上报一次 draft.send（重复广播会让网页落两条发言）");
+  // 正文必须跟着回去：网页靠它落成发言，缺了就等于没发
+  assert.equal(sent[0].payload?.text, "我想从共享交通的供需波动说起。");
+  assert.equal(sent[0].memberId, "chen");
+
+  await app.close();
+});
+
+test("没有推过草稿就点发送：明确报错，不瞎猜内容", async () => {
+  const app = Fastify();
+  const registry = new DeviceRegistry();
+  registry.register({ id: "stu-a", baseUrl: "http://device-a", memberId: "chen" });
+
+  await registerDevices(app, { registry, asr: nullEngine() });
+
+  // 服务刚重启、或设备上还留着旧草稿时会发生
+  const tap = await app.inject({
+    method: "POST",
+    url: "/touch",
+    headers: { "x-forwarded-for": "192.168.137.110" },
+    payload: { type: "draft.send", x: 240, y: 207, mode: 2 },
+  });
+  // 不能静默吞掉：学生点了发送却什么都没发生是最难排查的状态
+  assert.equal(tap.statusCode, 409);
+  assert.match(tap.json<{ error: string }>().error, /没有待确认的草稿/);
+
+  await app.close();
+});

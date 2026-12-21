@@ -149,6 +149,25 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
   const sockets = new Set<WsLike>();
 
   /**
+   * 每台设备上一次「Agent」的时间戳，用来跨标签页去重。
+   *
+   * 学生连点、或网页开着多个标签页时，同一次点击会被多次处理：
+   * 网页侧的去重集合只在单个标签页内有效，多开的标签页会各自生成、
+   * 各自推草稿，屏幕上几段文字互相覆盖。这个窗口保证只放行一次。
+   */
+  const agentRequests = new Map<string, number>();
+  const AGENT_REQUEST_DEDUPE_MS = 4000;
+
+  /**
+   * 每台设备上当前显示的草稿，等学生点「发送」确认。
+   *
+   * 设备的 draft.send 事件不带正文，所以"要发什么"必须有个地方记着。
+   * 记在服务端而不是网页：网页刷新后内存记录就没了，学生再点发送
+   * 网页不知道该发什么。放这里则与标签页、刷新都无关。
+   */
+  const latestDrafts = new Map<string, { memberId: string; text: string }>();
+
+  /**
    * 取请求来源的真实 IP。
    *
    * 设备的请求经 7070/7072 的转发桥进来，源地址一律是 127.0.0.1，
@@ -187,7 +206,25 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
       // 学生没想好说什么，点了「Agent」。
       // 生成发言是网页端的事（src/ai.ts 的 reply()），服务端只负责
       // 把这件事通知出去；网页算好后调 pushDraft 把文字送回屏幕。
+      //
+      // 但网页端可能开着多个标签页，每个标签页都连着 WebSocket、
+      // 都各自有一份去重集合——广播出去后它们会**同时**生成、同时推草稿，
+      // 屏幕上几段文字互相覆盖，看起来就像「内容没发过来」。
+      // 网页侧的去重只在单个标签页内有效，所以这里必须按设备抢占：
+      // 同一次点击只放行一个标签页。
+      const now = Date.now();
+      const last = agentRequests.get(deviceId) ?? 0;
+      if (now - last < AGENT_REQUEST_DEDUPE_MS) return;
+      agentRequests.set(deviceId, now);
       opts.pipeline?.notifyAgentRequest(deviceId);
+      return;
+    }
+    // 学生在机器人上确认了草稿：让他回到待机。
+    //
+    // 正文不在这里广播——它已经在 handleFirmwareTouch 里并进 payload，
+    // 由 opts.onEvent 那条既有通路带给网页。这里只管把设备状态收回待机。
+    if (event === "draft.send") {
+      registry.setUiMode(deviceId, "idle");
       return;
     }
     if (event === "record.cancel") {
@@ -321,7 +358,22 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
     registry.heartbeat(device.id);
 
     const event = touch.type as DeviceEventType;
-    const payload = { x: touch.x, y: touch.y, mode: touch.mode };
+    const payload: Record<string, unknown> = { x: touch.x, y: touch.y, mode: touch.mode };
+
+    // 学生点了「发送」：把待确认草稿的正文一并带出去。
+    //
+    // 设备只在事件里回一个名字，不带正文；正文是网页当初推下来的，
+    // 由服务端在 POST /draft 时记下（latestDrafts）。并进 payload 而不是
+    // 另发一条广播——否则网页会收到两次 draft.send，一次有正文一次没有。
+    if (event === "draft.send") {
+      const draft = latestDrafts.get(device.id);
+      if (!draft) {
+        // 服务重启过、或设备上还留着旧草稿。不猜内容，让网页明确提示。
+        return res.code(409).send({ error: "这台设备上没有待确认的草稿，请重新生成" });
+      }
+      latestDrafts.delete(device.id);
+      payload.text = draft.text;
+    }
 
     // 幂等：同一次点击可能因重试被发两次。
     // 固件不带 eventId，用 坐标 + 1 秒时间窗 兜底，足以滤掉重发。
@@ -592,6 +644,13 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
     if (!first.ok) return res.code(502).send({ error: first.reason ?? "下发失败" });
     const shown = await dispatch(device.baseUrl, speechCommand(pages[0], 0), fetchImpl);
     if (!shown.ok) return res.code(502).send({ error: shown.reason ?? "下发失败" });
+
+    // 记下"这台设备上此刻显示的是哪段草稿"，等学生确认。
+    //
+    // 存在服务端而不是网页里，是因为：网页一刷新，内存里的记录就没了，
+    // 学生再点「发送」时网页不知道要发什么，只能静默跳过——看起来就是
+    // "点了发送没反应"。放在这里则与标签页、刷新都无关。
+    latestDrafts.set(id, { memberId: device.memberId, text });
 
     return { ok: true, pages, total: pages.length };
   });
