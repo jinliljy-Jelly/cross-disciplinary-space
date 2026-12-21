@@ -17,3 +17,9 @@ test-results/
 character/*.zip
 character/backups/
 character/delivery/
+
+# esbuild 用项目内临时目录绕过 Windows 权限问题，见 agent.md
+.tmp-esbuild/
+
+# demo 模拟器的验证截图是生成产物，不入库
+demo/shots/
