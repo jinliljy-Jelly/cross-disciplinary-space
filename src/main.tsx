@@ -358,9 +358,14 @@ function App() {
     <main>
       <Room
         theme={p.themeConfig || presets.classroom}
+        themeChoice={p.themeChoice}
         sceneSpec={p.sceneSpec}
         paused={composing}
-        modelUrl={DEMO_ONLY ? undefined : p.coreModelUrl}
+        modelUrl={
+          DEMO_ONLY || p.themeChoice === "mars-dome"
+            ? undefined
+            : p.coreModelUrl
+        }
         slots={p.slots}
         speaker={speaker}
         thinking={thinking}
@@ -820,6 +825,11 @@ function App() {
                     ["classroom", "讨论教室", "冷白紫色教室 · 机器人小狗"],
                     ["mars", "火星基地", "火星地表 · 探索机器人"],
                     [
+                      "mars-dome",
+                      "火星科研穹顶",
+                      "火星落日 · 透明玻璃穹顶 · 科研讨论区",
+                    ],
+                    [
                       "generated",
                       "结合项目内容创建场景",
                       "AI 根据项目名称与问题设计场景",
@@ -977,6 +987,7 @@ function App() {
                   name: name.trim(),
                   sceneDescription: descriptionText.trim(),
                   themeChoice: "generated",
+                  themeConfig: presets.classroom,
                   sceneSpec,
                   topics: topics.map((t) =>
                     t.id === first.id ? { ...t, title: topic.trim() } : t,

@@ -8,10 +8,12 @@ export const themeSchema = z.object({
   accent: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   centralObject: z.enum(["dog", "rover", "prototype"]),
   props: z.array(z.enum(["plants", "screens", "rocks", "antenna"])).max(4),
+  preset: z.enum(["mars-dome"]).optional(),
 });
 export type ThemeConfig = z.infer<typeof themeSchema>;
-export type ThemeChoice = "classroom" | "mars" | "generated";
-export const presets: Record<"classroom" | "mars", ThemeConfig> = {
+export type ThemeChoice = "classroom" | "mars" | "mars-dome" | "generated";
+export const presets: Record<"classroom" | "mars" | "mars-dome", ThemeConfig> =
+  {
   classroom: {
     name: "讨论教室",
     environment: "classroom",
@@ -31,5 +33,16 @@ export const presets: Record<"classroom" | "mars", ThemeConfig> = {
     accent: "#ec9c60",
     centralObject: "rover",
     props: ["rocks", "antenna"],
+  },
+  "mars-dome": {
+    name: "火星科研穹顶",
+    environment: "mars",
+    preset: "mars-dome",
+    sky: "#dfb493",
+    ground: "#8d5335",
+    wall: "#c9a98e",
+    accent: "#ffb35c",
+    centralObject: "rover",
+    props: [],
   },
 };
