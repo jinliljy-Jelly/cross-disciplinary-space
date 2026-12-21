@@ -150,6 +150,28 @@ function App() {
       onError: ({ message }) => {
         setError(message);
       },
+      // 学生在机器人上说完话：识别结果直接进当前话题的对话。
+      // 与 Agent 那条路不同，这里没有草稿、不需要确认——他说的就是他说的。
+      onTranscript: ({ memberId, text }) => {
+        const id = active.current;
+        const p = useStore.getState().projects.find((x) => x.id === id);
+        const member = p?.slots.find((m): m is Member => !!m && m.id === memberId);
+        if (!p || !member) {
+          setError(`识别到「${text}」，但讨论里没有成员 ${memberId}，请先在网页上安排`);
+          return;
+        }
+        const message: Message = {
+          id: uid(),
+          author: { ...member },
+          text,
+          kind: "statement",
+        };
+        s.patch(id, (x) => ({ ...x, messages: [...x.messages, message] }));
+        setBubble(`${member.name}（机器人录音）：${text}`);
+      },
+      onTranscriptFailed: ({ message }) => {
+        setError(`录音识别失败：${message}`);
+      },
     });
   }, [s.ready, mode]);
   function snapshot(id: string) {

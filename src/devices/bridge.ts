@@ -23,6 +23,8 @@ type DeviceMessage =
   | { kind: "snapshot"; devices: unknown[]; recordingDeviceId: string | null }
   | { kind: "device.state"; device: unknown }
   | { kind: "device.event"; event: string; deviceId: string; memberId: string; payload?: unknown }
+  | { kind: "transcript"; deviceId: string; memberId: string; text: string; durationMs?: number }
+  | { kind: "transcriptFailed"; deviceId: string; memberId: string; message: string; reason?: string }
   | { kind: "close" };
 
 export interface DeviceBridgeOptions {
@@ -34,6 +36,15 @@ export interface DeviceBridgeOptions {
   onPushed?: (info: { deviceId: string; memberId: string; text: string }) => void;
   /** 出错时回调 */
   onError?: (info: { deviceId: string; memberId: string; message: string }) => void;
+  /**
+   * 机器人录音识别出了文字。
+   *
+   * 这条路和 Agent 那条不对称：学生自己说完了，文字直接进对话，
+   * **不需要草稿、不需要确认**。识别是在电脑上做的，设备那边早就回待机了。
+   */
+  onTranscript?: (info: { deviceId: string; memberId: string; text: string; durationMs?: number }) => void;
+  /** 录音识别失败。设备侧已被主机拉回待机，这里只负责让网页知道。 */
+  onTranscriptFailed?: (info: { deviceId: string; memberId: string; message: string; reason?: string }) => void;
 }
 
 /**
@@ -89,6 +100,28 @@ export function connectDeviceBridge(opts: DeviceBridgeOptions): () => void {
       }
       if (msg.kind === "device.event" && msg.event === "agent.request") {
         void handleAgentRequest(msg.deviceId, msg.memberId, opts);
+        return;
+      }
+      // 录音识别结果：学生自己说的话，直接进网页对话，没有确认环节。
+      if (msg.kind === "transcript") {
+        const text = msg.text.trim();
+        if (text) {
+          opts.onTranscript?.({
+            deviceId: msg.deviceId,
+            memberId: msg.memberId,
+            text,
+            durationMs: msg.durationMs,
+          });
+        }
+        return;
+      }
+      if (msg.kind === "transcriptFailed") {
+        opts.onTranscriptFailed?.({
+          deviceId: msg.deviceId,
+          memberId: msg.memberId,
+          message: msg.message,
+          reason: msg.reason,
+        });
       }
     };
 
