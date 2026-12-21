@@ -38,21 +38,22 @@ export interface StageConfig {
 // 供 Room、builder、服务端提示词复用。
 export const DISCUSSION_STAGE_DATA = {
   floorY: 0,
-  // 矩形桌：桌面 5.2×0.14×1.55，中心 (0,1.08,0.65)，顶面 1.15；腿 x=±2.25, z=0.12/1.18。
+  // 矩形桌：桌面 4.8×0.14×1.55，中心 (0,1.08,0.65)，顶面 1.15；腿 x=±2.05, z=0.12/1.18。
+  // 桌长缩短到 4.8，使桌沿离前排人物（±3）更远。
   table: {
     top: {
-      size: [5.2, 0.14, 1.55] as [number, number, number],
+      size: [4.8, 0.14, 1.55] as [number, number, number],
       position: [0, 1.08, 0.65] as [number, number, number],
     },
     // 桌沿装饰板
     trim: {
-      size: [5.22, 0.055, 1.58] as [number, number, number],
+      size: [4.82, 0.055, 1.58] as [number, number, number],
       y: 1.005,
     },
     legs: {
       size: [0.1, 1, 0.1] as [number, number, number],
       y: 0.5,
-      xs: [-2.25, 2.25],
+      xs: [-2.05, 2.05],
       zs: [0.12, 1.18],
     },
     topY: 1.15,
