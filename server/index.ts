@@ -1,7 +1,6 @@
 import { registerSceneCompose } from "./sceneCompose";
 import { registerTripo } from "./tripo";
 import { registerAccessGate } from "./access";
-import { buildKnowledgePrompt, extractCitations } from "./knowledge";
 import { registerDevices } from "./devices";
 import {
   DeviceRegistry,
@@ -10,6 +9,7 @@ import {
   startFirmwareCallbackBridge,
   closeFirmwareCallbackBridge,
 } from "./devices";
+import { buildKnowledgePrompt, extractCitations } from "./knowledge";
 import { themeSchema } from "../src/themes";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
@@ -195,7 +195,6 @@ app.post("/api/v1/ai/:task", async (req, res) => {
 await registerAccessGate(app);
 await registerSceneCompose(app);
 await registerTripo(app);
-
 // StackChan 设备层：语音输入、表情、转头、agent 草稿。
 // 未配置设备时该层空转（无设备注册即无副作用），不影响原有功能。
 //
