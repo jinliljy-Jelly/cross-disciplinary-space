@@ -45,6 +45,13 @@ export interface DeviceBridgeOptions {
   onTranscript?: (info: { deviceId: string; memberId: string; text: string; durationMs?: number }) => void;
   /** 录音识别失败。设备侧已被主机拉回待机，这里只负责让网页知道。 */
   onTranscriptFailed?: (info: { deviceId: string; memberId: string; message: string; reason?: string }) => void;
+  /**
+   * 学生在机器人上点了「发送」，确认这段草稿就是他想说的。
+   *
+   * 正文由服务端随事件广播下来，不依赖本标签页是否推过草稿，
+   * 所以刷新过网页也能正常收到。
+   */
+  onDraftSent?: (info: { deviceId: string; memberId: string; text: string }) => void;
 }
 
 /**
@@ -100,6 +107,16 @@ export function connectDeviceBridge(opts: DeviceBridgeOptions): () => void {
       }
       if (msg.kind === "device.event" && msg.event === "agent.request") {
         void handleAgentRequest(msg.deviceId, msg.memberId, opts);
+        return;
+      }
+      // 学生在机器人上点了「发送」：草稿得到确认，落成他的一条发言。
+      // 正文由服务端随事件一起广播下来——服务端在推草稿时就记下了内容，
+      // 所以这里不依赖"本标签页是否推过草稿"，刷新过网页也一样能收到。
+      if (msg.kind === "device.event" && msg.event === "draft.send") {
+        const text = (msg.payload as { text?: string } | undefined)?.text?.trim();
+        if (text) {
+          opts.onDraftSent?.({ deviceId: msg.deviceId, memberId: msg.memberId, text });
+        }
         return;
       }
       // 录音识别结果：学生自己说的话，直接进网页对话，没有确认环节。
@@ -201,6 +218,8 @@ async function handleAgentRequest(
       fail(d.error ?? "推送到机器人失败");
       return;
     }
+    // 草稿正文由服务端在收到 /draft 时记下，学生点「发送」时随事件广播回来，
+    // 所以网页这边不需要自己留副本。
     opts.onPushed?.({ deviceId, memberId, text: clean });
   } catch (e) {
     fail(e instanceof Error ? e.message : "生成发言失败");

@@ -556,6 +556,21 @@ footer {
   color: #a76842;
   max-width: 80vw;
 }
+/* 成功类提示（如「草稿已推到机器人」）：和报错同位置，换中性绿色 */
+.notice {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 120px;
+  padding: 12px 22px;
+  border-radius: 10px;
+  z-index: 40;
+  background: #eef7ef;
+  color: #4a7c59;
+  font-size: 12px;
+  box-shadow: 0 5px 20px #55336622;
+  max-width: 80vw;
+}
 .boot {
   display: grid;
   place-items: center;
