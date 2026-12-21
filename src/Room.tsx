@@ -5,7 +5,11 @@ import {
   MARS_DOME_STAGE,
   type MarsDomePreset,
 } from "./scene/marsDome";
-import { LEGACY_STAGE, type StageConfig } from "./scene/marsDome/stage";
+import {
+  DISCUSSION_STAGE_DATA,
+  LEGACY_STAGE,
+  type StageConfig,
+} from "./scene/marsDome/stage";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { presets, type ThemeChoice, type ThemeConfig } from "./themes";
 import { useEffect, useRef, useState } from "react";
@@ -113,13 +117,8 @@ export function Room({
       stage.camera.far,
     );
     const wideScene = !marsDome && latestSpec.current?.version === 2;
-    if (wideScene) {
-      camera.position.set(0, 5.5, 19);
-      camera.lookAt(0, 1.8, 0);
-    } else {
-      camera.position.set(...stage.camera.position);
-      camera.lookAt(...stage.camera.target);
-    }
+    camera.position.set(...stage.camera.position);
+    camera.lookAt(...stage.camera.target);
     let renderer: T.WebGLRenderer;
     try {
       renderer = new T.WebGLRenderer({ antialias: true });
@@ -135,8 +134,7 @@ export function Room({
     renderer.toneMappingExposure = stage.exposure;
     container.append(renderer.domElement);
     const controls = new OrbitControls(camera, renderer.domElement);
-    if (wideScene) controls.target.set(0, 1.8, 0);
-    else controls.target.set(...stage.camera.target);
+    controls.target.set(...stage.camera.target);
     controls.enableDamping = true;
     controls.dampingFactor = stage.controls.dampingFactor;
     controls.enablePan = false;
@@ -252,10 +250,14 @@ export function Room({
     let tail: T.Mesh | undefined;
     if (!marsDome) {
       environmentMode = false;
-      box(5.2, 0.14, 1.55, "#fbfaff", 0, 1.08, 0.65);
-      box(5.22, 0.055, 1.58, theme.accent, 0, 1.005, 0.65);
-      for (const x of [-2.25, 2.25])
-        for (const z of [0.12, 1.18]) box(0.1, 1, 0.1, "#b6afc0", x, 0.5, z);
+      const { table } = DISCUSSION_STAGE_DATA;
+      const [tw, th, td] = table.top.size;
+      const [tx, ty, tz] = table.top.position;
+      box(tw, th, td, "#fbfaff", tx, ty, tz);
+      box(table.trim.size[0], table.trim.size[1], table.trim.size[2], theme.accent, tx, table.trim.y, tz);
+      for (const x of table.legs.xs)
+        for (const z of table.legs.zs)
+          box(table.legs.size[0], table.legs.size[1], table.legs.size[2], "#b6afc0", x, table.legs.y, z);
       dog = new T.Group();
       dog.position.set(0, 1.18, 0.75);
       scene.add(dog);
@@ -318,7 +320,7 @@ export function Room({
     tail.rotation.x = -0.7;
     dog.visible = theme.centralObject === "dog";
     centerpiece = new T.Group();
-    centerpiece.position.set(0, 1.2, 0.75);
+    centerpiece.position.set(0, DISCUSSION_STAGE_DATA.core.y, DISCUSSION_STAGE_DATA.core.z);
     scene.add(centerpiece);
     function piece(
       geo: T.BufferGeometry,
@@ -441,12 +443,8 @@ export function Room({
       const overlay = composed?.spec.environment.basePreset === "mars-dome";
       const nextVersion = spec?.version === 2 ? 2 : 1;
       if (!marsDome && nextVersion !== framedVersion) {
-        camera.position.set(
-          0,
-          nextVersion === 2 ? 5.5 : 4.3,
-          nextVersion === 2 ? 19 : 13.8,
-        );
-        controls.target.set(0, nextVersion === 2 ? 1.8 : 1.6, 0);
+        camera.position.set(...DISCUSSION_STAGE_DATA.camera.position);
+        controls.target.set(...DISCUSSION_STAGE_DATA.camera.target);
         controls.update();
         controls.saveState();
         framedVersion = nextVersion;
@@ -530,7 +528,11 @@ export function Room({
           model.scale.setScalar(1.5 / Math.max(size.x, size.y, size.z));
           const fitted = new T.Box3().setFromObject(model);
           const center = fitted.getCenter(new T.Vector3());
-          model.position.set(-center.x, 1.2 - fitted.min.y, 0.75 - center.z);
+          model.position.set(
+            -center.x,
+            DISCUSSION_STAGE_DATA.core.y - fitted.min.y,
+            DISCUSSION_STAGE_DATA.core.z - center.z,
+          );
           model.traverse((o) => {
             const m = o as T.Mesh;
             if (m.isMesh) {
@@ -634,9 +636,7 @@ export function Room({
     });
     for (let i = 0; i < 4; i++) {
       const target = box(
-        0.65,
-        0.05,
-        0.5,
+        ...DISCUSSION_STAGE_DATA.hotspot.size,
         slots[i] ? "#b99bd0" : "#d4c9df",
         positions[i][0],
         stage.floorY + 0.02,
