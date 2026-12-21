@@ -38,6 +38,7 @@ export interface StageConfig {
 // 供 Room、builder、服务端提示词复用。
 export const DISCUSSION_STAGE_DATA = {
   floorY: 0,
+  // 四人统一身高 2.55（前后排等高）。
   // 矩形桌：桌面 4.8×0.14×1.55，中心 (0,1.08,0.65)，顶面 1.15；腿 x=±2.05, z=0.12/1.18。
   // 桌长缩短到 4.8，使桌沿离前排人物（±3）更远。
   table: {
@@ -60,8 +61,8 @@ export const DISCUSSION_STAGE_DATA = {
   },
   seats: [
     { position: [-3, 0, 1.25] as [number, number, number], yaw: 0, targetHeight: 2.55, scale: 1, labelY: -0.25, bubbleY: 3.2, lookClamp: 0.62 },
-    { position: [-1.55, 0, -0.85] as [number, number, number], yaw: 0, targetHeight: 2.25, scale: 1, labelY: -0.25, bubbleY: 3.2, lookClamp: 0.62 },
-    { position: [1.55, 0, -0.85] as [number, number, number], yaw: 0, targetHeight: 2.25, scale: 1, labelY: -0.25, bubbleY: 3.2, lookClamp: 0.62 },
+    { position: [-1.55, 0, -0.85] as [number, number, number], yaw: 0, targetHeight: 2.55, scale: 1, labelY: -0.25, bubbleY: 3.2, lookClamp: 0.62 },
+    { position: [1.55, 0, -0.85] as [number, number, number], yaw: 0, targetHeight: 2.55, scale: 1, labelY: -0.25, bubbleY: 3.2, lookClamp: 0.62 },
     { position: [3, 0, 1.25] as [number, number, number], yaw: 0, targetHeight: 2.55, scale: 1, labelY: -0.25, bubbleY: 3.2, lookClamp: 0.62 },
   ],
   camera: {
