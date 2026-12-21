@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StackChan 交互模拟器 · 共构</title>
+<style>
+  :root{
+    --bg:#0e1216; --panel:#161c22; --line:#2a323b; --text:#e8e4dd;
+    --dim:#8b949e; --green:#4d8578; --accent:#64a882; --warn:#d08770;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; background:var(--bg); color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  }
+  h1{font-size:18px; font-weight:600; margin:0 0 4px}
+  .sub{color:var(--dim); font-size:13px; margin-bottom:20px; line-height:1.6}
+  .stage{display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start}
+  .unit{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px}
+  .unit.offline{opacity:.45}
+  .unit-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:13px}
+  .unit-name{font-weight:600}
+  .unit-status{color:var(--dim); font-size:12px}
+  .dot{display:inline-block; width:7px; height:7px; border-radius:50%; background:#3fb950; margin-right:5px}
+  .dot.rec{background:#f85149; animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.3}}
+
+  /* 320x240 屏幕，用 transform 放大 2 倍显示（不改 viewBox，避免坐标错位） */
+  .screen-wrap{width:640px; height:480px; position:relative}
+  .screen{
+    width:320px; height:240px; position:absolute; top:0; left:0;
+    overflow:hidden; background:#fff; border-radius:8px; cursor:pointer;
+    transform:scale(2); transform-origin:top left;
+    /* 提示这个区域可点 */
+    box-shadow:0 0 0 1px rgba(255,255,255,.08);
+  }
+  .screen svg{display:block; width:320px; height:240px}
+
+  .hint{margin-top:10px; font-size:12px; color:var(--dim); line-height:1.7}
+  .controls{margin-top:10px; display:flex; gap:8px; flex-wrap:wrap}
+  button{
+    background:#1e252c; color:var(--text); border:1px solid var(--line);
+    border-radius:7px; padding:7px 12px; font-size:12px; cursor:pointer;
+    font-family:inherit;
+  }
+  button:hover{background:#252e37; border-color:#3a444f}
+  button:disabled{opacity:.4; cursor:not-allowed}
+  button.primary{background:var(--green); border-color:var(--green)}
+  button.primary:hover{background:#55907f}
+
+  .log{
+    margin-top:24px; background:var(--panel); border:1px solid var(--line);
+    border-radius:12px; padding:14px 16px; max-height:220px; overflow-y:auto;
+    font-family:ui-monospace,Consolas,monospace; font-size:12px; line-height:1.8;
+  }
+  .log-title{font-family:system-ui,sans-serif; font-size:13px; font-weight:600; margin-bottom:8px}
+  .log-line{color:var(--dim)}
+  .log-line b{color:var(--accent); font-weight:500}
+  .log-line .t{color:#5a636d}
+</style>
+</head>
+<body>
+<h1>StackChan 交互模拟器</h1>
+<div class="sub">
+  这是设计稿的可交互版本，用来验证屏幕布局与交互流程，<b>不是真实设备画面</b>。<br>
+  直接点屏幕上的按钮即可操作；一台在录音时另一台会被锁住（模拟同场互斥）。
+</div>
+
+<div class="stage" id="stage"></div>
+<div class="log"><div class="log-title">事件日志</div><div id="log"></div></div>
+
+<script type="module">
+// ═══════════════════════════════════════════════════════
+// 协议常量 —— 与 src/devices/protocol.ts 保持一致
+// ═══════════════════════════════════════════════════════
+const SCREEN = { width: 320, height: 240 };
+const RECORD = { maxMs: 15000, warnMs: 10000 };
+
+// 点击分区（与 TAP_REGIONS 一致）
+const TAP_REGIONS = [
+  { mode:"idle", name:"speak",  x:12,  y:178, w:144, h:37, event:"record.start" },
+  { mode:"idle", name:"agent",  x:164, y:178, w:144, h:37, event:"agent.request" },
+  { mode:"recording", name:"stop", x:60, y:185, w:200, h:40, event:"record.end" },
+  { mode:"draft", name:"edit",  x:20,  y:180, w:130, h:40, event:"draft.edit" },
+  { mode:"draft", name:"send",  x:170, y:180, w:130, h:40, event:"draft.send" },
+  { mode:"draft", name:"next",  x:240, y:0,   w:80,  h:32, event:"draft.nextPage" },
+];
+const inRect=(x,y,r)=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h;
+function resolveTap(mode,x,y){
+  for(const r of TAP_REGIONS) if(r.mode===mode&&inRect(x,y,r)) return r.event;
+  return null;
+}
+
+// 表情映射（严格按 default skin eyes.cpp 的 setEmotion 参数）
+// weight = 传到 setWeight()，决定眼睑滑下多少；rotation = 眼角倾斜（0.1° 单位）
+const EMOTION = {
+  neutral:{weight:100, rot:0},
+  happy:  {weight:72,  rot:155},
+  angry:  {weight:70,  rot:45},
+  sad:    {weight:70,  rot:-40},
+  doubt:  {weight:75,  rot:0},
+  sleepy: {weight:35,  rot:-5},
+};
+
+// 眼睛直径：构造函数 setSize(0) → map_range(0,-100,100, 8,32) = 20px
+const EYE_DIA = 20;
+
+/**
+ * 由 weight 算出眼睑遮挡高度。
+ * 固件：_eyelid_offset_y = -map_range(weight, 0,100, 0, eyelid_h)
+ *      眼睑从眼睛顶部滑下，遮挡高度 = eyelid_h - |offset|
+ * weight=100 → 遮挡 0（全睁）；weight=0 → 遮挡满高（全闭）
+ */
+function eyelidCover(weight, dia = EYE_DIA) {
+  const offset = -mapRange(weight, 0, 100, 0, dia);
+  return dia + offset; // = dia * (1 - weight/100)
+}
+
+function idleEmotionFor(ms){
+  if(ms<30000) return "neutral";
+  if(ms<90000) return "doubt";
+  return "sleepy";
+}
+
+// ═══════════════════════════════════════════════════════
+// 麦克风电平 → 嘴巴开合
+// 与固件计划实现的算法保持一一对应，见设计文档 2.2「音量反馈」
+// ═══════════════════════════════════════════════════════
+
+/**
+ * 把 0~32767 的 RMS 映射到 0~1 的嘴巴张开度。
+ *
+ * 用对数（dB）而非线性：人说话的音量动态范围很大，
+ * 线性映射会导致小声时嘴完全不动、大声时瞬间拉满。
+ *
+ * 对应固件里的 mic_level_to_mouth()，两边阈值必须一致，
+ * 否则模拟器上看到的效果和真机不一样。
+ */
+function rmsToMouth(rms) {
+  if (rms <= 0) return 0;
+  const db = 20 * Math.log10(Math.max(rms, 1) / 32767);
+  // 阈值按真机经验标定：
+  //   安静房间底噪约 -55dB，正常说话约 -35dB，大声约 -20dB
+  // 因此把 -55 ~ -22dB 映射到 0~1。
+  // 低于 -55dB 视为静音（嘴不动），这是"用户能看出没收到声"的关键。
+  const dbFloor = -55;
+  const dbCeil = -22;
+  const t = (db - dbFloor) / (dbCeil - dbFloor);
+  return Math.max(0, Math.min(1, t));
+}
+
+/** 模拟一段语音的瞬时 RMS：对应真实说话时约 -45dB(低声) ~ -25dB(大声) */
+function fakeSpeechRms(t) {
+  // 音节节奏：两个不同频率叠加 + 缓变包络，模拟"说几个字—停顿—再说"
+  const syll = Math.abs(Math.sin(t * 7.3)) * 0.6 + Math.abs(Math.sin(t * 11.7)) * 0.4;
+  const envelope = 0.3 + 0.7 * Math.sin(t * 1.6);
+  // 峰值约 1400（-27dB，嘴张到 27px），低谷约 200（-44dB，嘴微动）
+  // 停顿处 envelope 降到 0.3，RMS 回落到底噪附近 → 嘴几乎闭合
+  return 200 + syll * envelope * 1200;
+}
+class Device {
+  constructor(id, memberName, displayName){
+    this.id=id;
+    this.memberName=memberName;
+    this.displayName=displayName;
+    this.mode="idle";
+    this.emotion="neutral";
+    this.online=true;
+    this.locked=false;
+
+    // 表情细节（由动效修改）
+    this.eyePos={x:0,y:0};      // -100~100 归一化
+    this.eyeOpen=100;           // 眼睑 0~100
+    this.eyeRot=0;             // 眼角倾斜
+    this.eyeSize=0;            // 眼睛缩放
+    this.mouthOpen=0;          // 嘴巴张开 0~100
+    this.mouthRot=0;
+
+    // 录音
+    this.recordStart=0;
+    this.volume=0;
+
+    // 草稿
+    this.draftPages=[];
+    this.draftPage=0;
+    this.agentName="";
+
+    // 待机
+    this.lastInteract=Date.now();
+    this.blinkAt=Date.now()+5200;
+    this.blinking=false;
+    this.blinkUntil=0;
+    this.nextIdleExpr=Date.now()+2000;
+    this.toast="";
+    this.toastUntil=0;
+  }
+
+  interact(){ this.lastInteract=Date.now(); }
+
+  ageMs(){ return Date.now()-this.lastInteract; }
+
+  recordElapsed(){ return this.mode==="recording" ? Date.now()-this.recordStart : 0; }
+}
+
+// ═══════════════════════════════════════════════════════
+// SVG 渲染
+// ═══════════════════════════════════════════════════════
+function mapRange(v,inMin,inMax,outMin,outMax){
+  const r=(v-inMin)/(inMax-inMin);
+  return outMin+r*(outMax-outMin);
+}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+// 眼睛几何（来自 eyes.cpp 实测）
+// _eye_pos=(∓70,-16) 相对屏幕中心，容器 32x32
+const EYE_BASE = { x:70, y:-16, box:32 };
+
+function renderEyes(d){
+  const cx=SCREEN.width/2, cy=SCREEN.height/2;
+  if(d.mode==="draft") return "";
+
+  const emo=EMOTION[d.emotion]??EMOTION.neutral;
+  // 眨眼时短暂压到 0
+  const weight=d.blinking ? 0 : emo.weight;
+  const dia=EYE_DIA;
+  const cover=eyelidCover(weight, dia);
+
+  let out="";
+  for(const side of [-1,1]){
+    const px=cx + side*EYE_BASE.x + mapRange(d.eyePos.x,-100,100,-16,16);
+    const py=cy + EYE_BASE.y + mapRange(d.eyePos.y,-100,100,-16,16);
+
+    // 左右眼旋转对称：左眼正转、右眼反转
+    const rot=side===1 ? emo.rot/10 : -emo.rot/10;
+    const cid=`clip-${d.id}-${side>0?"R":"L"}`;
+
+    out+=`<g transform="translate(${px},${py}) rotate(${rot})">`;
+    out+=`<clipPath id="${cid}"><circle r="${dia/2}"/></clipPath>`;
+    // 眼白
+    out+=`<circle r="${dia/2}" fill="#000"/>`;
+    // 眼睑从顶部滑下遮挡（裁剪在圆内，保证边缘是圆弧）
+    if(cover>0.3){
+      out+=`<rect x="${-dia/2}" y="${-dia/2}" width="${dia}" height="${cover}"
+        fill="#fff" clip-path="url(#${cid})"/>`;
+    }
+    out+=`</g>`;
+  }
+  return out;
+}
+
+function renderMouth(d){
+  if(d.mode==="draft") return "";
+  const cx=SCREEN.width/2, py=SCREEN.height/2+26;
+
+  // open: 0~1，来自真实音量映射（record 时），待机恒为 0
+  const open=d.mode==="recording" ? (d.mouthOpen||0) : 0;
+  const w=mapRange(open,0,1,90,66);
+  const h=mapRange(open,0,1,6,32);   // 最大 32px：说话够用，再大会像打哈欠
+
+  // 同一形状靠圆角过渡：闭嘴时 h=6、圆角=0 → 干净矩形（出厂默认形态）
+  // 张嘴时 h 增大、圆角跟上 → 自然变圆，中间态也不会突然"变成椭圆"
+  const r=Math.max(0, ((h-6)/26) * (h/2));
+
+  return `<rect x="${cx-w/2}" y="${py-h/2}" width="${w}" height="${h}" rx="${r}" ry="${r}"
+    fill="#000" transform="rotate(${d.mouthRot/10} ${cx} ${py})"/>`;
+}
+
+function renderStatusBar(d){
+  if(d.mode==="recording"){
+    const el=d.recordElapsed();
+    const sec=(el/1000).toFixed(1);
+    const warn=el>=RECORD.warnMs;
+    const remain=Math.max(0,Math.ceil((RECORD.maxMs-el)/1000));
+    return `<rect x="0" y="0" width="320" height="28" fill="#fafafa"/>
+      <circle cx="16" cy="14" r="5" fill="#f85149"/>
+      <text x="30" y="19" font-size="14" font-weight="600" fill="#111">REC</text>
+      <text x="70" y="19" font-size="14" fill="#111">${sec}s</text>
+      ${warn?`<text x="150" y="19" font-size="13" font-weight="600" fill="#d08770">还剩 ${remain}s</text>`:""}
+      <text x="286" y="19" font-size="12" fill="#888">${warn?"!":""}</text>`;
+  }
+  return `<rect x="0" y="0" width="320" height="28" fill="#f5f5f5"/>
+    <text x="10" y="19" font-size="12" fill="#444">${d.displayName}</text>
+    <circle cx="300" cy="14" r="4" fill="${d.online?"#3fb950":"#888"}"/>`;
+}
+
+function renderVolume(isRecording){
+  // 录音时不再画音量条：它横在脸上既不好看，又挡住嘴。
+  // 说话反馈完全交给嘴部开合来表达（见 renderMouth）。
+  return "";
+}
+
+function renderButtons(d){
+  const btn=(x,y,w,h,label,disabled)=>{
+    const fill=disabled?"#e8e8e8":"#111";
+    const fg=disabled?"#aaa":"#fff";
+    return `<g>
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="${fill}"/>
+      <text x="${x+w/2}" y="${y+h/2+5}" text-anchor="middle" font-size="14"
+        fill="${fg}" font-family="system-ui">${label}</text>
+    </g>`;
+  };
+
+  if(d.mode==="idle"){
+    return btn(12,178,144,37,"🎤 说话",false) + btn(164,178,144,37,"🤖 让 agent",false);
+  }
+  if(d.mode==="recording"){
+    return btn(60,185,200,40,"⏹ 松手结束",false);
+  }
+  if(d.mode==="draft"){
+    return btn(20,180,130,40,"✎ 修改",false) + btn(170,180,130,40,"✓ 发送",false);
+  }
+  return "";
+}
+
+function renderDraftTitle(d){
+  if(d.mode!=="draft") return "";
+  const total=d.draftPages.length;
+  const page=Math.min(d.draftPage, total-1);
+  return `<rect x="0" y="0" width="320" height="32" fill="#f5f5f5"/>
+    <text x="10" y="21" font-size="13" font-weight="600" fill="#111">🤖 ${d.agentName||"agent"} 的草稿</text>
+    <text x="298" y="21" text-anchor="end" font-size="12" fill="#555">${page+1}/${total} ›</text>`;
+}
+
+// 草稿正文：16px，每行 18 字，最多 6 行
+const LINE_CHARS=18, PAGE_LINES=6;
+function wrapText(text,perLine){
+  const lines=[];
+  for(let i=0;i<text.length;i+=perLine) lines.push(text.slice(i,i+perLine));
+  return lines;
+}
+function renderDraftBody(d){
+  if(d.mode!=="draft") return "";
+  const page=d.draftPages[Math.min(d.draftPage,d.draftPages.length-1)]||"";
+  const lines=wrapText(page,LINE_CHARS);
+  let out="";
+  lines.forEach((ln,i)=>{
+    out+=`<text x="16" y="${54+i*21}" font-size="16" fill="#111" font-family="system-ui">${
+      ln.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</text>`;
+  });
+  return out;
+}
+
+function renderToast(d){
+  if(!d.toast || Date.now()>d.toastUntil) return "";
+  const w=Math.min(300, d.toast.length*13+28);
+  const x=(320-w)/2;
+  // 位置要避开各状态的既有元素：
+  //   待机：脸部中部下方 → y=118（嘴巴 y=143 之上）
+  //   录音：音量条 y=118~138 → 放在 y=92，避开音量条
+  //   草稿：正文占 40~170 → 放在按钮上方的 y=170
+  const y = d.mode==="draft" ? 168 : d.mode==="recording" ? 92 : 116;
+  return `<g>
+    <rect x="${x}" y="${y}" width="${w}" height="26" rx="13" fill="rgba(0,0,0,.82)"/>
+    <text x="160" y="${y+17}" text-anchor="middle" font-size="12" fill="#fff">${d.toast}</text>
+  </g>`;
+}
+
+function renderLockOverlay(d){
+  if(!d.locked) return "";
+  return `<rect x="0" y="0" width="320" height="240" fill="rgba(255,255,255,.72)"/>
+    <text x="160" y="112" text-anchor="middle" font-size="15" fill="#333">对方正在说话</text>
+    <text x="160" y="136" text-anchor="middle" font-size="12" fill="#777">请稍候</text>`;
+}
+
+// 注意：这里**不再**每帧重建 DOM。
+// 早期版本每帧执行 innerHTML=renderScreen()，会把 <svg> 整个换掉，
+// 导致 mousedown 与 mouseup 落在不同节点上，click 事件永不触发 —— 按钮点不动。
+// 现在只在初始化时建一次结构，之后每帧只改属性和显隐。
+function buildScreenSkeleton(d){
+  const NS="http://www.w3.org/2000/svg";
+  const svg=document.createElementNS(NS,"svg");
+  svg.setAttribute("viewBox","0 0 320 240");
+  svg.innerHTML=`
+    <rect width="320" height="240" fill="#fff"/>
+    <g class="lyr-eyes"></g>
+    <g class="lyr-mouth"></g>
+    <g class="lyr-volume"></g>
+    <g class="lyr-draft-title"></g>
+    <g class="lyr-draft-body"></g>
+    <g class="lyr-status"></g>
+    <g class="lyr-buttons"></g>
+    <g class="lyr-toast"></g>
+    <g class="lyr-lock"></g>`;
+  return svg;
+}
+
+/** 用一段 SVG 字符串更新某个图层；内容不变时跳过，避免无谓重绘 */
+function setLayer(root, cls, html){
+  const g=root.querySelector("."+cls);
+  if(!g) return;
+  if(g.__last===html) return;
+  g.__last=html;
+  g.innerHTML=html;
+}
+
+function updateScreen(svg, d){
+  setLayer(svg,"lyr-eyes", renderEyes(d));
+  setLayer(svg,"lyr-mouth", renderMouth(d));
+  setLayer(svg,"lyr-volume", renderVolume(d.mode==="recording"));
+  setLayer(svg,"lyr-draft-title", renderDraftTitle(d));
+  setLayer(svg,"lyr-draft-body", renderDraftBody(d));
+  setLayer(svg,"lyr-status", renderStatusBar(d));
+  // 按钮层含 label，状态不变时不必重画
+  setLayer(svg,"lyr-buttons", renderButtons(d));
+  setLayer(svg,"lyr-toast", renderToast(d));
+  setLayer(svg,"lyr-lock", renderLockOverlay(d));
+}
+
+// ═══════════════════════════════════════════════════════
+// 文件状态
+// ═══════════════════════════════════════════════════════
+const devices=[
+  new Device("stu-a","chen","学生甲"),
+  new Device("stu-b","lin","学生乙"),
+];
+let recordingOwner=null;
+
+const AGENT_DRAFTS=[
+  "可以先把舵机的转动角度限制在正负六十度之间，这样既能让耳朵回应摸头，又不会因为摆动幅度过大而碰到旁边的设备。",
+  "我倾向于先做一次最低成本的验证：只用一只耳朵做单侧转向，观察学生对这种反馈的理解程度，再决定要不要做双侧联动。这个方案的好处是修改成本很低，而且能很快拿到真实反馈。",
+  "从人机共生的角度看，机器人转头不应该只是机械的应答，而应该带着一点迟疑和确认的意味。建议在转向之前先有一个很短的停顿，让学生感觉到它在思考，这样互动的质感会好很多。",
+];
+
+function log(msg,tag="info"){
+  const el=document.getElementById("log");
+  const time=new Date().toLocaleTimeString("zh-CN",{hour12:false});
+  const line=document.createElement("div");
+  line.className="log-line";
+  line.innerHTML=`<span class="t">${time}</span>  <b>[${tag}]</b> ${msg}`;
+  el.appendChild(line);
+  el.parentElement.scrollTop=el.parentElement.scrollHeight;
+}
+
+function toast(d,text,ms=1800){
+  d.toast=text;
+  d.toastUntil=Date.now()+ms;
+}
+
+// ── 事件处理 ───────────────────────────────────────────
+function handleTap(d,x,y){
+  if(!d.online){ toast(d,"设备离线"); return; }
+  const event=resolveTap(d.mode,x,y);
+  if(!event) return;
+  d.interact();
+
+  switch(event){
+    case "record.start": {
+      if(recordingOwner && recordingOwner!==d.id){
+        toast(d,"对方正在说话，请稍候");
+        log(`${d.displayName} 想录音，但 ${recordingOwner} 占用中，已拒绝`,"lock");
+        return;
+      }
+      d.mode="recording";
+      d.recordStart=Date.now();
+      d.emotion="neutral";
+      d.volume=0;
+      recordingOwner=d.id;
+      log(`${d.displayName} 开始录音`,"device");
+      break;
+    }
+    case "record.end": {
+      if(d.mode!=="recording") return;
+      const ms=Date.now()-d.recordStart;
+      d.mode="idle";
+      d.emotion="neutral";
+      d.mouthOpen=0;
+      recordingOwner=null;
+      log(`${d.displayName} 结束录音，时长 ${(ms/1000).toFixed(1)} 秒`,"device");
+      if(ms<300){
+        toast(d,"说话时间太短");
+        log(`录音过短，丢弃`,"warn");
+      }else{
+        toast(d,"识别中…",1200);
+        log(`送去 ASR 识别（模拟）。真实环境约 ${(ms/1000*0.13).toFixed(1)} 秒出结果`,"asr");
+        setTimeout(()=>{
+          const fake="我想先试试单侧耳朵的方案。";
+          toast(d,"识别完成");
+          log(`识别结果：「${fake}」→ 回填网页 draft`,"asr");
+        },1200);
+      }
+      break;
+    }
+    case "agent.request": {
+      d.mode="draft";
+      d.agentName=d.memberName==="chen"?"陈同学":"林同学";
+      const draft=AGENT_DRAFTS[Math.floor(Math.random()*AGENT_DRAFTS.length)];
+      // 分页
+      const perPage=LINE_CHARS*PAGE_LINES;
+      const pages=[];
+      for(let i=0;i<draft.length;i+=perPage) pages.push(draft.slice(i,i+perPage));
+      d.draftPages=pages;
+      d.draftPage=0;
+      d.emotion="doubt";
+      log(`${d.displayName} 请求 agent 代发，生成草稿 ${pages.length} 页`,"agent");
+      break;
+    }
+    case "draft.edit": {
+      toast(d,"交给 agent 改写…");
+      log(`草稿交给 agent 修改（模拟）`,"agent");
+      setTimeout(()=>{
+        const draft=AGENT_DRAFTS[Math.floor(Math.random()*AGENT_DRAFTS.length)];
+        const perPage=LINE_CHARS*PAGE_LINES;
+        const pages=[];
+        for(let i=0;i<draft.length;i+=perPage) pages.push(draft.slice(i,i+perPage));
+        d.draftPages=pages;
+        d.draftPage=0;
+        toast(d,"已改写");
+      },900);
+      break;
+    }
+    case "draft.send": {
+      const text=d.draftPages.join("");
+      d.mode="idle";
+      d.emotion="happy";
+      d.draftPages=[];
+      d.draftPage=0;
+      log(`${d.displayName} 发送发言：「${text.slice(0,20)}…」`,"send");
+      toast(d,"已发送");
+      setTimeout(()=>{ d.emotion="neutral"; },2000);
+      break;
+    }
+    case "draft.nextPage": {
+      if(d.draftPage<d.draftPages.length-1){
+        d.draftPage++;
+        log(`翻到第 ${d.draftPage+1} 页`,"device");
+      }else{
+        toast(d,"已经是最后一页");
+      }
+      break;
+    }
+  }
+}
+
+// ── 动效循环 ───────────────────────────────────────────
+function tick(){
+  const now=Date.now();
+  for(const d of devices){
+    d.locked = recordingOwner && recordingOwner!==d.id;
+
+    // 待机表情漂移
+    if(d.mode==="idle" && !d.locked){
+      const emo=idleEmotionFor(d.ageMs());
+      if(d.emotion!==emo && d.emotion!=="happy"){
+        d.emotion=emo;
+        if(emo==="sleepy") log(`${d.displayName} 长时间无交互，开始犯困`,"idle");
+      }
+      // 眨眼
+      if(now>d.blinkAt && !d.blinking){
+        d.blinking=true;
+        d.blinkUntil=now+180;
+        d.blinkAt=now+5200+Math.random()*3000;
+      }
+      if(d.blinking && now>d.blinkUntil) d.blinking=false;
+
+      // 眼神游离
+      if(now>d.nextIdleExpr){
+        const r=Math.random();
+        if(r<0.7){
+          d.eyePos={x:(Math.random()*40-20), y:(Math.random()*30-15)};
+          d.mouthRot=Math.random()*10-5;
+        }else if(r<0.8){
+          d.mouthRot=Math.random()*12-6;
+        }else{
+          d.eyePos={x:0,y:0};
+          d.mouthRot=0;
+        }
+        d.nextIdleExpr=now+2000+Math.random()*4000;
+      }
+    }
+
+    // 录音态：只有嘴在动，且由（模拟的）真实音量驱动
+    if(d.mode==="recording"){
+      const el=d.recordElapsed();
+      const t=now/1000;
+      // 注意：这里模拟的是"麦克风给到的 RMS"，随后走与固件相同的映射。
+      // 真机上这一步换成 getMicWaveformFrame() 算出的 RMS。
+      d.micRms=fakeSpeechRms(t);
+      d.mouthOpen=rmsToMouth(d.micRms);
+      if(el>=RECORD.maxMs){
+        log(`${d.displayName} 到达 15 秒软上限，自动停止`,"warn");
+        d.mode="idle";
+        d.mouthOpen=0;
+        recordingOwner=null;
+        toast(d,"已到时长上限，开始识别");
+      }else if(el>=RECORD.warnMs && !d._warned){
+        d._warned=true;
+        log(`${d.displayName} 还剩 5 秒`,"warn");
+      }
+      if(el<RECORD.warnMs) d._warned=false;
+    }
+
+    // 恢复表情基线
+    if(d.mode==="recording"){
+      d.eyePos={x:0,y:0};
+    }
+  }
+  paint();
+  requestAnimationFrame(tick);
+}
+
+// ── 渲染到 DOM ─────────────────────────────────────────
+const stage=document.getElementById("stage");
+function buildUnit(d){
+  const wrap=document.createElement("div");
+  wrap.className="unit";
+  wrap.dataset.id=d.id;
+  wrap.innerHTML=`
+    <div class="unit-head">
+      <div class="unit-name"><span class="dot"></span>${d.displayName}</div>
+      <div class="unit-status"></div>
+    </div>
+    <div class="screen-wrap"><div class="screen"></div></div>
+    <div class="hint">点击屏幕上的按钮操作</div>
+    <div class="controls">
+      <button data-act="sleep">立即犯困</button>
+      <button data-act="wake">唤醒</button>
+      <button data-act="offline">切换离线</button>
+    </div>`;
+  const screen=wrap.querySelector(".screen");
+  // 只建一次 SVG 结构，之后每帧只改属性（见文件开头说明）
+  screen.appendChild(buildScreenSkeleton(d));
+  screen.addEventListener("click",ev=>{
+    const rect=screen.getBoundingClientRect();
+    // rect 已包含 scale(2) 的放大效果，按比例换算回 320x240 坐标
+    const x=clamp((ev.clientX-rect.left)/rect.width*SCREEN.width,0,319);
+    const y=clamp((ev.clientY-rect.top)/rect.height*SCREEN.height,0,239);
+    handleTap(d,x,y);
+  });
+  wrap.querySelector('[data-act="sleep"]').addEventListener("click",()=>{
+    d.lastInteract=Date.now()-95000; d.interact_flash=true;
+    log(`${d.displayName} 模拟长时间无交互`,"idle");
+  });
+  wrap.querySelector('[data-act="wake"]').addEventListener("click",()=>{
+    d.interact(); d.emotion="neutral"; d.eyePos={x:0,y:0};
+    log(`${d.displayName} 被唤醒`,"idle");
+  });
+  wrap.querySelector('[data-act="offline"]').addEventListener("click",()=>{
+    d.online=!d.online;
+    log(`${d.displayName} ${d.online?"上线":"离线"}`,"device");
+  });
+  return wrap;
+}
+
+const units=devices.map(d=>{
+  const el=buildUnit(d);
+  stage.appendChild(el);
+  return {d,el,screen:el.querySelector(".screen"),svg:el.querySelector(".screen svg"),
+    status:el.querySelector(".unit-status"),dot:el.querySelector(".dot")};
+});
+
+function paint(){
+  for(const u of units){
+    const d=u.d;
+    // 关键：只更新属性，绝不替换 DOM 节点
+    updateScreen(u.svg, d);
+    u.el.classList.toggle("offline",!d.online);
+    u.status.textContent=
+      !d.online ? "离线" :
+      d.mode==="recording" ? `录音中 ${(d.recordElapsed()/1000).toFixed(1)}s` :
+      d.mode==="draft" ? `草稿 ${d.draftPage+1}/${d.draftPages.length}` :
+      ({neutral:"待机",happy:"开心",doubt:"思考",sleepy:"犯困",sad:"失落",angry:"生气"})[d.emotion]||"待机";
+    u.dot.className="dot"+((d.mode==="recording")?" rec":"");
+  }
+}
+
+log("模拟器已启动。两台设备分别在 idle 状态。","sys");
+tick();
+</script>
+</body>
+</html>

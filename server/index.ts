@@ -2,6 +2,14 @@ import { registerSceneCompose } from "./sceneCompose";
 import { registerTripo } from "./tripo";
 import { registerAccessGate } from "./access";
 import { buildKnowledgePrompt, extractCitations } from "./knowledge";
+import { registerDevices } from "./devices";
+import {
+  DeviceRegistry,
+  RecordPipeline,
+  engineFromEnv,
+  startFirmwareCallbackBridge,
+  closeFirmwareCallbackBridge,
+} from "./devices";
 import { themeSchema } from "../src/themes";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
@@ -187,6 +195,74 @@ app.post("/api/v1/ai/:task", async (req, res) => {
 await registerAccessGate(app);
 await registerSceneCompose(app);
 await registerTripo(app);
+
+// StackChan 设备层：语音输入、表情、转头、agent 草稿。
+// 未配置设备时该层空转（无设备注册即无副作用），不影响原有功能。
+//
+// 两条路，不对称：
+//   录音  → 学生说完就传主机转文字入库，设备回待机。没有草稿，没有确认。
+//   Agent → agent 替他生成发言，草稿上屏，**他确认后才发**。
+//
+// ASR 未配置时 pipeline 仍会接管（并在失败时把设备拉回待机），
+// 避免设备停在「识别中...」等 30 秒超时。
+{
+  const registry = new DeviceRegistry();
+  const asr = engineFromEnv();
+
+  // 广播器由 registerDevices 在内部建好并通过 onBroadcast 交回来。
+  // 先声明一个空壳，pipeline 的回调闭包引用它——pipeline 要在
+  // registerDevices 之前构造，两边只能这么串起来。
+  let notify: (msg: Record<string, unknown>) => void = () => {};
+
+  const pipeline = new RecordPipeline({
+    registry,
+    asr,
+    // 学生按下「说完」后，文字只在网页这边出现：
+    // 屏幕上不显示草稿、也不要求确认，所以这里必须广播出去，
+    // 否则这段发言就丢了。日志同时在服务端留一份，现场排查方便。
+    onTranscript: ({ deviceId, memberId, text, durationMs }) => {
+      app.log.info({ deviceId, memberId, durationMs }, `识别完成：${text}`);
+      notify({ kind: "transcript", deviceId, memberId, text, durationMs });
+    },
+    onFailure: ({ deviceId, memberId, message, reason }) => {
+      app.log.warn({ deviceId, memberId, reason }, `识别失败：${message}`);
+      notify({ kind: "transcriptFailed", deviceId, memberId, message, reason });
+    },
+  });
+
+  await registerDevices(app, {
+    registry,
+    asr,
+    pipeline,
+    onBroadcast: (fn) => {
+      notify = fn;
+    },
+  });
+
+  // 固件把回调地址写死在两个端口上，而服务在 PORT（默认 3001）：
+  //   7070 = 头顶触摸传感器（shake / pet / tap）
+  //   7072 = 屏幕按钮（record.start / record.end / draft.send …）
+  // **屏幕点击走 7072**，这是最容易看错的一点。两个都接住，固件不用改。
+  // 端口被占用时安静跳过，不影响主服务启动。
+  if (process.env.FIRMWARE_BRIDGE !== "off") {
+    const bridges = await startFirmwareCallbackBridge({
+      listenPorts: [
+        Number(process.env.FIRMWARE_BRIDGE_PORT || 7070),
+        Number(process.env.FIRMWARE_VOICE_PORT || 7072),
+      ],
+      targetPort: Number(process.env.PORT || 3001),
+    });
+    if (bridges.length > 0) {
+      app.log.info(`设备回调桥已启动：${bridges.length} 个端口 → :${process.env.PORT || 3001}`);
+      app.addHook("onClose", async () => {
+        await closeFirmwareCallbackBridge(bridges);
+      });
+    } else {
+      app.log.warn("设备回调桥未启动（7070/7072 被占用？），固件回调将无法送达");
+    }
+
+  }
+}
 const dist = resolve("dist");
 if (existsSync(resolve(dist, "index.html"))) {
   await app.register(fastifyStatic, { root: dist, prefix: "/" });
