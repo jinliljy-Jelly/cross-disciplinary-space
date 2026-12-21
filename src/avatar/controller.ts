@@ -16,7 +16,14 @@ export class BoneAvatar implements AvatarController {
   private rest?: T.Quaternion;
   private yaw = 0;
   private baseY: number;
-  constructor(public handle: CharacterHandle) {
+  private facingYaw: number;
+  private lookClamp: number;
+  constructor(
+    public handle: CharacterHandle,
+    options: { facingYaw?: number; lookClamp?: number } = {},
+  ) {
+    this.facingYaw = options.facingYaw ?? 0;
+    this.lookClamp = options.lookClamp ?? 0.25;
     this.baseY = handle.root.position.y;
     handle.root.traverse((o) => {
       if (/Head$/.test(o.name)) this.head = o;
@@ -33,14 +40,13 @@ export class BoneAvatar implements AvatarController {
     if (s === "entering") this.handle.play("nod");
   }
   lookAt(target: T.Vector3) {
-    this.yaw = T.MathUtils.clamp(
+    let delta =
       Math.atan2(
         target.x - this.handle.root.position.x,
         target.z - this.handle.root.position.z,
-      ),
-      -0.25,
-      0.25,
-    );
+      ) - this.facingYaw;
+    delta = Math.atan2(Math.sin(delta), Math.cos(delta));
+    this.yaw = T.MathUtils.clamp(delta, -this.lookClamp, this.lookClamp);
   }
   play(action: "nod" | "raise" | "reset") {
     this.handle.play(action);

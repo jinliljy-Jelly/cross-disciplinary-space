@@ -1,29 +1,32 @@
 import { buildScene, type BuiltScene } from "./scene/builder";
 import type { SceneSpec } from "./scene/spec";
+import {
+  createMarsDomePreset,
+  MARS_DOME_STAGE,
+  marsDomeProfile,
+  type MarsDomePreset,
+} from "./scene/marsDome";
+import { LEGACY_STAGE, type StageConfig } from "./scene/marsDome/stage";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { presets, type ThemeConfig } from "./themes";
-import { useEffect, useRef } from "react";
+import { presets, type ThemeChoice, type ThemeConfig } from "./themes";
+import { useEffect, useRef, useState } from "react";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import {
   loadCharacter,
   fetchProfile,
   type CharacterHandle,
+  type CharacterProfile,
 } from "./avatar/character";
 import { BoneAvatar } from "./avatar/controller";
 import type { Member } from "./contracts";
-const positions = [
-  [-3, 0, 1.25],
-  [-1.55, 0, -0.85],
-  [1.55, 0, -0.85],
-  [3, 0, 1.25],
-];
 export function Room({
   sceneSpec,
   preview = false,
   paused = false,
   modelUrl,
   theme = presets.classroom,
+  themeChoice,
   slots,
   speaker,
   thinking,
@@ -36,6 +39,7 @@ export function Room({
   preview?: boolean;
   paused?: boolean;
   modelUrl?: string;
+  themeChoice?: ThemeChoice;
   slots: (Member | null)[];
   speaker: string;
   thinking: boolean;
@@ -43,6 +47,36 @@ export function Room({
   onClick: (i: number) => void;
   onLoad: (s: string) => void;
 }) {
+  const marsDome =
+    !preview &&
+    (themeChoice === "mars-dome" ||
+      (!themeChoice && theme.preset === "mars-dome"));
+  const stage: StageConfig = marsDome ? MARS_DOME_STAGE : LEGACY_STAGE;
+  const [glassShaded, setGlassShaded] = useState(false);
+  const glassToggle = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (!marsDome) return;
+    const key = (e: KeyboardEvent) => {
+      if (
+        e.key.toLowerCase() !== "g" ||
+        e.repeat ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey
+      )
+        return;
+      const t = e.target as HTMLElement | null;
+      if (
+        t &&
+        (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)
+      )
+        return;
+      if (document.querySelector(".scrim")) return;
+      glassToggle.current();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [marsDome]);
   const host = useRef<HTMLDivElement>(null);
   const latestSpec = useRef(sceneSpec);
   latestSpec.current = sceneSpec;
@@ -51,21 +85,34 @@ export function Room({
     swapEnvironment.current(sceneSpec);
   }, [sceneSpec]);
   const resetCamera = useRef<() => void>(() => {});
-  const cameraPose = useRef<{ position: T.Vector3; target: T.Vector3 } | null>(
-    null,
-  );
+  const cameraPose = useRef<{
+    key: string;
+    position: T.Vector3;
+    target: T.Vector3;
+  } | null>(null);
   const state = useRef({ speaker, thinking, onHover, onClick, paused });
   state.current = { speaker, thinking, onHover, onClick, paused };
   useEffect(() => {
     if (!host.current) return;
     let dead = false;
     const container = host.current;
+    const seats = stage.seats;
+    const positions = seats.map((s) => s.position);
+    setGlassShaded(false);
+    glassToggle.current = () => {};
     const scene = new T.Scene();
-    scene.background = new T.Color(theme.sky);
-    scene.fog = new T.Fog(theme.sky, 24, 45);
-    const camera = new T.PerspectiveCamera(36, 1, 0.1, 80);
-    camera.position.set(0, 4.3, 13.8);
-    camera.lookAt(0, 1.6, 0);
+    if (!marsDome) {
+      scene.background = new T.Color(theme.sky);
+      scene.fog = new T.Fog(theme.sky, 24, 45);
+    }
+    const camera = new T.PerspectiveCamera(
+      stage.camera.fov,
+      1,
+      stage.camera.near,
+      stage.camera.far,
+    );
+    camera.position.set(...stage.camera.position);
+    camera.lookAt(...stage.camera.target);
     let renderer: T.WebGLRenderer;
     try {
       renderer = new T.WebGLRenderer({ antialias: true });
@@ -73,25 +120,25 @@ export function Room({
       onLoad("浏览器无法启动 WebGL，请启用硬件加速");
       return;
     }
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, stage.pixelRatioCap));
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.shadowMap.type = marsDome ? T.VSMShadowMap : T.PCFSoftShadowMap;
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.3;
+    renderer.toneMappingExposure = stage.exposure;
     container.append(renderer.domElement);
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 1.6, 0);
+    controls.target.set(...stage.camera.target);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.08;
+    controls.dampingFactor = stage.controls.dampingFactor;
     controls.enablePan = false;
-    controls.minDistance = 6;
-    controls.maxDistance = 20;
-    controls.minPolarAngle = 0.35;
-    controls.maxPolarAngle = Math.PI / 2 - 0.04;
+    controls.minDistance = stage.controls.minDistance;
+    controls.maxDistance = stage.controls.maxDistance;
+    controls.minPolarAngle = stage.controls.minPolarAngle;
+    controls.maxPolarAngle = stage.controls.maxPolarAngle;
     controls.update();
     controls.saveState();
-    if (cameraPose.current) {
+    if (cameraPose.current?.key === stage.id) {
       camera.position.copy(cameraPose.current.position);
       controls.target.copy(cameraPose.current.target);
       controls.update();
@@ -121,20 +168,33 @@ export function Room({
 
     const legacyEnvironment = new T.Group();
     scene.add(legacyEnvironment);
-    legacyEnvironment.add(new T.HemisphereLight(0xffffff, 0xaba1ba, 2.5));
-    const light = new T.DirectionalLight(0xffffff, 3);
-    light.position.set(2, 8, 5);
-    light.castShadow = true;
-    light.shadow.mapSize.set(2048, 2048);
-    light.shadow.bias = -0.0005;
-    light.shadow.normalBias = 0.045;
-    Object.assign(light.shadow.camera, {
-      left: -8,
-      right: 8,
-      top: 8,
-      bottom: -8,
-    });
-    legacyEnvironment.add(light);
+    let presetEnv: MarsDomePreset | null = null;
+    if (marsDome) {
+      presetEnv = createMarsDomePreset(renderer);
+      scene.add(presetEnv.root);
+      glassToggle.current = () => {
+        setGlassShaded((shaded) => {
+          const next = !shaded;
+          presetEnv?.setGlassMode(next ? "shade" : "normal", 1.5);
+          return next;
+        });
+      };
+    } else {
+      legacyEnvironment.add(new T.HemisphereLight(0xffffff, 0xaba1ba, 2.5));
+      const light = new T.DirectionalLight(0xffffff, 3);
+      light.position.set(2, 8, 5);
+      light.castShadow = true;
+      light.shadow.mapSize.set(2048, 2048);
+      light.shadow.bias = -0.0005;
+      light.shadow.normalBias = 0.045;
+      Object.assign(light.shadow.camera, {
+        left: -8,
+        right: 8,
+        top: 8,
+        bottom: -8,
+      });
+      legacyEnvironment.add(light);
+    }
     let environmentMode = true;
     function box(
       w: number,
@@ -155,33 +215,42 @@ export function Room({
       (environmentMode ? legacyEnvironment : scene).add(m);
       return m;
     }
-    box(18, 0.12, 18, theme.ground, 0, -0.07, 0);
-    const backWall = box(18, 7, 0.15, theme.wall, 0, 3.45, -3);
-    const leftWall = box(0.15, 7, 13, "#e9e5ef", -7, 3.45, 2);
-    const rightWall = box(0.15, 7, 13, "#e9e5ef", 7, 3.45, 2);
-    for (let x = -5; x <= 5; x += 2.5) {
-      const panel = box(
-        1.3,
-        1.8,
-        0.12,
-        x % 5 === 0 ? theme.accent : theme.wall,
-        x,
-        2.65,
-        -2.88,
-      );
-      panel.visible = theme.environment !== "mars";
-      const lamp = box(1.7, 0.045, 0.5, "#ffffff", x, 5.2, -0.8);
-      lamp.visible = theme.environment !== "mars";
-      (lamp.material as T.MeshStandardMaterial).emissive.set("#ffffff");
+    let backWall: T.Mesh | undefined;
+    let leftWall: T.Mesh | undefined;
+    let rightWall: T.Mesh | undefined;
+    if (!marsDome) {
+      box(18, 0.12, 18, theme.ground, 0, -0.07, 0);
+      backWall = box(18, 7, 0.15, theme.wall, 0, 3.45, -3);
+      leftWall = box(0.15, 7, 13, "#e9e5ef", -7, 3.45, 2);
+      rightWall = box(0.15, 7, 13, "#e9e5ef", 7, 3.45, 2);
+      for (let x = -5; x <= 5; x += 2.5) {
+        const panel = box(
+          1.3,
+          1.8,
+          0.12,
+          x % 5 === 0 ? theme.accent : theme.wall,
+          x,
+          2.65,
+          -2.88,
+        );
+        panel.visible = theme.environment !== "mars";
+        const lamp = box(1.7, 0.045, 0.5, "#ffffff", x, 5.2, -0.8);
+        lamp.visible = theme.environment !== "mars";
+        (lamp.material as T.MeshStandardMaterial).emissive.set("#ffffff");
+      }
     }
-    environmentMode = false;
-    box(5.2, 0.14, 1.55, "#fbfaff", 0, 1.08, 0.65);
-    box(5.22, 0.055, 1.58, theme.accent, 0, 1.005, 0.65);
-    for (const x of [-2.25, 2.25])
-      for (const z of [0.12, 1.18]) box(0.1, 1, 0.1, "#b6afc0", x, 0.5, z);
-    const dog = new T.Group();
-    dog.position.set(0, 1.18, 0.75);
-    scene.add(dog);
+    let dog: T.Group | undefined;
+    let centerpiece: T.Group | undefined;
+    let tail: T.Mesh | undefined;
+    if (!marsDome) {
+      environmentMode = false;
+      box(5.2, 0.14, 1.55, "#fbfaff", 0, 1.08, 0.65);
+      box(5.22, 0.055, 1.58, theme.accent, 0, 1.005, 0.65);
+      for (const x of [-2.25, 2.25])
+        for (const z of [0.12, 1.18]) box(0.1, 1, 0.1, "#b6afc0", x, 0.5, z);
+      dog = new T.Group();
+      dog.position.set(0, 1.18, 0.75);
+      scene.add(dog);
     function part(
       shape: T.BufferGeometry,
       color: string,
@@ -198,7 +267,7 @@ export function Room({
       m.scale.set(...s);
       m.castShadow = true;
       m.userData.dog = true;
-      dog.add(m);
+      dog!.add(m);
       return m;
     }
     const sphere = () => new T.SphereGeometry(1, 24, 16);
@@ -230,7 +299,7 @@ export function Room({
         );
         part(sphere(), "#a38abd", x, 0.035, z + 0.04, [0.1, 0.055, 0.14]);
       }
-    const tail = part(
+    tail = part(
       new T.CapsuleGeometry(0.045, 0.2, 4, 8),
       "#aa89cb",
       0,
@@ -240,7 +309,7 @@ export function Room({
     );
     tail.rotation.x = -0.7;
     dog.visible = theme.centralObject === "dog";
-    const centerpiece = new T.Group();
+    centerpiece = new T.Group();
     centerpiece.position.set(0, 1.2, 0.75);
     scene.add(centerpiece);
     function piece(
@@ -257,7 +326,7 @@ export function Room({
       mesh.position.set(x, y, z);
       mesh.castShadow = true;
       mesh.userData.dog = true;
-      centerpiece.add(mesh);
+      centerpiece!.add(mesh);
       return mesh;
     }
     if (theme.centralObject === "rover") {
@@ -292,59 +361,62 @@ export function Room({
       );
       piece(new T.BoxGeometry(0.48, 0.42, 0.48), theme.wall, 0, 0.27, 0);
       piece(new T.IcosahedronGeometry(0.25, 1), theme.accent, 0, 0.67, 0);
-    }
-    environmentMode = true;
-    if (theme.environment === "mars") {
-      const habitat = new T.Mesh(
-        new T.SphereGeometry(1.8, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
-        new T.MeshStandardMaterial({ color: "#ded4c7", roughness: 0.65 }),
-      );
-      habitat.position.set(-4, 0, -4);
-      habitat.scale.y = 0.65;
-      legacyEnvironment.add(habitat);
-      box(0.7, 0.85, 0.12, "#424e60", -4, 0.43, -2.35);
-      box(1.1, 0.12, 0.12, theme.accent, -4, 0.98, -2.45);
-    }
-    if (theme.props.includes("rocks"))
-      for (let i = 0; i < 14; i++) {
-        const rock = new T.Mesh(
-          new T.DodecahedronGeometry(0.16 + (i % 3) * 0.12),
-          new T.MeshStandardMaterial({ color: theme.ground, roughness: 1 }),
-        );
-        rock.position.set(
-          Math.sin(i * 2.4) * (4 + (i % 3)),
-          0.12,
-          -1.8 - Math.abs(Math.cos(i)) * 3,
-        );
-        rock.scale.y = 0.55;
-        legacyEnvironment.add(rock);
       }
-    if (theme.props.includes("plants"))
-      for (const x of [-4.6, 4.6]) {
-        box(0.45, 0.5, 0.45, theme.wall, x, 0.25, -1.7);
-        const crown = new T.Mesh(
-          new T.IcosahedronGeometry(0.55, 1),
-          new T.MeshStandardMaterial({ color: "#638d75" }),
-        );
-        crown.position.set(x, 1.1, -1.7);
-        legacyEnvironment.add(crown);
-      }
-    if (theme.props.includes("screens"))
-      for (const x of [-4.5, 4.5]) {
-        box(1.5, 0.9, 0.07, "#30444f", x, 2, -2.7);
-        box(1.1, 0.02, 0.08, theme.accent, x, 1.9, -2.64);
-      }
-    if (theme.props.includes("antenna")) {
-      box(0.08, 2.5, 0.08, "#bfc4cd", 4.5, 1.25, -2);
-      const dish = new T.Mesh(
-        new T.SphereGeometry(0.55, 20, 12, 0, Math.PI),
-        new T.MeshStandardMaterial({ color: "#d3d3cf", side: T.DoubleSide }),
-      );
-      dish.position.set(4.5, 2.5, -2);
-      dish.rotation.x = -0.7;
-      legacyEnvironment.add(dish);
     }
-    environmentMode = false;
+    if (!marsDome) {
+      environmentMode = true;
+      if (theme.environment === "mars") {
+        const habitat = new T.Mesh(
+          new T.SphereGeometry(1.8, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+          new T.MeshStandardMaterial({ color: "#ded4c7", roughness: 0.65 }),
+        );
+        habitat.position.set(-4, 0, -4);
+        habitat.scale.y = 0.65;
+        legacyEnvironment.add(habitat);
+        box(0.7, 0.85, 0.12, "#424e60", -4, 0.43, -2.35);
+        box(1.1, 0.12, 0.12, theme.accent, -4, 0.98, -2.45);
+      }
+      if (theme.props.includes("rocks"))
+        for (let i = 0; i < 14; i++) {
+          const rock = new T.Mesh(
+            new T.DodecahedronGeometry(0.16 + (i % 3) * 0.12),
+            new T.MeshStandardMaterial({ color: theme.ground, roughness: 1 }),
+          );
+          rock.position.set(
+            Math.sin(i * 2.4) * (4 + (i % 3)),
+            0.12,
+            -1.8 - Math.abs(Math.cos(i)) * 3,
+          );
+          rock.scale.y = 0.55;
+          legacyEnvironment.add(rock);
+        }
+      if (theme.props.includes("plants"))
+        for (const x of [-4.6, 4.6]) {
+          box(0.45, 0.5, 0.45, theme.wall, x, 0.25, -1.7);
+          const crown = new T.Mesh(
+            new T.IcosahedronGeometry(0.55, 1),
+            new T.MeshStandardMaterial({ color: "#638d75" }),
+          );
+          crown.position.set(x, 1.1, -1.7);
+          legacyEnvironment.add(crown);
+        }
+      if (theme.props.includes("screens"))
+        for (const x of [-4.5, 4.5]) {
+          box(1.5, 0.9, 0.07, "#30444f", x, 2, -2.7);
+          box(1.1, 0.02, 0.08, theme.accent, x, 1.9, -2.64);
+        }
+      if (theme.props.includes("antenna")) {
+        box(0.08, 2.5, 0.08, "#bfc4cd", 4.5, 1.25, -2);
+        const dish = new T.Mesh(
+          new T.SphereGeometry(0.55, 20, 12, 0, Math.PI),
+          new T.MeshStandardMaterial({ color: "#d3d3cf", side: T.DoubleSide }),
+        );
+        dish.position.set(4.5, 2.5, -2);
+        dish.rotation.x = -0.7;
+        legacyEnvironment.add(dish);
+      }
+      environmentMode = false;
+    }
     let composed: BuiltScene | undefined;
     let loadedModel = false;
     swapEnvironment.current = (spec) => {
@@ -364,26 +436,55 @@ export function Room({
       composed?.dispose();
       composed = candidate;
       renderer.shadowMap.needsUpdate = true;
-      legacyEnvironment.visible = !composed;
-      if (composed) {
-        scene.add(composed.root);
-        scene.background = new T.Color(composed.spec.environment.sky);
-        scene.fog = new T.Fog(
-          composed.spec.environment.sky,
-          composed.spec.environment.fogNear,
-          composed.spec.environment.fogFar,
-        );
-        composed.core.visible = !loadedModel;
+      if (marsDome && presetEnv) {
+        legacyEnvironment.visible = false;
+        presetEnv.root.visible = !composed;
+        if (composed) {
+          scene.add(composed.root);
+          scene.environment = null;
+          scene.background = new T.Color(composed.spec.environment.sky);
+          scene.fog = new T.Fog(
+            composed.spec.environment.sky,
+            composed.spec.environment.fogNear,
+            composed.spec.environment.fogFar,
+          );
+          renderer.toneMappingExposure = stage.exposure;
+          composed.core.visible = !loadedModel;
+        } else {
+          presetEnv.applyAtmosphere(scene, renderer);
+        }
       } else {
-        scene.background = new T.Color(theme.sky);
-        scene.fog = new T.Fog(theme.sky, 24, 45);
+        legacyEnvironment.visible = !composed;
+        if (composed) {
+          scene.add(composed.root);
+          scene.environment = null;
+          scene.background = new T.Color(composed.spec.environment.sky);
+          scene.fog = new T.Fog(
+            composed.spec.environment.sky,
+            composed.spec.environment.fogNear,
+            composed.spec.environment.fogFar,
+          );
+          renderer.toneMappingExposure = stage.exposure;
+          composed.core.visible = !loadedModel;
+        } else {
+          scene.environment = null;
+          scene.background = new T.Color(theme.sky);
+          scene.fog = new T.Fog(theme.sky, 24, 45);
+          renderer.toneMappingExposure = stage.exposure;
+        }
       }
-      dog.visible = !composed && !loadedModel && theme.centralObject === "dog";
-      centerpiece.visible = !composed && !loadedModel;
-      container.dataset.sceneVersion = spec ? "1" : "legacy";
+      if (dog)
+        dog.visible =
+          !composed && !loadedModel && theme.centralObject === "dog";
+      if (centerpiece) centerpiece.visible = !composed && !loadedModel;
+      container.dataset.sceneVersion = spec
+        ? "1"
+        : marsDome
+          ? "mars-dome"
+          : "legacy";
     };
     swapEnvironment.current(latestSpec.current);
-    if (modelUrl)
+    if (modelUrl && !marsDome)
       new GLTFLoader().load(
         modelUrl,
         (gltf) => {
@@ -420,8 +521,8 @@ export function Room({
           renderer.shadowMap.needsUpdate = true;
           loadedModel = true;
           if (composed) composed.core.visible = false;
-          dog.visible = false;
-          centerpiece.visible = false;
+          if (dog) dog.visible = false;
+          if (centerpiece) centerpiece.visible = false;
         },
         undefined,
         () => onLoad("已保存模型加载失败，请检查本地文件"),
@@ -463,16 +564,26 @@ export function Room({
         }
         try {
           const base = import.meta.env.BASE_URL + "assets/models/";
+          const seat = seats[i];
+          let profile: CharacterProfile;
+          if (marsDome) {
+            const reference = marsDomeProfile(m.model);
+            profile = reference ?? (await fetchProfile(base + m.profile + ".json"));
+          } else {
+            profile = await fetchProfile(base + m.profile + ".json");
+          }
           const h = await loadCharacter(base + m.model + ".glb", {
-            profile: await fetchProfile(base + m.profile + ".json"),
-            targetHeight: i === 0 || i === 3 ? 2.55 : 2.25,
+            profile,
+            targetHeight: seat.targetHeight,
+            calibrateRestPose: marsDome,
           });
           if (dead) {
             h.dispose();
             return;
           }
-          const offset = h.root.position.clone();
           h.root.position.add(new T.Vector3(...positions[i]));
+          if (seat.scale !== 1) h.root.scale.multiplyScalar(seat.scale);
+          h.root.rotation.y = seat.yaw;
           scene.add(h.root);
           renderer.shadowMap.needsUpdate = true;
           let head: T.Object3D | undefined;
@@ -486,7 +597,10 @@ export function Room({
             head,
             rest: head?.quaternion.clone(),
             last: "entering",
-            controller: new BoneAvatar(h),
+            controller: new BoneAvatar(h, {
+              facingYaw: seat.yaw,
+              lookClamp: seat.lookClamp,
+            }),
           };
           h.play("nod");
         } catch {
@@ -507,7 +621,7 @@ export function Room({
         0.5,
         slots[i] ? "#b99bd0" : "#d4c9df",
         positions[i][0],
-        0.02,
+        stage.floorY + 0.02,
         positions[i][2],
       );
       target.userData.slot = i;
@@ -536,6 +650,7 @@ export function Room({
         }
         if (!visible) continue;
         if (h.object.userData.generated) return "dog";
+        if (h.object.userData.summary) return "dog";
         if (
           h.object.userData.dog &&
           (theme.centralObject !== "dog"
@@ -641,15 +756,19 @@ export function Room({
         renderer.shadowMap.needsUpdate = true;
         lastSpeaker = state.current.speaker;
       }
-      tail.rotation.z = Math.sin(elapsed * 3) * 0.15;
+      if (tail) tail.rotation.z = Math.sin(elapsed * 3) * 0.15;
       controls.update();
-      backWall.visible =
-        theme.environment !== "mars" && camera.position.z > -2.8;
-      leftWall.visible =
-        theme.environment !== "mars" && camera.position.x > -6.8;
-      rightWall.visible =
-        theme.environment !== "mars" && camera.position.x < 6.8;
+      if (backWall)
+        backWall.visible =
+          theme.environment !== "mars" && camera.position.z > -2.8;
+      if (leftWall)
+        leftWall.visible =
+          theme.environment !== "mars" && camera.position.x > -6.8;
+      if (rightWall)
+        rightWall.visible =
+          theme.environment !== "mars" && camera.position.x < 6.8;
       cameraPose.current = {
+        key: stage.id,
         position: camera.position.clone(),
         target: controls.target.clone(),
       };
@@ -658,7 +777,7 @@ export function Room({
       for (let i = 0; i < 4; i++) {
         const label = new T.Vector3(
           positions[i][0],
-          -0.25,
+          seats[i].labelY,
           positions[i][2],
         ).project(camera);
         const anchor = ui?.querySelector<HTMLElement>(".slot-" + i);
@@ -671,7 +790,7 @@ export function Room({
         if (bubble) {
           const point = new T.Vector3(
             positions[i][0],
-            3.2,
+            seats[i].bubbleY,
             positions[i][2],
           ).project(camera);
           bubble.style.left =
@@ -687,6 +806,7 @@ export function Room({
           bubble.style.right = "auto";
         }
       }
+      presetEnv?.update(dt, elapsed);
       renderer.render(scene, camera);
     });
     return () => {
@@ -694,10 +814,12 @@ export function Room({
       observer.disconnect();
       controls.dispose();
       resetCamera.current = () => {};
+      glassToggle.current = () => {};
       renderer.setAnimationLoop(null);
       avatars.forEach((a) => a?.controller.dispose());
       composed?.dispose();
       swapEnvironment.current = () => {};
+      presetEnv?.dispose();
       scene.traverse((o) => {
         if (
           (o as T.Mesh).isMesh &&
@@ -721,12 +843,26 @@ export function Room({
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [slots.map((m) => m?.id).join(","), JSON.stringify(theme), modelUrl]);
+  }, [
+    slots.map((m) => m?.id).join(","),
+    JSON.stringify(theme),
+    modelUrl,
+    themeChoice,
+  ]);
   return (
     <>
       <div className="room" ref={host} />
       <div className="camera-tools">
         <span>拖动旋转 · 滚轮缩放</span>
+        {marsDome && (
+          <button
+            aria-label="穹顶智能调光"
+            aria-pressed={glassShaded}
+            onClick={() => glassToggle.current()}
+          >
+            {glassShaded ? "恢复透明玻璃" : "穹顶智能调光"}
+          </button>
+        )}
         <button aria-label="视角复位" onClick={() => resetCamera.current()}>
           ↺ 视角复位
         </button>
