@@ -88,6 +88,7 @@ function App() {
     [speaker, setSpeaker] = useState(""),
     [thinking, setThinking] = useState(false),
     [bubble, setBubble] = useState(""),
+    [notice, setNotice] = useState(""),
     [error, setError] = useState(""),
     [hover, setHover] = useState<string | null>(null),
     [loading, setLoading] = useState("正在布置讨论空间…"),
@@ -144,11 +145,43 @@ function App() {
         return { topic: p.topic, messages: p.messages, slots: p.slots };
       },
       mode: () => mode,
-      onPushed: ({ memberId, text }) => {
-        setBubble(`已推送到 ${memberId} 的机器人：${text}`);
+      onPushed: ({ text }) => {
+        // 草稿只是推到了机器人屏幕上、等学生确认，**还不是**已发出的发言，
+        // 所以不占头顶气泡（那会让人以为他已经说了）。走底部提示，6 秒自动收起。
+        setNotice(`已把草稿推到机器人屏幕，等待确认：${text}`);
+        setTimeout(() => setNotice(""), 6000);
       },
       onError: ({ message }) => {
         setError(message);
+      },
+      // 学生在机器人上点了「发送」：草稿得到确认，落成他的一条发言。
+      onDraftSent: ({ memberId, text }) => {
+        const id = active.current;
+        const p = useStore.getState().projects.find((x) => x.id === id);
+        const member = p?.slots.find((m): m is Member => !!m && m.id === memberId);
+        if (!p || !member) {
+          setError(`机器人确认了「${text}」，但讨论里没有成员 ${memberId}`);
+          return;
+        }
+        void show(id, member, text, "statement");
+        setNotice("");
+      },
+      // 学生在机器人上说完话：识别结果直接进当前话题的对话。
+      // 与 Agent 那条路不同，这里没有草稿、不需要确认——他说的就是他说的。
+      // 走 show() 而不是直接写 store，这样头顶气泡、说话状态和自动消失的
+      // 节奏与网页内发言完全一致。
+      onTranscript: ({ memberId, text }) => {
+        const id = active.current;
+        const p = useStore.getState().projects.find((x) => x.id === id);
+        const member = p?.slots.find((m): m is Member => !!m && m.id === memberId);
+        if (!p || !member) {
+          setError(`识别到「${text}」，但讨论里没有成员 ${memberId}，请先在网页上安排`);
+          return;
+        }
+        void show(id, member, text, "statement");
+      },
+      onTranscriptFailed: ({ message }) => {
+        setError(`录音识别失败：${message}`);
       },
     });
   }, [s.ready, mode]);
@@ -760,6 +793,12 @@ function App() {
           </button>
         )}
       </footer>
+      {notice && (
+        <div className="notice" role="status">
+          {notice}
+          <button onClick={() => setNotice("")}>×</button>
+        </div>
+      )}
       {(error || s.error) && (
         <div className="error" role="alert">
           {error || s.error}
