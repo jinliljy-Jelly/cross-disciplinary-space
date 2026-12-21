@@ -250,14 +250,25 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
    *
    * 固件开机时探测 .110，被占就退到 .111，所以只要两台都在线，
    * 用 mDNS 名字注册是最稳的：不依赖具体 IP，换电脑也不影响。
+   *
+   * 但 Windows 上的 mDNS 解析经常不可用（`stackchan-a.local` 直接
+   * 报「不知道这样的主机」），所以允许用环境变量覆盖成固定 IP：
+   *   DEVICE_IP_STU_A=192.168.137.110
+   *   DEVICE_IP_STU_B=192.168.137.111
+   * 配了哪个就用哪个，没配的走 mDNS。
    */
   app.post("/api/v1/devices/register-defaults", async () => {
     const created = [];
+    const overrides: Record<string, string | undefined> = {
+      "stu-a": process.env.DEVICE_IP_STU_A,
+      "stu-b": process.env.DEVICE_IP_STU_B,
+    };
     for (const [id, host] of Object.entries(DEVICE_MDNS)) {
       const memberId = id === "stu-a" ? "chen" : "lin";
+      const ip = overrides[id]?.trim();
       const record = registry.register({
         id,
-        baseUrl: `http://${host}`,
+        baseUrl: ip ? `http://${ip}` : `http://${host}`,
         memberId,
       });
       created.push(record);

@@ -239,6 +239,26 @@ await registerTripo(app);
     },
   });
 
+  // 启动时按约定自动登记两台机器人，省得每次重启后手动点一次。
+  //
+  // Windows 上 mDNS 经常解析不了（stackchan-a.local → 不知道这样的主机），
+  // 所以 .env 里可以用 DEVICE_IP_STU_A / DEVICE_IP_STU_B 指定固定 IP；
+  // 没指定的走 mDNS。DEVICE_AUTOREGISTER=off 可以关掉这个行为。
+  if (process.env.DEVICE_AUTOREGISTER !== "off") {
+    const byIp: Record<string, string | undefined> = {
+      "stu-a": process.env.DEVICE_IP_STU_A || "192.168.137.110",
+      "stu-b": process.env.DEVICE_IP_STU_B || "192.168.137.111",
+    };
+    for (const [id, ip] of Object.entries(byIp)) {
+      registry.register({
+        id,
+        baseUrl: `http://${ip}`,
+        memberId: id === "stu-a" ? "chen" : "lin",
+      });
+    }
+    app.log.info(`设备已自动登记：${Object.keys(byIp).join("、")}（按 IP，mDNS 不可用时的默认路径）`);
+  }
+
   // 固件把回调地址写死在两个端口上，而服务在 PORT（默认 3001）：
   //   7070 = 头顶触摸传感器（shake / pet / tap）
   //   7072 = 屏幕按钮（record.start / record.end / draft.send …）

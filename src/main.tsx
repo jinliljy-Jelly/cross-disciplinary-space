@@ -5,6 +5,7 @@ import { CoreModel } from "./CoreModel";
 import { presets, type ThemeChoice } from "./themes";
 import { MemberSummaryBubble } from "./MemberSummaryBubble";
 import { projectTopics, selectTopic, appendTopic } from "./contracts";
+import { connectDeviceBridge } from "./devices/bridge";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Room } from "./Room";
@@ -131,6 +132,26 @@ function App() {
     clearTimeout(hoverTimer.current);
     generation.current++;
   }, [s.active]);
+
+  // 学生点机器人上的「Agent」→ 用网页已有的 reply() 生成发言 → 推到机器人屏幕确认。
+  // 只在挂载时连一次；内部读到的是最新的项目状态，不依赖闭包里的旧值。
+  useEffect(() => {
+    if (!s.ready) return;
+    return connectDeviceBridge({
+      snapshot: () => {
+        const p = useStore.getState().projects.find((x) => x.id === active.current);
+        if (!p) return null;
+        return { topic: p.topic, messages: p.messages, slots: p.slots };
+      },
+      mode: () => mode,
+      onPushed: ({ memberId, text }) => {
+        setBubble(`已推送到 ${memberId} 的机器人：${text}`);
+      },
+      onError: ({ message }) => {
+        setError(message);
+      },
+    });
+  }, [s.ready, mode]);
   function snapshot(id: string) {
     return useStore.getState().projects.find((p) => p.id === id)!;
   }
