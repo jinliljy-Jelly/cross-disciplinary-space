@@ -8,6 +8,7 @@ import {
   expandInstances,
 } from "../src/scene/procedural";
 import { buildScene, fitSceneLayout } from "../src/scene/builder";
+import { DISCUSSION_STAGE_DATA } from "../src/scene/marsDome/stage";
 import { parseScene } from "../src/scene/spec";
 import {
   examplePlan,
@@ -221,7 +222,7 @@ test("building cutaway hides near walls when orbiting and restores them on reset
     { id: "wall", definition: "wall", position: [0, 0, -6], cutaway: true },
   ];
   const b = buildScene(raw),
-    camera = new T.Vector3(0, 4.3, 13.8);
+    camera = new T.Vector3(...DISCUSSION_STAGE_DATA.camera.position);
   b.updateCutaway(camera);
   const walls = b.root.children.filter(
     (c) =>
@@ -233,6 +234,33 @@ test("building cutaway hides near walls when orbiting and restores them on reset
   b.updateCutaway(camera);
   assert.ok(walls.every((w) => w.visible));
   b.dispose();
+});
+test("mars-dome base preset scene validates, fits and builds without duplicate ground or lights", () => {
+  const spec = exampleSceneV2("mars-dome", 17);
+  assert.equal(spec.environment.basePreset, "mars-dome");
+  assert.equal(spec.plan?.basePreset, "mars-dome");
+  const fitted = fitSceneLayout(JSON.parse(JSON.stringify(spec)));
+  assert.equal(fitted.warnings.length, 0);
+  const a = buildScene(spec),
+    b = buildScene(JSON.parse(JSON.stringify(spec)));
+  assert.equal(a.meshCount, b.meshCount);
+  assert.ok(a.meshCount > 0 && a.triangles < 150000);
+  assert.equal(
+    a.root.children.filter((c) => (c as any).isLight).length,
+    0,
+  );
+  let meshes = 0;
+  a.root.traverse((o) => {
+    if (o instanceof T.Mesh) meshes++;
+  });
+  assert.ok(meshes > 0);
+  a.dispose();
+  b.dispose();
+  const v1: any = JSON.parse(JSON.stringify(spec));
+  v1.version = 1;
+  delete v1.plan;
+  delete v1.distributions;
+  assert.throws(() => parseScene(v1), /V1/);
 });
 test("V1 rejects V2 tools and procedural placement respects circulation exclusion", () => {
   const old: any = exampleScene("museum");
