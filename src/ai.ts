@@ -27,10 +27,6 @@ export function offlineReply(i: ReplyInput): string {
       (ref ? "结合引用的方案，" : "") +
       "耳朵可以先向触摸方向轻转，再放松回正。避免连续大幅摇摆，用用户测试判断回应是否自然。"
     );
-  if (i.member.id === "zhou")
-    return "（离线示例，非真实模型生成）结构方案先看传力路径和连接节点：不同材料各干擅长的事，节点可靠才能形成整体；方案要施工可行，关键受力要留验证和疲劳校核的余地。";
-  if (i.member.id === "li")
-    return "（离线示例，非真实模型生成）先定功能需求和使用底线，再做空间组织；讨论舱的宜居性与使用体验要和使用效率一起评，建成后还应留使用后评估的数据口子。";
   return "先做一次轻触、耳朵转动、回正的完整反馈，再看大家能否理解。把机械安全和表达亲近感分开验证，暂时保留不同方案。";
 }
 export function localSummary(messages: Message[]): Summary {

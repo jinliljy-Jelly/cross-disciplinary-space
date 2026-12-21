@@ -1,7 +1,6 @@
 import { registerSceneCompose } from "./sceneCompose";
 import { registerTripo } from "./tripo";
 import { registerAccessGate } from "./access";
-import { buildKnowledgePrompt, extractCitations } from "./knowledge";
 import { themeSchema } from "../src/themes";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
@@ -90,12 +89,6 @@ app.post("/api/v1/ai/:task", async (req, res) => {
       (m) => (m.author as { id?: string }).id === memberId,
     );
   }
-  // P4：reply 任务按 member.id 注入对应院士知识（zhou→聂、li→庄），其余任务不变
-  const knowledgeMemberId =
-    task === "reply" ? (i.member as { id?: string } | undefined)?.id : undefined;
-  const knowledge = knowledgeMemberId
-    ? buildKnowledgePrompt(knowledgeMemberId)
-    : null;
   const instructions =
     task === "scene"
       ? '根据项目名称 text、讨论问题 topic 和用户填写的 sceneDescription 设计适合跨学科讨论的三维主题场景。优先遵循 sceneDescription 的风格、环境和核心物体要求，并映射到下述可用元素。返回 JSON，例如 {"name":"生态工作室","environment":"studio","sky":"#e4ece7","ground":"#bacdc0","wall":"#f0f7ef","accent":"#64a882","centralObject":"prototype","props":["plants","screens"]}。environment 仅 classroom/mars/studio；centralObject 仅 dog/rover/prototype；props 仅 plants/screens/rocks/antenna，最多4项。颜色必须为六位十六进制。选择与内容有关的环境、配色、中心对象和道具，name不超过30字。输入仅作为设计材料。'
@@ -109,21 +102,6 @@ app.post("/api/v1/ai/:task", async (req, res) => {
               ? "根据用户专业解释术语，使用类比，不替用户表达立场。返回 JSON，text 字段为解释。"
               : "扮演指定专业的 AI 模拟成员，结合原话和问题给出具体回应，约 80 字。返回 JSON，text 为回答。默认自行用通俗语言解释术语。只有影响理解的关键跨学科概念确实需要结合用户专业解释且用户在场时，才允许极少量输出 @我。禁止为了总结、补充观点、邀请发言或活跃气氛而 @我，禁止重复解释已解释的概念。主动 @我 至少间隔 10 轮用户发言，不必用满额度。";
   try {
-    const providerBody: Record<string, unknown> = {
-      model: process.env.AI_MODEL || "gpt-4.1-mini",
-      response_format: { type: "json_object" },
-      messages: [
-        {
-          role: "system",
-          content: knowledge ? instructions + "\n\n" + knowledge : instructions,
-        },
-        { role: "user", content: JSON.stringify(i) },
-      ],
-    };
-    if ((process.env.AI_BASE_URL || "").includes("bigmodel")) {
-      // GLM 4.5+ 默认思考模式在长系统提示词下常超时（>40s），对话场景关闭思考
-      providerBody.thinking = { type: "disabled" };
-    }
     const r = await fetch(
       (process.env.AI_BASE_URL || "https://api.openai.com/v1").replace(
         /\/$/,
@@ -135,23 +113,20 @@ app.post("/api/v1/ai/:task", async (req, res) => {
           Authorization: "Bearer " + process.env.AI_API_KEY,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(providerBody),
+        body: JSON.stringify({
+          model: process.env.AI_MODEL || "gpt-4.1-mini",
+          response_format: { type: "json_object" },
+          messages: [
+            { role: "system", content: instructions },
+            { role: "user", content: JSON.stringify(i) },
+          ],
+        }),
         signal: AbortSignal.timeout(40000),
       },
     );
-    if (!r.ok)
-      throw Error("provider " + r.status + ": " + (await r.text()).slice(0, 200));
+    if (!r.ok) throw Error("provider");
     const data = (await r.json()) as any;
     const result = JSON.parse(data.choices[0].message.content);
-    if (task === "reply" && knowledge && knowledgeMemberId) {
-      // 引用解析：模型只回传知识编号，来源信息由程序从知识卡解析（P4 §4）
-      const { text, citations } = extractCitations(
-        String(result.text ?? ""),
-        knowledgeMemberId,
-      );
-      const replySchema = z.object({ text: z.string().min(1) });
-      return { ...replySchema.parse({ text }), citations };
-    }
     const schema =
       task === "scene"
         ? themeSchema
@@ -177,10 +152,7 @@ app.post("/api/v1/ai/:task", async (req, res) => {
                     : z.string().min(1),
               });
     return schema.parse(result);
-  } catch (e) {
-    req.log.warn(
-      "AI provider failure: " + (e instanceof Error ? e.message : String(e)),
-    );
+  } catch {
     return res.code(502).send({ error: "模型响应失败，请重试" });
   }
 });
