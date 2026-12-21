@@ -1,0 +1,1563 @@
+{
+  "requestId": "v2-calibration-rooftop",
+  "spec": {
+    "version": 2,
+    "plan": {
+      "version": 1,
+      "title": "天际云台·未来屋顶交流空间",
+      "spaceType": "semiOpen",
+      "concept": "以「城市天际线上的半开放云台」为主题：后方以错叠的玻璃体量与铜色观景塔构成远景天际线，两侧用非对称遮阳棚、设备舱与种植槽形成层叠缓冲，前沿以低矮花池与轻质标识收束。整体保持通透交流区，让四人讨论桌成为视觉锚点，建筑、路径与绿化共同引导人流围绕桌面流动而不侵入。",
+      "landmarks": [
+        "错叠玻璃体量+铜色观景塔组合天际线",
+        "斜向拉索遮阳棚与半透明膜结构廊架"
+      ],
+      "zones": [
+        {
+          "id": "back",
+          "layer": "background",
+          "purpose": "architecture",
+          "center": [
+            0,
+            -8
+          ],
+          "size": [
+            12,
+            6
+          ]
+        },
+        {
+          "id": "left",
+          "layer": "middle",
+          "purpose": "遮阳棚与花池",
+          "center": [
+            -6,
+            -1
+          ],
+          "size": [
+            4,
+            5
+          ]
+        },
+        {
+          "id": "right",
+          "layer": "middle",
+          "purpose": "设备舱与种植槽",
+          "center": [
+            6,
+            -1
+          ],
+          "size": [
+            4,
+            5
+          ]
+        },
+        {
+          "id": "frontLeft",
+          "layer": "foreground",
+          "purpose": "低矮花池与引导标识",
+          "center": [
+            -6,
+            6
+          ],
+          "size": [
+            3,
+            3
+          ]
+        },
+        {
+          "id": "frontRight",
+          "layer": "foreground",
+          "purpose": "低矮花池与休憩坐凳",
+          "center": [
+            6,
+            6
+          ],
+          "size": [
+            3,
+            3
+          ]
+        }
+      ],
+      "circulation": [
+        {
+          "points": [
+            [
+              -6,
+              0,
+              5
+            ],
+            [
+              -4.8,
+              0,
+              1.5
+            ],
+            [
+              -3.6,
+              0,
+              0
+            ],
+            [
+              -3.6,
+              0,
+              -4.5
+            ]
+          ],
+          "width": 1.2
+        },
+        {
+          "points": [
+            [
+              6,
+              0,
+              5
+            ],
+            [
+              4.8,
+              0,
+              1.5
+            ],
+            [
+              3.6,
+              0,
+              0
+            ],
+            [
+              3.6,
+              0,
+              -4.5
+            ]
+          ],
+          "width": 1.2
+        },
+        {
+          "points": [
+            [
+              -6,
+              0,
+              5
+            ],
+            [
+              -6,
+              0,
+              -3
+            ]
+          ],
+          "width": 1.6
+        },
+        {
+          "points": [
+            [
+              6,
+              0,
+              5
+            ],
+            [
+              6,
+              0,
+              -3
+            ]
+          ],
+          "width": 1.6
+        }
+      ],
+      "relationships": [
+        "后方玻璃体量与铜色观景塔构成背景焦点，屋顶边界与遮阳棚共同限定半开放空间轮廓。",
+        "两侧遮阳棚、设备舱与种植槽形成中景层次，围合出中央讨论区同时保持视线通透。",
+        "前后花池与低矮坐凳沿边缘布置，避免遮挡人物与桌面，形成可停留的前景边界。",
+        "四条曲线动线从前景两侧汇入中央讨论桌外围，再导向后方观景面，确保人流不穿越桌面区域。"
+      ],
+      "palette": [
+        "#c9c3b4",
+        "#8eaca4",
+        "#374653",
+        "#b57f5e",
+        "#e8e4d8"
+      ],
+      "lightDirection": [
+        -4,
+        9,
+        5
+      ]
+    },
+    "distributions": [],
+    "layoutOverrides": [],
+    "title": "天际云台·未来屋顶交流空间",
+    "summary": "以「城市天际线上的半开放云台」为主题：后方错叠的玻璃体量与铜色观景塔构成远景天际线，两侧非对称遮阳棚、设备舱与种植槽形成层叠缓冲，前沿低矮花池与轻质标识收束。整体保持通透交流区，四人讨论桌成为视觉锚点，建筑、路径与绿化共同引导人流围绕桌面流动而不侵入。",
+    "seed": 20261214,
+    "environment": {
+      "sky": "#e8e4dd",
+      "ground": "#d5c9bb",
+      "groundSize": [
+        28,
+        28
+      ],
+      "fogNear": 30,
+      "fogFar": 65
+    },
+    "materials": [
+      {
+        "id": "glass",
+        "color": "#8eaca4",
+        "roughness": 0.3,
+        "metalness": 0.1,
+        "emissive": "#000000"
+      },
+      {
+        "id": "copper",
+        "color": "#b57f5e",
+        "roughness": 0.5,
+        "metalness": 0.4,
+        "emissive": "#000000"
+      },
+      {
+        "id": "dark",
+        "color": "#374653",
+        "roughness": 0.6,
+        "metalness": 0.2,
+        "emissive": "#000000"
+      },
+      {
+        "id": "cream",
+        "color": "#e8e4d8",
+        "roughness": 0.7,
+        "metalness": 0,
+        "emissive": "#000000"
+      },
+      {
+        "id": "stone",
+        "color": "#c9c3b4",
+        "roughness": 0.8,
+        "metalness": 0,
+        "emissive": "#000000"
+      },
+      {
+        "id": "foliage",
+        "color": "#6f8b5e",
+        "roughness": 0.9,
+        "metalness": 0,
+        "emissive": "#000000"
+      },
+      {
+        "id": "membrane",
+        "color": "#d8e2e0",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000"
+      },
+      {
+        "id": "solar",
+        "color": "#2a3b4a",
+        "roughness": 0.2,
+        "metalness": 0.5,
+        "emissive": "#000000"
+      }
+    ],
+    "lighting": {
+      "ambient": 2,
+      "sunColor": "#fff2df",
+      "sunIntensity": 2.8,
+      "sunPosition": [
+        -4,
+        9,
+        5
+      ],
+      "points": []
+    },
+    "definitions": [
+      {
+        "id": "stacked-tower",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  2.2,
+                  3,
+                  2
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "glass",
+              "position": [
+                0,
+                1.5,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  1.8,
+                  2.4,
+                  1.6
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "glass",
+              "position": [
+                0.4,
+                4,
+                -0.2
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  2,
+                  3.2,
+                  1.8
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "glass",
+              "position": [
+                -0.5,
+                7,
+                0.15
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.5,
+                "topRadius": 0.3,
+                "height": 8.5,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "copper",
+              "position": [
+                -1.6,
+                4.25,
+                0.4
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "shade-canopy",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.1,
+                "topRadius": 0.1,
+                "height": 2.6,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "dark",
+              "position": [
+                -1.2,
+                1.3,
+                -1.2
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.1,
+                "topRadius": 0.1,
+                "height": 3,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "dark",
+              "position": [
+                1.2,
+                1.5,
+                1.2
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  2.4,
+                  0.08,
+                  2.4
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "membrane",
+              "position": [
+                0,
+                2.7,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                6
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "tube",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.04,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "path": [
+                  [
+                    -1.2,
+                    2.6,
+                    -1.2
+                  ],
+                  [
+                    0,
+                    2.8,
+                    0
+                  ],
+                  [
+                    1.2,
+                    3,
+                    1.2
+                  ]
+                ],
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "copper",
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "equipment-pod",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  1.6,
+                  0.6,
+                  1.2
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "solar",
+              "position": [
+                0,
+                0.3,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  1.8,
+                  0.08,
+                  1.4
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "dark",
+              "position": [
+                0,
+                0.68,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.6,
+                  0.5,
+                  0.6
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "solar",
+              "position": [
+                0.5,
+                0.95,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "planter-low",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "roundedBox",
+                "size": [
+                  1.5,
+                  0.35,
+                  1
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "stone",
+              "position": [
+                0,
+                0.175,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.35,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "foliage",
+              "position": [
+                -0.35,
+                0.45,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.3,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "foliage",
+              "position": [
+                0.35,
+                0.4,
+                0.15
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "sign-post",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.04,
+                "topRadius": 0.04,
+                "height": 0.8,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "dark",
+              "position": [
+                0,
+                0.4,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.5,
+                  0.3,
+                  0.04
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "cream",
+              "position": [
+                0,
+                0.9,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "bench-low",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  1,
+                  0.12,
+                  0.4
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "stone",
+              "position": [
+                0,
+                0.06,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.8,
+                  0.25,
+                  0.25
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "dark",
+              "position": [
+                0,
+                0.25,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    ],
+    "instances": [
+      {
+        "id": "back-tower-1",
+        "definition": "stacked-tower",
+        "position": [
+          -4.5,
+          0,
+          -8
+        ],
+        "rotation": [
+          0,
+          10,
+          0
+        ],
+        "scale": [
+          0.8,
+          0.8,
+          0.8
+        ],
+        "role": "environment",
+        "cutaway": true
+      },
+      {
+        "id": "back-tower-2",
+        "definition": "stacked-tower",
+        "position": [
+          4,
+          0,
+          -8.5
+        ],
+        "rotation": [
+          0,
+          -15,
+          0
+        ],
+        "scale": [
+          0.7,
+          0.9,
+          0.7
+        ],
+        "role": "environment",
+        "cutaway": true
+      },
+      {
+        "id": "back-tower-3",
+        "definition": "stacked-tower",
+        "position": [
+          -0.5,
+          0,
+          -9.5
+        ],
+        "rotation": [
+          0,
+          5,
+          0
+        ],
+        "scale": [
+          0.9,
+          0.7,
+          0.9
+        ],
+        "role": "environment",
+        "cutaway": true
+      },
+      {
+        "id": "canopy-left",
+        "definition": "shade-canopy",
+        "position": [
+          -6,
+          0,
+          -1
+        ],
+        "rotation": [
+          0,
+          20,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "canopy-right",
+        "definition": "shade-canopy",
+        "position": [
+          6,
+          0,
+          -0.5
+        ],
+        "rotation": [
+          0,
+          -30,
+          0
+        ],
+        "scale": [
+          0.85,
+          1,
+          0.85
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "equip-right-1",
+        "definition": "equipment-pod",
+        "position": [
+          5.8,
+          0,
+          -2.5
+        ],
+        "rotation": [
+          0,
+          -10,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "equip-right-2",
+        "definition": "equipment-pod",
+        "position": [
+          6.5,
+          0,
+          0.5
+        ],
+        "rotation": [
+          0,
+          15,
+          0
+        ],
+        "scale": [
+          0.8,
+          0.9,
+          0.8
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "planter-left-1",
+        "definition": "planter-low",
+        "position": [
+          -6,
+          0,
+          1.5
+        ],
+        "rotation": [
+          0,
+          10,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "planter-left-2",
+        "definition": "planter-low",
+        "position": [
+          -6.2,
+          0,
+          -3
+        ],
+        "rotation": [
+          0,
+          -5,
+          0
+        ],
+        "scale": [
+          0.9,
+          1,
+          0.9
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "planter-front-left",
+        "definition": "planter-low",
+        "position": [
+          -6,
+          0,
+          6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.8,
+          0.8,
+          0.8
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "planter-front-right",
+        "definition": "planter-low",
+        "position": [
+          6,
+          0,
+          6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.8,
+          0.8,
+          0.8
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "sign-left",
+        "definition": "sign-post",
+        "position": [
+          -4.5,
+          0,
+          5.5
+        ],
+        "rotation": [
+          0,
+          20,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "sign-right",
+        "definition": "sign-post",
+        "position": [
+          4.5,
+          0,
+          5.5
+        ],
+        "rotation": [
+          0,
+          -20,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "bench-front-right",
+        "definition": "bench-low",
+        "position": [
+          6.8,
+          0,
+          4.5
+        ],
+        "rotation": [
+          0,
+          10,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      }
+    ]
+  },
+  "plan": {
+    "version": 1,
+    "title": "天际云台·未来屋顶交流空间",
+    "spaceType": "semiOpen",
+    "concept": "以「城市天际线上的半开放云台」为主题：后方以错叠的玻璃体量与铜色观景塔构成远景天际线，两侧用非对称遮阳棚、设备舱与种植槽形成层叠缓冲，前沿以低矮花池与轻质标识收束。整体保持通透交流区，让四人讨论桌成为视觉锚点，建筑、路径与绿化共同引导人流围绕桌面流动而不侵入。",
+    "landmarks": [
+      "错叠玻璃体量+铜色观景塔组合天际线",
+      "斜向拉索遮阳棚与半透明膜结构廊架"
+    ],
+    "zones": [
+      {
+        "id": "back",
+        "layer": "background",
+        "purpose": "architecture",
+        "center": [
+          0,
+          -8
+        ],
+        "size": [
+          12,
+          6
+        ]
+      },
+      {
+        "id": "left",
+        "layer": "middle",
+        "purpose": "遮阳棚与花池",
+        "center": [
+          -6,
+          -1
+        ],
+        "size": [
+          4,
+          5
+        ]
+      },
+      {
+        "id": "right",
+        "layer": "middle",
+        "purpose": "设备舱与种植槽",
+        "center": [
+          6,
+          -1
+        ],
+        "size": [
+          4,
+          5
+        ]
+      },
+      {
+        "id": "frontLeft",
+        "layer": "foreground",
+        "purpose": "低矮花池与引导标识",
+        "center": [
+          -6,
+          6
+        ],
+        "size": [
+          3,
+          3
+        ]
+      },
+      {
+        "id": "frontRight",
+        "layer": "foreground",
+        "purpose": "低矮花池与休憩坐凳",
+        "center": [
+          6,
+          6
+        ],
+        "size": [
+          3,
+          3
+        ]
+      }
+    ],
+    "circulation": [
+      {
+        "points": [
+          [
+            -6,
+            0,
+            5
+          ],
+          [
+            -4.8,
+            0,
+            1.5
+          ],
+          [
+            -3.6,
+            0,
+            0
+          ],
+          [
+            -3.6,
+            0,
+            -4.5
+          ]
+        ],
+        "width": 1.2
+      },
+      {
+        "points": [
+          [
+            6,
+            0,
+            5
+          ],
+          [
+            4.8,
+            0,
+            1.5
+          ],
+          [
+            3.6,
+            0,
+            0
+          ],
+          [
+            3.6,
+            0,
+            -4.5
+          ]
+        ],
+        "width": 1.2
+      },
+      {
+        "points": [
+          [
+            -6,
+            0,
+            5
+          ],
+          [
+            -6,
+            0,
+            -3
+          ]
+        ],
+        "width": 1.6
+      },
+      {
+        "points": [
+          [
+            6,
+            0,
+            5
+          ],
+          [
+            6,
+            0,
+            -3
+          ]
+        ],
+        "width": 1.6
+      }
+    ],
+    "relationships": [
+      "后方玻璃体量与铜色观景塔构成背景焦点，屋顶边界与遮阳棚共同限定半开放空间轮廓。",
+      "两侧遮阳棚、设备舱与种植槽形成中景层次，围合出中央讨论区同时保持视线通透。",
+      "前后花池与低矮坐凳沿边缘布置，避免遮挡人物与桌面，形成可停留的前景边界。",
+      "四条曲线动线从前景两侧汇入中央讨论桌外围，再导向后方观景面，确保人流不穿越桌面区域。"
+    ],
+    "palette": [
+      "#c9c3b4",
+      "#8eaca4",
+      "#374653",
+      "#b57f5e",
+      "#e8e4d8"
+    ],
+    "lightDirection": [
+      -4,
+      9,
+      5
+    ]
+  },
+  "summary": "以「城市天际线上的半开放云台」为主题：后方错叠的玻璃体量与铜色观景塔构成远景天际线，两侧非对称遮阳棚、设备舱与种植槽形成层叠缓冲，前沿低矮花池与轻质标识收束。整体保持通透交流区，四人讨论桌成为视觉锚点，建筑、路径与绿化共同引导人流围绕桌面流动而不侵入。",
+  "quality": {
+    "meshCount": 44,
+    "triangles": 2750
+  },
+  "metrics": {
+    "calls": 3,
+    "promptTokens": 7242,
+    "completionTokens": 6440,
+    "totalMs": 15256,
+    "stages": {
+      "planning": 3073,
+      "modeling": 12183
+    }
+  },
+  "warnings": [
+    "场景已自动修复一次"
+  ]
+}

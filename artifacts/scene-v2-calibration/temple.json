@@ -1,0 +1,1916 @@
+{
+  "requestId": "v2-calibration-temple",
+  "spec": {
+    "version": 2,
+    "plan": {
+      "version": 1,
+      "title": "云台古禅院：廊院回转的交流场",
+      "spaceType": "semiOpen",
+      "concept": "以山门—回廊—殿前平台为骨架，把低声讨论的院落放在前场，把香火与殿宇推向后景；弯脊低多边形的屋顶与石阶、松林共同形成层层抬升的视线，让参观动线与四人讨论区互不干扰，围合而不压迫。",
+      "landmarks": [
+        "重檐歇山主殿：曲脊大屋顶下置柱廊，位于讨论区后方高台",
+        "半围合回廊：连续石柱与矮墙夹出侧向通道，串联山门与主殿"
+      ],
+      "zones": [
+        {
+          "id": "back_hall",
+          "layer": "background",
+          "purpose": "architecture",
+          "center": [
+            0,
+            -6
+          ],
+          "size": [
+            10,
+            4
+          ]
+        },
+        {
+          "id": "side_corridor",
+          "layer": "middle",
+          "purpose": "architecture",
+          "center": [
+            -7,
+            -1
+          ],
+          "size": [
+            4,
+            7
+          ]
+        },
+        {
+          "id": "courtyard_discussion",
+          "layer": "middle",
+          "purpose": "open discussion flat",
+          "center": [
+            0,
+            0.4
+          ],
+          "size": [
+            8.2,
+            4.8
+          ]
+        },
+        {
+          "id": "garden_left",
+          "layer": "background",
+          "purpose": "terrain and pines",
+          "center": [
+            -10,
+            -7
+          ],
+          "size": [
+            6,
+            7
+          ]
+        },
+        {
+          "id": "entry_front",
+          "layer": "foreground",
+          "purpose": "low accents only",
+          "center": [
+            5.5,
+            6
+          ],
+          "size": [
+            4,
+            3
+          ]
+        }
+      ],
+      "circulation": [
+        {
+          "points": [
+            [
+              -6,
+              0,
+              6
+            ],
+            [
+              -6,
+              0,
+              -5
+            ]
+          ],
+          "width": 1.4
+        },
+        {
+          "points": [
+            [
+              6,
+              0,
+              6
+            ],
+            [
+              6,
+              0,
+              -5
+            ]
+          ],
+          "width": 1.4
+        },
+        {
+          "points": [
+            [
+              -6,
+              0,
+              -5
+            ],
+            [
+              0,
+              0,
+              -7
+            ],
+            [
+              6,
+              0,
+              -5
+            ]
+          ],
+          "width": 1.2
+        }
+      ],
+      "relationships": [
+        "后殿与回廊构成半围合背景，主轴线对准讨论区但不占保护区，前场保持平地与通透视线",
+        "两条侧向石板路从前景绕开讨论区，经回廊后与殿前平台相接，实现参观与讨论分流",
+        "香炉与松林作为中景较矮焦点，高度低于前场人眼视线，避免遮挡人物"
+      ],
+      "palette": [
+        "#dad5c6",
+        "#8eaca4",
+        "#374653",
+        "#b08d57",
+        "#5f7a68",
+        "#c4b7a6"
+      ],
+      "lightDirection": [
+        -4,
+        9,
+        5
+      ]
+    },
+    "distributions": [
+      {
+        "id": "left-pavers",
+        "definition": "stone_paver",
+        "type": "path",
+        "count": 8,
+        "start": [
+          0,
+          0,
+          0
+        ],
+        "step": [
+          1,
+          0,
+          0
+        ],
+        "path": [
+          [
+            -6,
+            0,
+            6
+          ],
+          [
+            -6,
+            0,
+            -5
+          ]
+        ],
+        "scaleRange": [
+          1,
+          1
+        ],
+        "minDistance": 1,
+        "rotationJitter": 5,
+        "seed": 101,
+        "cutaway": false
+      },
+      {
+        "id": "right-pavers",
+        "definition": "stone_paver",
+        "type": "path",
+        "count": 8,
+        "start": [
+          0,
+          0,
+          0
+        ],
+        "step": [
+          1,
+          0,
+          0
+        ],
+        "path": [
+          [
+            6,
+            0,
+            6
+          ],
+          [
+            6,
+            0,
+            -5
+          ]
+        ],
+        "scaleRange": [
+          1,
+          1
+        ],
+        "minDistance": 1,
+        "rotationJitter": 5,
+        "seed": 102,
+        "cutaway": false
+      },
+      {
+        "id": "back-pavers",
+        "definition": "stone_paver",
+        "type": "path",
+        "count": 6,
+        "start": [
+          0,
+          0,
+          0
+        ],
+        "step": [
+          1,
+          0,
+          0
+        ],
+        "path": [
+          [
+            -6,
+            0,
+            -5
+          ],
+          [
+            0,
+            0,
+            -7
+          ],
+          [
+            6,
+            0,
+            -5
+          ]
+        ],
+        "scaleRange": [
+          1,
+          1
+        ],
+        "minDistance": 1,
+        "rotationJitter": 10,
+        "seed": 103,
+        "cutaway": false
+      }
+    ],
+    "layoutOverrides": [
+      {
+        "id": "left-corridor-north",
+        "position": [
+          -6.5,
+          0.26659056473613696,
+          -3.5
+        ]
+      },
+      {
+        "id": "left-corridor-south",
+        "position": [
+          -6.5,
+          0.09308700767652632,
+          1.5
+        ]
+      },
+      {
+        "id": "pine-left-1",
+        "position": [
+          -10,
+          1.1538830578591919,
+          -7
+        ]
+      },
+      {
+        "id": "pine-left-2",
+        "position": [
+          -11,
+          0.4480977773380712,
+          -5
+        ]
+      },
+      {
+        "id": "pine-left-3",
+        "position": [
+          -8.5,
+          0.26492782358190425,
+          -8.5
+        ]
+      },
+      {
+        "id": "pine-right-1",
+        "position": [
+          10,
+          0.9378002205837064,
+          -7.5
+        ]
+      },
+      {
+        "id": "low-wall-left",
+        "position": [
+          -7.8,
+          0.3260609108147646,
+          -1
+        ]
+      },
+      {
+        "id": "right-pavers-4",
+        "position": [
+          6,
+          -8.940696794024205e-10,
+          -0.2857142857142856
+        ]
+      },
+      {
+        "id": "right-pavers-5",
+        "position": [
+          6,
+          -8.940696655246327e-10,
+          -1.8571428571428577
+        ]
+      },
+      {
+        "id": "right-pavers-6",
+        "position": [
+          6,
+          -8.940696724635266e-10,
+          -3.428571428571429
+        ]
+      },
+      {
+        "id": "right-pavers-7",
+        "position": [
+          6,
+          -8.940696655246327e-10,
+          -5
+        ]
+      },
+      {
+        "id": "back-pavers-2",
+        "position": [
+          -1.2000000000000002,
+          -8.940696724635266e-10,
+          -6.6
+        ]
+      },
+      {
+        "id": "back-pavers-5",
+        "position": [
+          6,
+          -8.940696655246327e-10,
+          -5
+        ]
+      }
+    ],
+    "title": "云台古禅院：廊院回转的交流场",
+    "summary": "以山门—回廊—殿前平台为骨架，把低声讨论的院落放在前场，把香火与殿宇推向后景；弯脊低多边形的屋顶与石阶、松林共同形成层层抬升的视线，让参观动线与四人讨论区互不干扰，围合而不压迫。",
+    "seed": 20261214,
+    "environment": {
+      "sky": "#e8e4dd",
+      "terrain": {
+        "amplitude": 0.3,
+        "frequency": 0.25,
+        "seed": 20261214,
+        "features": [
+          {
+            "type": "hill",
+            "center": [
+              -10,
+              -7
+            ],
+            "radius": 3.5,
+            "height": 1.2
+          },
+          {
+            "type": "hill",
+            "center": [
+              10,
+              -8
+            ],
+            "radius": 3,
+            "height": 0.9
+          }
+        ]
+      },
+      "ground": "#dad5c6",
+      "groundSize": [
+        28,
+        28
+      ],
+      "fogNear": 30,
+      "fogFar": 65
+    },
+    "materials": [
+      {
+        "id": "stone_light",
+        "color": "#dad5c6",
+        "roughness": 0.85,
+        "metalness": 0,
+        "emissive": "#000000"
+      },
+      {
+        "id": "patina_teal",
+        "color": "#8eaca4",
+        "roughness": 0.7,
+        "metalness": 0.1,
+        "emissive": "#000000"
+      },
+      {
+        "id": "deep_slate",
+        "color": "#374653",
+        "roughness": 0.6,
+        "metalness": 0.2,
+        "emissive": "#000000"
+      },
+      {
+        "id": "bronze_gold",
+        "color": "#b08d57",
+        "roughness": 0.5,
+        "metalness": 0.4,
+        "emissive": "#000000"
+      },
+      {
+        "id": "pine_green",
+        "color": "#5f7a68",
+        "roughness": 0.9,
+        "metalness": 0,
+        "emissive": "#000000"
+      },
+      {
+        "id": "wood_warm",
+        "color": "#c4b7a6",
+        "roughness": 0.8,
+        "metalness": 0,
+        "emissive": "#000000"
+      },
+      {
+        "id": "roof_grey",
+        "color": "#4a5558",
+        "roughness": 0.7,
+        "metalness": 0.1,
+        "emissive": "#000000"
+      }
+    ],
+    "lighting": {
+      "ambient": 2,
+      "sunColor": "#fff2df",
+      "sunIntensity": 2.8,
+      "sunPosition": [
+        -4,
+        9,
+        5
+      ],
+      "points": []
+    },
+    "definitions": [
+      {
+        "id": "main_hall",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  10,
+                  0.8,
+                  4.5
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "stone_light",
+              "position": [
+                0,
+                0.4,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  8.6,
+                  3,
+                  3.6
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "wood_warm",
+              "position": [
+                0,
+                2.3,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "extrude",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 4.8,
+                "profile": [
+                  [
+                    -5.5,
+                    0
+                  ],
+                  [
+                    0,
+                    1.8
+                  ],
+                  [
+                    5.5,
+                    0
+                  ],
+                  [
+                    4.5,
+                    -0.4
+                  ],
+                  [
+                    0,
+                    -1.3
+                  ],
+                  [
+                    -4.5,
+                    -0.4
+                  ]
+                ],
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "roof_grey",
+              "position": [
+                0,
+                4.4,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "extrude",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 4,
+                "profile": [
+                  [
+                    -4.5,
+                    0
+                  ],
+                  [
+                    0,
+                    1.4
+                  ],
+                  [
+                    4.5,
+                    0
+                  ],
+                  [
+                    3.7,
+                    -0.3
+                  ],
+                  [
+                    0,
+                    -1
+                  ],
+                  [
+                    -3.7,
+                    -0.3
+                  ]
+                ],
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "roof_grey",
+              "position": [
+                0,
+                5.8,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.16,
+                "topRadius": 0.5,
+                "height": 2.8,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "wood_warm",
+              "position": [
+                -3.8,
+                2.2,
+                2
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.16,
+                "topRadius": 0.5,
+                "height": 2.8,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "wood_warm",
+              "position": [
+                3.8,
+                2.2,
+                2
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.16,
+                "topRadius": 0.5,
+                "height": 2.8,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "wood_warm",
+              "position": [
+                -3.8,
+                2.2,
+                -2
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.16,
+                "topRadius": 0.5,
+                "height": 2.8,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "wood_warm",
+              "position": [
+                3.8,
+                2.2,
+                -2
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "side_corridor",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.6,
+                  0.5,
+                  7
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "stone_light",
+              "position": [
+                0,
+                0.25,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.14,
+                "topRadius": 0.5,
+                "height": 2.6,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "wood_warm",
+              "position": [
+                0,
+                1.8,
+                -2.5
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.14,
+                "topRadius": 0.5,
+                "height": 2.6,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "wood_warm",
+              "position": [
+                0,
+                1.8,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.14,
+                "topRadius": 0.5,
+                "height": 2.6,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "wood_warm",
+              "position": [
+                0,
+                1.8,
+                2.5
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  2.2,
+                  0.25,
+                  7.2
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "roof_grey",
+              "position": [
+                0,
+                3.4,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                10
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "incense_burner",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.4,
+                "topRadius": 0.5,
+                "height": 0.3,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "stone_light",
+              "position": [
+                0,
+                0.15,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "lathe",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "profile": [
+                  [
+                    0.25,
+                    0.3
+                  ],
+                  [
+                    0.45,
+                    0.5
+                  ],
+                  [
+                    0.5,
+                    0.9
+                  ],
+                  [
+                    0.35,
+                    1.1
+                  ],
+                  [
+                    0.15,
+                    1.2
+                  ],
+                  [
+                    0,
+                    1.25
+                  ]
+                ],
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "bronze_gold",
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.08,
+                "topRadius": 0.5,
+                "height": 0.6,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "bronze_gold",
+              "position": [
+                0,
+                1.3,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "pine_tree",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.18,
+                "topRadius": 0.5,
+                "height": 1.6,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "wood_warm",
+              "position": [
+                0,
+                0.8,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cone",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 1.2,
+                "topRadius": 0.5,
+                "height": 1.8,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "pine_green",
+              "position": [
+                0,
+                2.4,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cone",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.9,
+                "topRadius": 0.5,
+                "height": 1.5,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "pine_green",
+              "position": [
+                0,
+                3.4,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "stone_paver",
+        "node": {
+          "kind": "mesh",
+          "geometry": {
+            "type": "box",
+            "size": [
+              0.9,
+              0.08,
+              0.7
+            ],
+            "radius": 0.5,
+            "topRadius": 0.5,
+            "height": 1,
+            "tube": 0.15,
+            "thetaLength": 180,
+            "bevel": 0.1,
+            "depth": 1,
+            "irregularity": 0.25,
+            "seed": 1
+          },
+          "material": "stone_light",
+          "position": [
+            0,
+            0.04,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "low_wall",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.4,
+                  0.6,
+                  2
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "stone_light",
+              "position": [
+                0,
+                0.3,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.55,
+                  0.1,
+                  2.1
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "roof_grey",
+              "position": [
+                0,
+                0.65,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    ],
+    "instances": [
+      {
+        "id": "main-hall-instance",
+        "definition": "main_hall",
+        "position": [
+          0,
+          0,
+          -6.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": true
+      },
+      {
+        "id": "left-corridor-north",
+        "definition": "side_corridor",
+        "position": [
+          -6.5,
+          0,
+          -3.5
+        ],
+        "rotation": [
+          0,
+          20,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "left-corridor-south",
+        "definition": "side_corridor",
+        "position": [
+          -6.5,
+          0,
+          1.5
+        ],
+        "rotation": [
+          0,
+          -10,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "right-corridor-north",
+        "definition": "side_corridor",
+        "position": [
+          6.5,
+          0,
+          -3.5
+        ],
+        "rotation": [
+          0,
+          -20,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "right-corridor-south",
+        "definition": "side_corridor",
+        "position": [
+          6.5,
+          0,
+          1.5
+        ],
+        "rotation": [
+          0,
+          10,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "incense-center",
+        "definition": "incense_burner",
+        "position": [
+          0,
+          0,
+          -3.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "pine-left-1",
+        "definition": "pine_tree",
+        "position": [
+          -10,
+          0.2,
+          -7
+        ],
+        "rotation": [
+          0,
+          15,
+          0
+        ],
+        "scale": [
+          1.1,
+          1.1,
+          1.1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "pine-left-2",
+        "definition": "pine_tree",
+        "position": [
+          -11,
+          0.3,
+          -5
+        ],
+        "rotation": [
+          0,
+          60,
+          0
+        ],
+        "scale": [
+          0.9,
+          0.9,
+          0.9
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "pine-left-3",
+        "definition": "pine_tree",
+        "position": [
+          -8.5,
+          0.15,
+          -8.5
+        ],
+        "rotation": [
+          0,
+          130,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "pine-right-1",
+        "definition": "pine_tree",
+        "position": [
+          10,
+          0.2,
+          -7.5
+        ],
+        "rotation": [
+          0,
+          40,
+          0
+        ],
+        "scale": [
+          1.2,
+          1.2,
+          1.2
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "pine-right-2",
+        "definition": "pine_tree",
+        "position": [
+          11.5,
+          0.25,
+          -4.5
+        ],
+        "rotation": [
+          0,
+          90,
+          0
+        ],
+        "scale": [
+          0.8,
+          0.8,
+          0.8
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "low-wall-left",
+        "definition": "low_wall",
+        "position": [
+          -7.8,
+          0,
+          -1
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "low-wall-right",
+        "definition": "low_wall",
+        "position": [
+          7.8,
+          0,
+          -1
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      }
+    ]
+  },
+  "plan": {
+    "version": 1,
+    "title": "云台古禅院：廊院回转的交流场",
+    "spaceType": "semiOpen",
+    "concept": "以山门—回廊—殿前平台为骨架，把低声讨论的院落放在前场，把香火与殿宇推向后景；弯脊低多边形的屋顶与石阶、松林共同形成层层抬升的视线，让参观动线与四人讨论区互不干扰，围合而不压迫。",
+    "landmarks": [
+      "重檐歇山主殿：曲脊大屋顶下置柱廊，位于讨论区后方高台",
+      "半围合回廊：连续石柱与矮墙夹出侧向通道，串联山门与主殿"
+    ],
+    "zones": [
+      {
+        "id": "back_hall",
+        "layer": "background",
+        "purpose": "architecture",
+        "center": [
+          0,
+          -6
+        ],
+        "size": [
+          10,
+          4
+        ]
+      },
+      {
+        "id": "side_corridor",
+        "layer": "middle",
+        "purpose": "architecture",
+        "center": [
+          -7,
+          -1
+        ],
+        "size": [
+          4,
+          7
+        ]
+      },
+      {
+        "id": "courtyard_discussion",
+        "layer": "middle",
+        "purpose": "open discussion flat",
+        "center": [
+          0,
+          0.4
+        ],
+        "size": [
+          8.2,
+          4.8
+        ]
+      },
+      {
+        "id": "garden_left",
+        "layer": "background",
+        "purpose": "terrain and pines",
+        "center": [
+          -10,
+          -7
+        ],
+        "size": [
+          6,
+          7
+        ]
+      },
+      {
+        "id": "entry_front",
+        "layer": "foreground",
+        "purpose": "low accents only",
+        "center": [
+          5.5,
+          6
+        ],
+        "size": [
+          4,
+          3
+        ]
+      }
+    ],
+    "circulation": [
+      {
+        "points": [
+          [
+            -6,
+            0,
+            6
+          ],
+          [
+            -6,
+            0,
+            -5
+          ]
+        ],
+        "width": 1.4
+      },
+      {
+        "points": [
+          [
+            6,
+            0,
+            6
+          ],
+          [
+            6,
+            0,
+            -5
+          ]
+        ],
+        "width": 1.4
+      },
+      {
+        "points": [
+          [
+            -6,
+            0,
+            -5
+          ],
+          [
+            0,
+            0,
+            -7
+          ],
+          [
+            6,
+            0,
+            -5
+          ]
+        ],
+        "width": 1.2
+      }
+    ],
+    "relationships": [
+      "后殿与回廊构成半围合背景，主轴线对准讨论区但不占保护区，前场保持平地与通透视线",
+      "两条侧向石板路从前景绕开讨论区，经回廊后与殿前平台相接，实现参观与讨论分流",
+      "香炉与松林作为中景较矮焦点，高度低于前场人眼视线，避免遮挡人物"
+    ],
+    "palette": [
+      "#dad5c6",
+      "#8eaca4",
+      "#374653",
+      "#b08d57",
+      "#5f7a68",
+      "#c4b7a6"
+    ],
+    "lightDirection": [
+      -4,
+      9,
+      5
+    ]
+  },
+  "summary": "以山门—回廊—殿前平台为骨架，把低声讨论的院落放在前场，把香火与殿宇推向后景；弯脊低多边形的屋顶与石阶、松林共同形成层层抬升的视线，让参观动线与四人讨论区互不干扰，围合而不压迫。",
+  "quality": {
+    "meshCount": 72,
+    "triangles": 6544
+  },
+  "metrics": {
+    "calls": 2,
+    "promptTokens": 2351,
+    "completionTokens": 4778,
+    "totalMs": 11985,
+    "stages": {
+      "planning": 2972,
+      "modeling": 9013
+    }
+  },
+  "warnings": [
+    "已调整 left-corridor-north 的落地、避让或视线位置",
+    "已调整 left-corridor-south 的落地、避让或视线位置",
+    "已调整 pine-left-1 的落地、避让或视线位置",
+    "已调整 pine-left-2 的落地、避让或视线位置",
+    "已调整 pine-left-3 的落地、避让或视线位置",
+    "已调整 pine-right-1 的落地、避让或视线位置",
+    "已调整 low-wall-left 的落地、避让或视线位置",
+    "已调整 right-pavers-4 的落地、避让或视线位置",
+    "已调整 right-pavers-5 的落地、避让或视线位置",
+    "已调整 right-pavers-6 的落地、避让或视线位置",
+    "已调整 right-pavers-7 的落地、避让或视线位置",
+    "已调整 back-pavers-2 的落地、避让或视线位置",
+    "已调整 back-pavers-5 的落地、避让或视线位置"
+  ]
+}

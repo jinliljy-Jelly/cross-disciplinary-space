@@ -1,0 +1,32 @@
+[
+  {
+    "kind": "mars",
+    "fps": 60,
+    "quality": null,
+    "loading": []
+  },
+  {
+    "kind": "temple",
+    "fps": 60,
+    "quality": null,
+    "loading": []
+  },
+  {
+    "kind": "treehouse",
+    "fps": 60,
+    "quality": null,
+    "loading": []
+  },
+  {
+    "kind": "underwater",
+    "fps": 60,
+    "quality": null,
+    "loading": []
+  },
+  {
+    "kind": "rooftop",
+    "fps": 60,
+    "quality": null,
+    "loading": []
+  }
+]

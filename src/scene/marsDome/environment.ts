@@ -43,8 +43,8 @@ export const PLANET_PRESETS = {
 
 type MarsPreset = (typeof PLANET_PRESETS)["mars"];
 
-export const PAD_RADIUS = 12;
-export const DOME_RING = { rBase: 8.8, rSkirt: 11.2 };
+export const PAD_RADIUS = 16;
+export const DOME_RING = { rBase: 15.4, rSkirt: 19.6 };
 
 // ────────────────────────────────────────────────────────────
 // 高度场
@@ -67,9 +67,10 @@ export function makeHeightField() {
 
     const h = dune + swell + fine - cut + ledge;
 
-    // 建筑台地：内圈平整，外缘缓坡下沉与地貌咬合
+    // 建筑台地：内圈平整并整体低于下沉台阶坑底（世界 -0.29m），
+    // 避免地形网格在穹顶内穿出地面；外缘缓坡下沉与地貌咬合
     const padK = smoothstep(PAD_RADIUS - 3.5, PAD_RADIUS + 15, r);
-    const apron = (fbm2(x * 0.6, z * 0.6, 2) - 0.5) * 0.04;
+    const apron = (fbm2(x * 0.6, z * 0.6, 2) - 0.5) * 0.04 - 0.32;
     const outer = h - Math.max(0, r - PAD_RADIUS) * 0.05;
     return lerp(apron, outer, padK);
   }

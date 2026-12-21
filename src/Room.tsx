@@ -3,10 +3,13 @@ import type { SceneSpec } from "./scene/spec";
 import {
   createMarsDomePreset,
   MARS_DOME_STAGE,
-  marsDomeProfile,
   type MarsDomePreset,
 } from "./scene/marsDome";
-import { LEGACY_STAGE, type StageConfig } from "./scene/marsDome/stage";
+import {
+  DISCUSSION_STAGE_DATA,
+  LEGACY_STAGE,
+  type StageConfig,
+} from "./scene/marsDome/stage";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { presets, type ThemeChoice, type ThemeConfig } from "./themes";
 import { useEffect, useRef, useState } from "react";
@@ -47,10 +50,12 @@ export function Room({
   onClick: (i: number) => void;
   onLoad: (s: string) => void;
 }) {
+  // 主题预设或 AI 场景以火星穹顶为 basePreset 时，都使用穹顶舞台与预设环境。
   const marsDome =
-    !preview &&
-    (themeChoice === "mars-dome" ||
-      (!themeChoice && theme.preset === "mars-dome"));
+    sceneSpec?.environment.basePreset === "mars-dome" ||
+    (!preview &&
+      (themeChoice === "mars-dome" ||
+        (!themeChoice && theme.preset === "mars-dome")));
   const stage: StageConfig = marsDome ? MARS_DOME_STAGE : LEGACY_STAGE;
   const [glassShaded, setGlassShaded] = useState(false);
   const glassToggle = useRef<() => void>(() => {});
@@ -111,6 +116,7 @@ export function Room({
       stage.camera.near,
       stage.camera.far,
     );
+    const wideScene = !marsDome && latestSpec.current?.version === 2;
     camera.position.set(...stage.camera.position);
     camera.lookAt(...stage.camera.target);
     let renderer: T.WebGLRenderer;
@@ -244,10 +250,14 @@ export function Room({
     let tail: T.Mesh | undefined;
     if (!marsDome) {
       environmentMode = false;
-      box(5.2, 0.14, 1.55, "#fbfaff", 0, 1.08, 0.65);
-      box(5.22, 0.055, 1.58, theme.accent, 0, 1.005, 0.65);
-      for (const x of [-2.25, 2.25])
-        for (const z of [0.12, 1.18]) box(0.1, 1, 0.1, "#b6afc0", x, 0.5, z);
+      const { table } = DISCUSSION_STAGE_DATA;
+      const [tw, th, td] = table.top.size;
+      const [tx, ty, tz] = table.top.position;
+      box(tw, th, td, "#fbfaff", tx, ty, tz);
+      box(table.trim.size[0], table.trim.size[1], table.trim.size[2], theme.accent, tx, table.trim.y, tz);
+      for (const x of table.legs.xs)
+        for (const z of table.legs.zs)
+          box(table.legs.size[0], table.legs.size[1], table.legs.size[2], "#b6afc0", x, table.legs.y, z);
       dog = new T.Group();
       dog.position.set(0, 1.18, 0.75);
       scene.add(dog);
@@ -310,7 +320,7 @@ export function Room({
     tail.rotation.x = -0.7;
     dog.visible = theme.centralObject === "dog";
     centerpiece = new T.Group();
-    centerpiece.position.set(0, 1.2, 0.75);
+    centerpiece.position.set(0, DISCUSSION_STAGE_DATA.core.y, DISCUSSION_STAGE_DATA.core.z);
     scene.add(centerpiece);
     function piece(
       geo: T.BufferGeometry,
@@ -419,39 +429,49 @@ export function Room({
     }
     let composed: BuiltScene | undefined;
     let loadedModel = false;
+    let framedVersion = wideScene ? 2 : 1;
     swapEnvironment.current = (spec) => {
       let candidate: BuiltScene | undefined;
-      const v2Record =
-        spec && (spec as { version?: number }).version === 2 ? spec : null;
       try {
-        if (spec && !v2Record) candidate = buildScene(spec);
+        if (spec) candidate = buildScene(spec);
       } catch (e) {
         onLoad("场景构建失败：" + (e as Error).message);
         return;
       }
-      if (v2Record) {
-        onLoad("该场景由 V2 生成，当前版本暂不支持，已回退默认环境");
-        return;
-      }
       composed?.dispose();
       composed = candidate;
+      const overlay = composed?.spec.environment.basePreset === "mars-dome";
+      const nextVersion = spec?.version === 2 ? 2 : 1;
+      if (!marsDome && nextVersion !== framedVersion) {
+        camera.position.set(...DISCUSSION_STAGE_DATA.camera.position);
+        controls.target.set(...DISCUSSION_STAGE_DATA.camera.target);
+        controls.update();
+        controls.saveState();
+        framedVersion = nextVersion;
+      }
       renderer.shadowMap.needsUpdate = true;
       if (marsDome && presetEnv) {
         legacyEnvironment.visible = false;
-        presetEnv.root.visible = !composed;
+        presetEnv.root.visible = !composed || overlay;
         if (composed) {
           scene.add(composed.root);
-          scene.environment = null;
-          scene.background = new T.Color(composed.spec.environment.sky);
-          scene.fog = new T.Fog(
-            composed.spec.environment.sky,
-            composed.spec.environment.fogNear,
-            composed.spec.environment.fogFar,
-          );
+          if (overlay) {
+            // 火星穹顶作为基础层：保留预设天空/PMREM/雾/灯光并叠加 AI 生成物体。
+            presetEnv.applyAtmosphere(scene, renderer);
+          } else {
+            scene.environment = null;
+            scene.background = new T.Color(composed.spec.environment.sky);
+            scene.fog = new T.Fog(
+              composed.spec.environment.sky,
+              composed.spec.environment.fogNear,
+              composed.spec.environment.fogFar,
+            );
+          }
           renderer.toneMappingExposure = stage.exposure;
           composed.core.visible = !loadedModel;
         } else {
           presetEnv.applyAtmosphere(scene, renderer);
+          renderer.toneMappingExposure = stage.exposure;
         }
       } else {
         legacyEnvironment.visible = !composed;
@@ -478,7 +498,7 @@ export function Room({
           !composed && !loadedModel && theme.centralObject === "dog";
       if (centerpiece) centerpiece.visible = !composed && !loadedModel;
       container.dataset.sceneVersion = spec
-        ? "1"
+        ? String(spec.version)
         : marsDome
           ? "mars-dome"
           : "legacy";
@@ -508,7 +528,11 @@ export function Room({
           model.scale.setScalar(1.5 / Math.max(size.x, size.y, size.z));
           const fitted = new T.Box3().setFromObject(model);
           const center = fitted.getCenter(new T.Vector3());
-          model.position.set(-center.x, 1.2 - fitted.min.y, 0.75 - center.z);
+          model.position.set(
+            -center.x,
+            DISCUSSION_STAGE_DATA.core.y - fitted.min.y,
+            DISCUSSION_STAGE_DATA.core.z - center.z,
+          );
           model.traverse((o) => {
             const m = o as T.Mesh;
             if (m.isMesh) {
@@ -565,17 +589,13 @@ export function Room({
         try {
           const base = import.meta.env.BASE_URL + "assets/models/";
           const seat = seats[i];
-          let profile: CharacterProfile;
-          if (marsDome) {
-            const reference = marsDomeProfile(m.model);
-            profile = reference ?? (await fetchProfile(base + m.profile + ".json"));
-          } else {
-            profile = await fetchProfile(base + m.profile + ".json");
-          }
+          // 人物加载与教室模板完全统一：读 JSON profile，不做参考姿态校准。
+          const profile: CharacterProfile = await fetchProfile(
+            base + m.profile + ".json",
+          );
           const h = await loadCharacter(base + m.model + ".glb", {
             profile,
             targetHeight: seat.targetHeight,
-            calibrateRestPose: marsDome,
           });
           if (dead) {
             h.dispose();
@@ -616,9 +636,7 @@ export function Room({
     });
     for (let i = 0; i < 4; i++) {
       const target = box(
-        0.65,
-        0.05,
-        0.5,
+        ...DISCUSSION_STAGE_DATA.hotspot.size,
         slots[i] ? "#b99bd0" : "#d4c9df",
         positions[i][0],
         stage.floorY + 0.02,
@@ -715,6 +733,7 @@ export function Room({
       if (fpsTime >= 1) {
         const fps = Math.round(frameCount / fpsTime);
         container.dataset.fps = String(fps);
+        container.dataset.geometries = String(renderer.info.memory.geometries);
         lowFrames = fps < 27 ? lowFrames + 1 : 0;
         if (lowFrames >= 2 && renderer.getPixelRatio() > 0.5) {
           renderer.setPixelRatio(
@@ -758,6 +777,8 @@ export function Room({
       }
       if (tail) tail.rotation.z = Math.sin(elapsed * 3) * 0.15;
       controls.update();
+      if (composed?.updateCutaway(camera.position))
+        renderer.shadowMap.needsUpdate = true;
       if (backWall)
         backWall.visible =
           theme.environment !== "mars" && camera.position.z > -2.8;
@@ -848,6 +869,7 @@ export function Room({
     JSON.stringify(theme),
     modelUrl,
     themeChoice,
+    sceneSpec?.environment.basePreset,
   ]);
   return (
     <>

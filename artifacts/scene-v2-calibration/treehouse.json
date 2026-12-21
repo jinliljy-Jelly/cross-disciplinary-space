@@ -1,0 +1,2539 @@
+{
+  "requestId": "v2-calibration-treehouse",
+  "spec": {
+    "version": 2,
+    "plan": {
+      "version": 1,
+      "title": "雨林树屋生态议事场",
+      "spaceType": "semiOpen",
+      "concept": "以热带雨林为背景，通过架高树屋、错落步道与低矮植被形成多层次半开放交流空间，中央保留平地供四人讨论，鼓励自然与人文的生态对话。",
+      "landmarks": [
+        "三座错落树屋：观察屋、议事屋与种子屋，由弧形木栈道连接",
+        "雨林冠层塔：螺旋上升的观景与生态教育塔"
+      ],
+      "zones": [
+        {
+          "id": "back",
+          "layer": "background",
+          "purpose": "architecture",
+          "center": [
+            0,
+            -8
+          ],
+          "size": [
+            12,
+            6
+          ]
+        },
+        {
+          "id": "side",
+          "layer": "middle",
+          "purpose": "equipment",
+          "center": [
+            -7,
+            -1
+          ],
+          "size": [
+            4,
+            5
+          ]
+        },
+        {
+          "id": "front",
+          "layer": "foreground",
+          "purpose": "low accents only",
+          "center": [
+            6,
+            6
+          ],
+          "size": [
+            3,
+            3
+          ]
+        }
+      ],
+      "circulation": [
+        {
+          "points": [
+            [
+              -6,
+              0,
+              5
+            ],
+            [
+              -6,
+              0,
+              -5
+            ]
+          ],
+          "width": 1
+        }
+      ],
+      "relationships": [
+        "树屋与冠层塔构成背景视觉焦点，步道系统引导人流从外围进入中央讨论区",
+        "中央平地保持无障碍开放，低矮植被与前景 accents 不遮挡人物视线",
+        "半开放空间使讨论区与雨林景观相互渗透，体现生态交流主题"
+      ],
+      "palette": [
+        "#4A7C59",
+        "#D9C7A7",
+        "#E8A838"
+      ],
+      "lightDirection": [
+        -4,
+        9,
+        5
+      ],
+      "atmosphere": {
+        "sky": "#B8D8D8",
+        "ground": "#6B8E4E"
+      }
+    },
+    "distributions": [
+      {
+        "id": "bushScatter",
+        "definition": "bush",
+        "type": "scatter",
+        "count": 6,
+        "start": [
+          0,
+          0,
+          0
+        ],
+        "step": [
+          1,
+          0,
+          0
+        ],
+        "area": [
+          -8,
+          3,
+          8,
+          10
+        ],
+        "scaleRange": [
+          0.6,
+          1
+        ],
+        "minDistance": 2.5,
+        "rotationJitter": 180,
+        "seed": 100,
+        "cutaway": false
+      },
+      {
+        "id": "fernScatter",
+        "definition": "fern",
+        "type": "scatter",
+        "count": 5,
+        "start": [
+          0,
+          0,
+          0
+        ],
+        "step": [
+          1,
+          0,
+          0
+        ],
+        "area": [
+          -9,
+          2,
+          9,
+          8
+        ],
+        "scaleRange": [
+          0.7,
+          1.2
+        ],
+        "minDistance": 2,
+        "rotationJitter": 180,
+        "seed": 200,
+        "cutaway": false
+      }
+    ],
+    "layoutOverrides": [
+      {
+        "id": "house1",
+        "position": [
+          0,
+          0.28190425115757456,
+          -8
+        ]
+      },
+      {
+        "id": "house2",
+        "position": [
+          -4,
+          0.055418505900011475,
+          -7
+        ]
+      },
+      {
+        "id": "tower1",
+        "position": [
+          0,
+          0.7556787499959763,
+          -11
+        ]
+      },
+      {
+        "id": "walk1",
+        "position": [
+          -2,
+          0.06437564159523851,
+          -7.5
+        ]
+      },
+      {
+        "id": "bush1",
+        "position": [
+          -5.5,
+          0.16954775796483829,
+          2
+        ]
+      },
+      {
+        "id": "bush2",
+        "position": [
+          5.5,
+          0,
+          2
+        ]
+      },
+      {
+        "id": "bush3",
+        "position": [
+          3.5,
+          0,
+          6
+        ]
+      },
+      {
+        "id": "fern1",
+        "position": [
+          -6.5,
+          0.1638961467744921,
+          0
+        ]
+      },
+      {
+        "id": "fern2",
+        "position": [
+          6.5,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "fern3",
+        "position": [
+          -3.5,
+          0.08487316794887502,
+          6
+        ]
+      },
+      {
+        "id": "tree1",
+        "position": [
+          -8.5,
+          0.292460758303981,
+          -5
+        ]
+      },
+      {
+        "id": "tree2",
+        "position": [
+          8,
+          0.08914089415762222,
+          -5
+        ]
+      },
+      {
+        "id": "tree3",
+        "position": [
+          -9,
+          0.29290212797052295,
+          -10
+        ]
+      },
+      {
+        "id": "tree4",
+        "position": [
+          9,
+          0.23352500935214582,
+          -10
+        ]
+      },
+      {
+        "id": "rock1",
+        "position": [
+          -3.5,
+          0.5805255331491485,
+          7
+        ]
+      },
+      {
+        "id": "rock2",
+        "position": [
+          3.5,
+          0.31964147356176703,
+          7
+        ]
+      },
+      {
+        "id": "bushScatter-0",
+        "position": [
+          1.20141164585948,
+          0.05991578986739218,
+          8.50360307469964
+        ]
+      },
+      {
+        "id": "bushScatter-1",
+        "position": [
+          7.3836997374892235,
+          -0.10706217190211276,
+          6.044237817637622
+        ]
+      },
+      {
+        "id": "bushScatter-2",
+        "position": [
+          -2.4642362631857395,
+          0.12291904343511104,
+          4.697315674042329
+        ]
+      },
+      {
+        "id": "bushScatter-3",
+        "position": [
+          -2.6645259968936443,
+          0.191512726161427,
+          7.983518124558032
+        ]
+      },
+      {
+        "id": "bushScatter-4",
+        "position": [
+          4.56716899946332,
+          -0.06488393505578949,
+          4.953645645175129
+        ]
+      },
+      {
+        "id": "bushScatter-5",
+        "position": [
+          0.5552788563072681,
+          0.09342657686257103,
+          4.323448350653052
+        ]
+      },
+      {
+        "id": "fernScatter-0",
+        "position": [
+          8.73789655091241,
+          -0.11155427455412567,
+          6.838398705702275
+        ]
+      },
+      {
+        "id": "fernScatter-1",
+        "position": [
+          -2.995846252888441,
+          0.09905184405096623,
+          7.0924583887681365
+        ]
+      },
+      {
+        "id": "fernScatter-2",
+        "position": [
+          -3.7197548267431557,
+          0.06169568161950398,
+          5.765431396663189
+        ]
+      },
+      {
+        "id": "fernScatter-3",
+        "position": [
+          -1.4360858453437686,
+          0.03315363302952057,
+          3.2276260582730174
+        ]
+      },
+      {
+        "id": "fernScatter-4",
+        "position": [
+          4.543528828304261,
+          -0.1408446243276031,
+          4.846624443307519
+        ]
+      }
+    ],
+    "title": "雨林树屋生态议事场",
+    "summary": "以热带雨林为背景，三座架高树屋与冠层塔错落于后方，弧形木栈道串联，中央保留平地供四人讨论。低矮植被点缀前景，半开放空间使人与雨林景观相互渗透。",
+    "seed": 20261214,
+    "environment": {
+      "sky": "#B8D8D8",
+      "terrain": {
+        "amplitude": 0.25,
+        "frequency": 0.2,
+        "seed": 20261214,
+        "features": [
+          {
+            "type": "hill",
+            "center": [
+              -9,
+              -8
+            ],
+            "radius": 3,
+            "height": 1.2
+          },
+          {
+            "type": "hill",
+            "center": [
+              9,
+              -8
+            ],
+            "radius": 3,
+            "height": 1
+          },
+          {
+            "type": "hill",
+            "center": [
+              0,
+              -10
+            ],
+            "radius": 4,
+            "height": 0.8
+          }
+        ]
+      },
+      "ground": "#6B8E4E",
+      "groundSize": [
+        28,
+        28
+      ],
+      "fogNear": 30,
+      "fogFar": 65
+    },
+    "materials": [
+      {
+        "id": "wood",
+        "color": "#D9C7A7",
+        "roughness": 0.8,
+        "metalness": 0,
+        "emissive": "#000000"
+      },
+      {
+        "id": "woodDark",
+        "color": "#8B6F47",
+        "roughness": 0.85,
+        "metalness": 0,
+        "emissive": "#000000"
+      },
+      {
+        "id": "roofGreen",
+        "color": "#4A7C59",
+        "roughness": 0.7,
+        "metalness": 0,
+        "emissive": "#000000"
+      },
+      {
+        "id": "leafGreen",
+        "color": "#3A6B45",
+        "roughness": 0.9,
+        "metalness": 0,
+        "emissive": "#000000"
+      },
+      {
+        "id": "leafLight",
+        "color": "#6B9E5A",
+        "roughness": 0.9,
+        "metalness": 0,
+        "emissive": "#000000"
+      },
+      {
+        "id": "trunk",
+        "color": "#6B4F3A",
+        "roughness": 0.9,
+        "metalness": 0,
+        "emissive": "#000000"
+      },
+      {
+        "id": "rope",
+        "color": "#C4A882",
+        "roughness": 0.95,
+        "metalness": 0,
+        "emissive": "#000000"
+      },
+      {
+        "id": "accent",
+        "color": "#E8A838",
+        "roughness": 0.6,
+        "metalness": 0.1,
+        "emissive": "#000000"
+      },
+      {
+        "id": "stone",
+        "color": "#9E9E8E",
+        "roughness": 0.9,
+        "metalness": 0,
+        "emissive": "#000000"
+      }
+    ],
+    "lighting": {
+      "ambient": 2,
+      "sunColor": "#FFF2DF",
+      "sunIntensity": 2.8,
+      "sunPosition": [
+        -4,
+        9,
+        5
+      ],
+      "points": [
+        {
+          "position": [
+            0,
+            5,
+            -6
+          ],
+          "color": "#FFE4B5",
+          "intensity": 8,
+          "distance": 15
+        }
+      ]
+    },
+    "definitions": [
+      {
+        "id": "treehouse",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.15,
+                "topRadius": 0.12,
+                "height": 3.5,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "woodDark",
+              "position": [
+                0,
+                1.75,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  2.4,
+                  0.12,
+                  2.4
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "wood",
+              "position": [
+                0,
+                3.5,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.12,
+                  1.2,
+                  1.8
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "wood",
+              "position": [
+                0,
+                4.1,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cone",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 1.8,
+                "topRadius": 0.5,
+                "height": 1.2,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "roofGreen",
+              "position": [
+                0,
+                5,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.06,
+                "topRadius": 0.06,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "woodDark",
+              "position": [
+                1.1,
+                3.9,
+                1.1
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.06,
+                "topRadius": 0.06,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "woodDark",
+              "position": [
+                -1.1,
+                3.9,
+                1.1
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.06,
+                "topRadius": 0.06,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "woodDark",
+              "position": [
+                1.1,
+                3.9,
+                -1.1
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.06,
+                "topRadius": 0.06,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "woodDark",
+              "position": [
+                -1.1,
+                3.9,
+                -1.1
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  2,
+                  0.08,
+                  0.08
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "wood",
+              "position": [
+                0,
+                4.6,
+                1.1
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.08,
+                  0.08,
+                  2
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "wood",
+              "position": [
+                1.1,
+                4.6,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.08,
+                  0.08,
+                  2
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "wood",
+              "position": [
+                -1.1,
+                4.6,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "canopyTower",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.25,
+                "topRadius": 0.15,
+                "height": 5,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "woodDark",
+              "position": [
+                0,
+                2.5,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  1.2,
+                  0.1,
+                  1.2
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "wood",
+              "position": [
+                0,
+                5.2,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.9,
+                  0.1,
+                  0.9
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "wood",
+              "position": [
+                0,
+                4,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  0.9,
+                  0.1,
+                  0.9
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "wood",
+              "position": [
+                0,
+                2.8,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cone",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 1,
+                "topRadius": 0.5,
+                "height": 0.8,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "accent",
+              "position": [
+                0,
+                5.8,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "tube",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "path": [
+                  [
+                    0,
+                    1,
+                    0.3
+                  ],
+                  [
+                    0.4,
+                    2,
+                    0.3
+                  ],
+                  [
+                    0,
+                    3,
+                    0.3
+                  ],
+                  [
+                    -0.4,
+                    4,
+                    0.3
+                  ],
+                  [
+                    0,
+                    5,
+                    0.3
+                  ]
+                ],
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "woodDark",
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "walkway",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  2,
+                  0.08,
+                  0.8
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "wood",
+              "position": [
+                0,
+                0.06,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.04,
+                "topRadius": 0.04,
+                "height": 0.6,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "woodDark",
+              "position": [
+                0.8,
+                0.36,
+                0.35
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.04,
+                "topRadius": 0.04,
+                "height": 0.6,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "woodDark",
+              "position": [
+                0.8,
+                0.36,
+                -0.35
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.04,
+                "topRadius": 0.04,
+                "height": 0.6,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "woodDark",
+              "position": [
+                -0.8,
+                0.36,
+                0.35
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.04,
+                "topRadius": 0.04,
+                "height": 0.6,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "woodDark",
+              "position": [
+                -0.8,
+                0.36,
+                -0.35
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "tube",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "path": [
+                  [
+                    -0.9,
+                    0.65,
+                    0.35
+                  ],
+                  [
+                    0,
+                    0.65,
+                    0.35
+                  ],
+                  [
+                    0.9,
+                    0.65,
+                    0.35
+                  ]
+                ],
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "rope",
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "tube",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "path": [
+                  [
+                    -0.9,
+                    0.65,
+                    -0.35
+                  ],
+                  [
+                    0,
+                    0.65,
+                    -0.35
+                  ],
+                  [
+                    0.9,
+                    0.65,
+                    -0.35
+                  ]
+                ],
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "rope",
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "bush",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.4,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "leafGreen",
+              "position": [
+                0,
+                0.25,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.3,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "leafLight",
+              "position": [
+                0.35,
+                0.2,
+                0.2
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.25,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "leafGreen",
+              "position": [
+                -0.3,
+                0.15,
+                -0.25
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.08,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "accent",
+              "position": [
+                0.2,
+                0.5,
+                0.1
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "fern",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cone",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.2,
+                "topRadius": 0.5,
+                "height": 0.5,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "leafLight",
+              "position": [
+                0,
+                0.25,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cone",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.15,
+                "topRadius": 0.5,
+                "height": 0.4,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "leafGreen",
+              "position": [
+                0.25,
+                0.2,
+                0.15
+              ],
+              "rotation": [
+                0,
+                0,
+                20
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cone",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.15,
+                "topRadius": 0.5,
+                "height": 0.4,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "leafGreen",
+              "position": [
+                -0.2,
+                0.2,
+                -0.15
+              ],
+              "rotation": [
+                0,
+                0,
+                -20
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "tree",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.25,
+                "topRadius": 0.15,
+                "height": 4,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "trunk",
+              "position": [
+                0,
+                2,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 1.2,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "leafGreen",
+              "position": [
+                0,
+                4.5,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.8,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "leafLight",
+              "position": [
+                0.8,
+                4,
+                0.5
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.8,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "leafGreen",
+              "position": [
+                -0.7,
+                4.2,
+                -0.6
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "rock",
+        "node": {
+          "kind": "mesh",
+          "geometry": {
+            "type": "rock",
+            "size": [
+              1,
+              1,
+              1
+            ],
+            "radius": 0.5,
+            "topRadius": 0.5,
+            "height": 1,
+            "tube": 0.15,
+            "thetaLength": 180,
+            "bevel": 0.1,
+            "depth": 1,
+            "irregularity": 0.3,
+            "seed": 42
+          },
+          "material": "stone",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    ],
+    "instances": [
+      {
+        "id": "house1",
+        "definition": "treehouse",
+        "position": [
+          0,
+          0,
+          -8
+        ],
+        "rotation": [
+          0,
+          20,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": true
+      },
+      {
+        "id": "house2",
+        "definition": "treehouse",
+        "position": [
+          -4,
+          0,
+          -7
+        ],
+        "rotation": [
+          0,
+          -15,
+          0
+        ],
+        "scale": [
+          0.9,
+          0.9,
+          0.9
+        ],
+        "role": "environment",
+        "cutaway": true
+      },
+      {
+        "id": "house3",
+        "definition": "treehouse",
+        "position": [
+          4,
+          0,
+          -7
+        ],
+        "rotation": [
+          0,
+          40,
+          0
+        ],
+        "scale": [
+          0.9,
+          0.9,
+          0.9
+        ],
+        "role": "environment",
+        "cutaway": true
+      },
+      {
+        "id": "tower1",
+        "definition": "canopyTower",
+        "position": [
+          0,
+          0,
+          -11
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1.2,
+          1.2,
+          1.2
+        ],
+        "role": "environment",
+        "cutaway": true
+      },
+      {
+        "id": "walk1",
+        "definition": "walkway",
+        "position": [
+          -2,
+          0,
+          -7.5
+        ],
+        "rotation": [
+          0,
+          45,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "walk2",
+        "definition": "walkway",
+        "position": [
+          2,
+          0,
+          -7.5
+        ],
+        "rotation": [
+          0,
+          -45,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "walk3",
+        "definition": "walkway",
+        "position": [
+          6,
+          0,
+          -5
+        ],
+        "rotation": [
+          0,
+          90,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "bush1",
+        "definition": "bush",
+        "position": [
+          -7,
+          0,
+          2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "bush2",
+        "definition": "bush",
+        "position": [
+          7,
+          0,
+          2
+        ],
+        "rotation": [
+          0,
+          30,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "bush3",
+        "definition": "bush",
+        "position": [
+          6,
+          0,
+          6
+        ],
+        "rotation": [
+          0,
+          60,
+          0
+        ],
+        "scale": [
+          0.8,
+          0.8,
+          0.8
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "fern1",
+        "definition": "fern",
+        "position": [
+          -8,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "fern2",
+        "definition": "fern",
+        "position": [
+          8,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          45,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "fern3",
+        "definition": "fern",
+        "position": [
+          -6,
+          0,
+          6
+        ],
+        "rotation": [
+          0,
+          90,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "tree1",
+        "definition": "tree",
+        "position": [
+          -10,
+          0,
+          -5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "tree2",
+        "definition": "tree",
+        "position": [
+          10,
+          0,
+          -5
+        ],
+        "rotation": [
+          0,
+          30,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "tree3",
+        "definition": "tree",
+        "position": [
+          -9,
+          0,
+          -10
+        ],
+        "rotation": [
+          0,
+          60,
+          0
+        ],
+        "scale": [
+          1.2,
+          1.2,
+          1.2
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "tree4",
+        "definition": "tree",
+        "position": [
+          9,
+          0,
+          -10
+        ],
+        "rotation": [
+          0,
+          90,
+          0
+        ],
+        "scale": [
+          1.2,
+          1.2,
+          1.2
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "rock1",
+        "definition": "rock",
+        "position": [
+          -5,
+          0,
+          7
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "rock2",
+        "definition": "rock",
+        "position": [
+          5,
+          0,
+          7
+        ],
+        "rotation": [
+          0,
+          45,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      }
+    ]
+  },
+  "plan": {
+    "version": 1,
+    "title": "雨林树屋生态议事场",
+    "spaceType": "semiOpen",
+    "concept": "以热带雨林为背景，通过架高树屋、错落步道与低矮植被形成多层次半开放交流空间，中央保留平地供四人讨论，鼓励自然与人文的生态对话。",
+    "landmarks": [
+      "三座错落树屋：观察屋、议事屋与种子屋，由弧形木栈道连接",
+      "雨林冠层塔：螺旋上升的观景与生态教育塔"
+    ],
+    "zones": [
+      {
+        "id": "back",
+        "layer": "background",
+        "purpose": "architecture",
+        "center": [
+          0,
+          -8
+        ],
+        "size": [
+          12,
+          6
+        ]
+      },
+      {
+        "id": "side",
+        "layer": "middle",
+        "purpose": "equipment",
+        "center": [
+          -7,
+          -1
+        ],
+        "size": [
+          4,
+          5
+        ]
+      },
+      {
+        "id": "front",
+        "layer": "foreground",
+        "purpose": "low accents only",
+        "center": [
+          6,
+          6
+        ],
+        "size": [
+          3,
+          3
+        ]
+      }
+    ],
+    "circulation": [
+      {
+        "points": [
+          [
+            -6,
+            0,
+            5
+          ],
+          [
+            -6,
+            0,
+            -5
+          ]
+        ],
+        "width": 1
+      }
+    ],
+    "relationships": [
+      "树屋与冠层塔构成背景视觉焦点，步道系统引导人流从外围进入中央讨论区",
+      "中央平地保持无障碍开放，低矮植被与前景 accents 不遮挡人物视线",
+      "半开放空间使讨论区与雨林景观相互渗透，体现生态交流主题"
+    ],
+    "palette": [
+      "#4A7C59",
+      "#D9C7A7",
+      "#E8A838"
+    ],
+    "lightDirection": [
+      -4,
+      9,
+      5
+    ],
+    "atmosphere": {
+      "sky": "#B8D8D8",
+      "ground": "#6B8E4E"
+    }
+  },
+  "summary": "以热带雨林为背景，三座架高树屋与冠层塔错落于后方，弧形木栈道串联，中央保留平地供四人讨论。低矮植被点缀前景，半开放空间使人与雨林景观相互渗透。",
+  "quality": {
+    "meshCount": 138,
+    "triangles": 16444
+  },
+  "metrics": {
+    "calls": 2,
+    "promptTokens": 2240,
+    "completionTokens": 5020,
+    "totalMs": 11738,
+    "stages": {
+      "planning": 2091,
+      "modeling": 9647
+    }
+  },
+  "warnings": [
+    "已调整 house1 的落地、避让或视线位置",
+    "已调整 house2 的落地、避让或视线位置",
+    "已调整 tower1 的落地、避让或视线位置",
+    "已调整 walk1 的落地、避让或视线位置",
+    "已调整 bush1 的落地、避让或视线位置",
+    "已调整 bush2 的落地、避让或视线位置",
+    "已调整 bush3 的落地、避让或视线位置",
+    "已调整 fern1 的落地、避让或视线位置",
+    "已调整 fern2 的落地、避让或视线位置",
+    "已调整 fern3 的落地、避让或视线位置",
+    "已调整 tree1 的落地、避让或视线位置",
+    "已调整 tree2 的落地、避让或视线位置",
+    "已调整 tree3 的落地、避让或视线位置",
+    "已调整 tree4 的落地、避让或视线位置",
+    "已调整 rock1 的落地、避让或视线位置",
+    "已调整 rock2 的落地、避让或视线位置",
+    "已调整 bushScatter-0 的落地、避让或视线位置",
+    "已调整 bushScatter-1 的落地、避让或视线位置",
+    "已调整 bushScatter-2 的落地、避让或视线位置",
+    "已调整 bushScatter-3 的落地、避让或视线位置",
+    "已调整 bushScatter-4 的落地、避让或视线位置",
+    "已调整 bushScatter-5 的落地、避让或视线位置",
+    "已调整 fernScatter-0 的落地、避让或视线位置",
+    "已调整 fernScatter-1 的落地、避让或视线位置",
+    "已调整 fernScatter-2 的落地、避让或视线位置",
+    "已调整 fernScatter-3 的落地、避让或视线位置",
+    "已调整 fernScatter-4 的落地、避让或视线位置"
+  ]
+}
