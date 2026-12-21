@@ -1,11 +1,22 @@
 import { create } from "zustand";
 import Dexie, { type Table } from "dexie";
-import { createProject, type Project } from "./contracts";
+import {
+  createProject,
+  libraryKey,
+  type LibraryRecord,
+  type Project,
+} from "./contracts";
 class Database extends Dexie {
   projects!: Table<Project, string>;
+  library!: Table<LibraryRecord, string>;
   constructor() {
     super("spatial-collaboration");
     this.version(1).stores({ projects: "id" });
+    // P6：协作记忆表（增量新表，旧 projects 数据不动）
+    this.version(2).stores({
+      projects: "id",
+      library: "id, *memberIds, projectId, topicId",
+    });
   }
 }
 const db = new Database();
@@ -16,17 +27,22 @@ interface State {
   active: string;
   ready: boolean;
   error: string;
+  /** 协作记忆（P6）：全部记录，按成员隔离由查询方用 memberIds 过滤 */
+  library: LibraryRecord[];
   init: () => Promise<void>;
   patch: (id: string, fn: (p: Project) => Project) => void;
   switchTo: (id: string) => void;
   add: (p: Project) => void;
   remove: (id: string) => Promise<void>;
+  /** 保存协作记忆；同一项目+问题+成员组合重复保存时返回 false 且不写入 */
+  saveToLibrary: (record: LibraryRecord) => Promise<boolean>;
 }
 export const useStore = create<State>((set, get) => ({
   projects: [],
   active: "",
   ready: false,
   error: "",
+  library: [],
   init: async () => {
     try {
       let projects = await db.projects.toArray();
@@ -40,9 +56,11 @@ export const useStore = create<State>((set, get) => ({
         ];
         await db.projects.bulkPut(projects);
       }
+      const library = await db.library.toArray();
       const last = localStorage.getItem("activeProject");
       set({
         projects,
+        library,
         active: projects.some((p) => p.id === last) ? last! : projects[0].id,
         ready: true,
       });
@@ -113,5 +131,25 @@ export const useStore = create<State>((set, get) => ({
       .then(() => db.projects.put(p))
       .then(() => {})
       .catch(() => set({ error: "项目保存失败" }));
+  },
+  saveToLibrary: async (record) => {
+    const exists = get().library.some(
+      (x) =>
+        libraryKey(x.projectId, x.topicId, x.memberIds) ===
+        libraryKey(record.projectId, record.topicId, record.memberIds),
+    );
+    if (exists) return false;
+    saving = saving
+      .then(() => db.library.put(record))
+      .then(() => {})
+      .catch(() => set({ error: "协作记忆保存失败" }));
+    try {
+      await saving;
+    } catch {
+      saving = Promise.resolve();
+      return false;
+    }
+    set({ library: [...get().library, record] });
+    return true;
   },
 }));

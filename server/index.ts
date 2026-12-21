@@ -29,6 +29,20 @@ const body = z.object({
     )
     .max(300),
   discipline: z.string().optional(),
+  // P6：个人 Agent 随请求携带的最近协作记忆（≤3 条，仅作 prompt 参考材料）
+  library: z
+    .array(
+      z
+        .object({
+          topic: z.string().max(300).optional(),
+          consensus: z.string().max(300).optional(),
+          next: z.string().max(300).optional(),
+          positions: z.array(z.string().max(200)).max(5).optional(),
+        })
+        .passthrough(),
+    )
+    .max(3)
+    .optional(),
 });
 app.get("/api/v1/health", async () => ({
   ok: true,
@@ -90,11 +104,12 @@ app.post("/api/v1/ai/:task", async (req, res) => {
       (m) => (m.author as { id?: string }).id === memberId,
     );
   }
-  // P4：reply 任务按 member.id 注入对应院士知识（zhou→聂、li→庄），其余任务不变
+  // P4：reply 任务按 member.id 注入对应知识（zhou→聂、li→庄、chen/lin→个人资料）
+  // P6：学生注入附带客户端上传的最近协作记忆（仅参考材料）
   const knowledgeMemberId =
     task === "reply" ? (i.member as { id?: string } | undefined)?.id : undefined;
   const knowledge = knowledgeMemberId
-    ? buildKnowledgePrompt(knowledgeMemberId)
+    ? buildKnowledgePrompt(knowledgeMemberId, i.library)
     : null;
   const instructions =
     task === "scene"

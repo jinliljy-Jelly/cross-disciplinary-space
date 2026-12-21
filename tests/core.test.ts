@@ -9,11 +9,17 @@ import {
 import { offlineReply, localSummary } from "../src/ai";
 test("unique members and minimum capacity", () => {
   const p = createProject("a", "b");
-  assert.throws(() => replaceMember(p, 1, null));
-  assert.throws(() => replaceMember(p, 0, roster[1]));
-  const q = replaceMember(p, 0, roster[0]);
+  // P5/P6：新建项目默认四 Agent 入座（两院士 + 两学生）
+  assert.deepEqual(
+    p.slots.filter(Boolean).map((m) => m!.id),
+    ["zhou", "chen", "lin", "li"],
+  );
+  assert.throws(() => replaceMember(p, 0, roster[1])); // 重复成员不可入座（chen 已在槽 1）
+  const q = replaceMember(p, 0, null);
   assert.equal(q.slots.filter(Boolean).length, 3);
-  assert.equal(replaceMember(q, 0, null).slots.filter(Boolean).length, 2);
+  const r = replaceMember(q, 3, null);
+  assert.equal(r.slots.filter(Boolean).length, 2);
+  assert.throws(() => replaceMember(r, 2, null)); // 至少保留两人
 });
 test("routing and discipline boundaries", () => {
   const p = createProject("a", "b", true);

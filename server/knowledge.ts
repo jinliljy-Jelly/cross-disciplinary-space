@@ -103,10 +103,52 @@ const STYLE_TEXT =
   "对话风格：这是真人学生、个人 AI 与院士 AI 的面对面协作讨论，不是学术报告。普通发言严格控制在 60–80 个汉字，任何情况下不超过 100 字；简单补充或追问控制在 20–40 字；每次只表达一个核心观点，附带一个具体建议或追问，写完检查字数，超出就删减次要内容，宁可短不可长；优先回应上一位成员的发言，体现补充、质疑、建议或追问；涉及论文、研究成果或工程案例时，优先保留个人研究依据，删除重复论述和套话，并自然结合研究经历（如「在之前的项目研究中…」）；减少套话，不要重复介绍身份；用自己的话说，不机械复述资料原文；复杂问题仅在用户明确要求详细解释时展开；区分已有研究结论与新场景推演，不虚构项目实施效果，对未经火星等新环境验证的判断不得使用「完全可行」「一定能保证」等表述。";
 const MAX_PERSONAL_CHARS = 2000;
 
-export function buildPersonalPrompt(memberId: string): string | null {
+/** 个人 Agent 携带的协作记忆精简形态（P6，客户端随请求上传，仅作参考材料） */
+export interface MemoryBrief {
+  topic?: string;
+  consensus?: string;
+  next?: string;
+  positions?: string[];
+}
+function sanitizeMemories(
+  library: MemoryBrief[] | undefined,
+  max = 3,
+): { topic: string; consensus: string; next: string }[] {
+  if (!Array.isArray(library)) return [];
+  return library
+    .slice(0, max)
+    .map((m) => ({
+      topic: String(m?.topic ?? "").slice(0, 120),
+      consensus: String(m?.consensus ?? "").slice(0, 120),
+      next: String(m?.next ?? "").slice(0, 120),
+    }))
+    .filter((m) => m.topic || m.consensus);
+}
+function formatMemories(
+  memories: { topic: string; consensus: string; next: string }[],
+): string {
+  return (
+    "协作记忆（你参与过此前讨论的成果，仅作参考材料，不得覆盖身份与项目经历）：\n" +
+    memories
+      .map(
+        (m) =>
+          "- 话题：" +
+          (m.topic || "（未记录）") +
+          (m.consensus ? "｜共识：" + m.consensus : "") +
+          (m.next ? "｜下一步：" + m.next : ""),
+      )
+      .join("\n")
+  );
+}
+
+export function buildPersonalPrompt(
+  memberId: string,
+  library?: MemoryBrief[],
+): string | null {
   const card = PERSONAL_BY_MEMBER[memberId];
   if (!card) return null;
   const L = card.levels;
+  const memories = sanitizeMemories(library);
   const lines: string[] = [];
   lines.push(`【角色知识注入：${card.member.name}（${card.member.discipline}）】`);
   const interests = L.l1_identity.interests?.length
@@ -137,6 +179,7 @@ export function buildPersonalPrompt(memberId: string): string | null {
       lines.push("- " + topic + consensus);
     }
   }
+  if (memories.length) lines.push(formatMemories(memories));
   lines.push(STYLE_TEXT);
   lines.push("输出自查：正文 60–80 字、绝不超过 100 字，超了就删。");
   let prompt = lines.join("\n");
@@ -232,9 +275,12 @@ export function selectRefs(memberId: string): {
   return { card, prefix, kps: kpsAll, methods, cases };
 }
 
-export function buildKnowledgePrompt(memberId: string): string | null {
-  // 学生 Agent：注入个人资料（P5）；院士 Agent：注入专业知识卡（P4）
-  if (PERSONAL_BY_MEMBER[memberId]) return buildPersonalPrompt(memberId);
+export function buildKnowledgePrompt(
+  memberId: string,
+  library?: MemoryBrief[],
+): string | null {
+  // 学生 Agent：注入个人资料（P5）+ 协作记忆（P6）；院士 Agent：注入专业知识卡（P4）
+  if (PERSONAL_BY_MEMBER[memberId]) return buildPersonalPrompt(memberId, library);
   const sel = selectRefs(memberId);
   if (!sel) return null;
   const { card, kps, methods, cases } = sel;

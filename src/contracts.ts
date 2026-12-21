@@ -10,6 +10,13 @@ export interface Member {
   profile: string;
   kind: "user" | "ai";
 }
+export interface Citation {
+  id: string;
+  sourceId: string;
+  displayTitle: string;
+  url?: string;
+  confidence: string;
+}
 export interface Message {
   id: string;
   author: Member;
@@ -17,11 +24,35 @@ export interface Message {
   kind: "statement" | "explanation";
   reference?: string;
   autoMention?: boolean;
+  citations?: Citation[];
 }
 export interface Summary {
   positions: string[];
   consensus: string;
   next: string;
+}
+/** 协作记忆记录（P6）：一次讨论的成果，存入参与讨论的个人 Agent 的 L4 */
+export interface LibraryRecord {
+  id: string;
+  /** 参与讨论的个人 Agent 的 member.id（一份存储、按人隔离） */
+  memberIds: string[];
+  projectId: string;
+  projectName: string;
+  topicId: string;
+  topic: string;
+  savedAt: string;
+  participants: string[];
+  positions: string[];
+  consensus: string;
+  next: string;
+}
+/** 协作记忆去重键：同一项目 + 同一讨论问题只保存一次 */
+export function libraryKey(
+  projectId: string,
+  topicId: string,
+  memberIds: string[],
+): string {
+  return [projectId, topicId, [...memberIds].sort().join("+")].join("|");
 }
 export interface DiscussionTopic {
   id: string;
@@ -150,16 +181,20 @@ export function createProject(
   topic: string,
   showcase = false,
 ): Project {
+  // 席位：新建项目默认两院士+两学生全部入座（最终演示形态）；
+  // showcase（机器人小狗演示）保留原三席位 + 空位供「个人分身」加入。
   return {
     id: uid(),
     name,
     topic,
-    slots: [
-      showcase ? { ...roster[0] } : null,
-      { ...roster[1] },
-      { ...roster[2] },
-      null,
-    ],
+    slots: showcase
+      ? [{ ...roster[0] }, { ...roster[1] }, { ...roster[2] }, null]
+      : [
+          { ...roster[0] }, // zhou → 聂院士
+          { ...roster[1] }, // chen → 学生 A
+          { ...roster[2] }, // lin → 学生 B
+          { ...roster[4] }, // li → 庄院士
+        ],
     messages: [],
     summary: {
       positions: [],

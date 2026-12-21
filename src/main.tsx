@@ -5,7 +5,10 @@ import { DEMO_ONLY } from "./config";
 import { CoreModel } from "./CoreModel";
 import { presets, type ThemeChoice } from "./themes";
 import { MemberSummaryBubble } from "./MemberSummaryBubble";
-import { projectTopics, selectTopic, appendTopic } from "./contracts";
+import { LibraryPanel } from "./LibraryPanel";
+import { PERSONAL_IDS } from "./memberLibrary";
+import { splitSpeech } from "./speech";
+import { projectTopics, selectTopic, appendTopic, libraryKey } from "./contracts";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Room } from "./Room";
@@ -16,6 +19,8 @@ import {
   responders,
   roster,
   uid,
+  type Citation,
+  type LibraryRecord,
   type Member,
   type Message,
 } from "./contracts";
@@ -81,6 +86,10 @@ function App() {
     [topic, setTopic] = useState(""),
     [manage, setManage] = useState<number | null>(null),
     [records, setRecords] = useState(false),
+    [libOpen, setLibOpen] = useState(false),
+    [libMember, setLibMember] = useState("chen"),
+    [saveState, setSaveState] = useState<"" | "saved" | "dup" | "fail">(""),
+    [bubbleCitations, setBubbleCitations] = useState<Citation[]>([]),
     [target, setTarget] = useState(""),
     [reference, setReference] = useState(""),
     [mode, setMode] = useState<Mode>(DEMO_ONLY ? "offline" : "live"),
@@ -143,6 +152,7 @@ function App() {
     kind: Message["kind"],
     ref?: string,
     autoMention?: boolean,
+    citations?: Citation[],
   ) {
     const current = snapshot(id);
     if (!current.slots.some((x) => x === m)) return;
@@ -153,16 +163,19 @@ function App() {
       kind,
       reference: ref,
       ...(autoMention ? { autoMention: true } : {}),
+      ...(citations?.length ? { citations } : {}),
     };
     s.patch(id, (p) => ({ ...p, messages: [...p.messages, message] }));
     if (active.current === id) {
       setSpeaker(m.id);
       setThinking(false);
       setBubble(text);
+      setBubbleCitations(citations ?? []);
       await pause(Math.min(6500, 1500 + text.length * 35));
       if (active.current === id) {
         setSpeaker("");
         setBubble("");
+        setBubbleCitations([]);
       }
     }
   }
@@ -194,13 +207,28 @@ function App() {
         }
         const explain = member.kind === "user";
         const history = snapshot(id).messages;
-        const rawOutput = await reply(mode, {
+        // P6：个人 Agent 在真实模式下携带自己最近的协作记忆（≤3 条，仅参考材料）
+        const library =
+          mode === "live" && PERSONAL_IDS.includes(member.id)
+            ? useStore
+                .getState()
+                .library.filter((x) => x.memberIds.includes(member.id))
+                .sort((a, b) => b.savedAt.localeCompare(a.savedAt))
+                .slice(0, 3)
+                .map((x) => ({
+                  topic: x.topic,
+                  consensus: x.consensus,
+                  next: x.next,
+                }))
+            : undefined;
+        const { text: rawOutput, citations } = await reply(mode, {
           member,
           topic: original.topic,
           text,
           messages: history,
           explain,
           discipline: me?.discipline || "通识",
+          library,
         });
         if (snapshot(id).activeTopicId !== original.activeTopicId) return;
         const allowed = !!me && snapshot(id).slots.includes(me) &&
@@ -214,6 +242,7 @@ function App() {
           explain ? "explanation" : "statement",
           ref,
           automatic,
+          citations,
         );
         if (
           automatic &&
@@ -221,7 +250,7 @@ function App() {
           me &&
           snapshot(id).slots.includes(me)
         ) {
-          const explanation = await reply(mode, {
+          const { text: explanation } = await reply(mode, {
             member: me,
             topic: original.topic,
             text: output,
@@ -307,6 +336,15 @@ function App() {
   const me = p.slots.find((m) => m?.kind === "user");
   const current = p.slots.find((m) => m?.id === speaker);
   const idx = p.slots.findIndex((m) => m?.id === speaker);
+  // P6：在场个人 Agent 与当前讨论的协作记忆保存状态（实时，随话题切换自动复位）
+  const personalIds = p.slots
+    .filter((m): m is Member => !!m && PERSONAL_IDS.includes(m.id))
+    .map((m) => m.id);
+  const librarySaved = s.library.some(
+    (x) =>
+      libraryKey(x.projectId, x.topicId, x.memberIds) ===
+      libraryKey(p.id, p.activeTopicId || "initial", personalIds),
+  );
   function updateMember(m: Member | null) {
     try {
       s.patch(p!.id, (p) => replaceMember(p, manage!, m));
@@ -317,7 +355,7 @@ function App() {
     }
   }
   function send() {
-    if (!me || !p?.draft.trim() || busy) return;
+    if (!p?.draft.trim() || busy) return;
     if (target && !p.slots.some((m) => m?.id === target)) {
       setError("成员已离场，请重新选择");
       return;
@@ -372,6 +410,7 @@ function App() {
           <span className="status-dot" />
           {me ? "参与中" : "旁观中"}
           <span>{p.slots.filter(Boolean).length} / 4</span>
+          <button onClick={() => setLibOpen(!libOpen)}>资料库 ▤</button>
           <button onClick={() => setRecords(!records)}>发言记录 ☰</button>
         </div>
         {import.meta.env.VITE_BRANCH_TAG && (
@@ -612,7 +651,15 @@ function App() {
           ) : (
             <span className={"name-tag " + (m.id === speaker ? "active" : "")}>
               {m.name}
-              <small>
+              <small
+                title={
+                  m.kind === "ai"
+                    ? ["zhou", "li"].includes(m.id)
+                      ? "基于公开学术资料构建的 AI 模拟角色，非院士本人"
+                      : "AI 模拟成员"
+                    : undefined
+                }
+              >
                 {m.discipline}
                 {m.kind === "ai" ? " · AI" : ""}
               </small>
@@ -630,7 +677,24 @@ function App() {
                 ? "AI 辅助解释"
                 : "AI / 发言"}
           </small>
-          <p>{bubble}</p>
+          {splitSpeech(bubble).map((part, i) => (
+            <p key={i} className="speech-part">
+              {part}
+            </p>
+          ))}
+          {bubbleCitations.length > 0 && (
+            <div className="speech-citations">
+              {bubbleCitations.slice(0, 2).map((c) =>
+                c.url ? (
+                  <a key={c.id} href={c.url} target="_blank" rel="noreferrer">
+                    📎 {c.displayTitle}
+                  </a>
+                ) : (
+                  <span key={c.id}>📎 {c.displayTitle}</span>
+                ),
+              )}
+            </div>
+          )}
         </div>
       )}
       {hover && hover !== "dog" && p.slots[Number(hover)] && (
@@ -656,7 +720,56 @@ function App() {
           <p>{p.summary.consensus}</p>
           <label>下一步</label>
           <p>{p.summary.next}</p>
+          <button
+            className="purple save-library"
+            disabled={busy || personalIds.length === 0 || librarySaved}
+            onClick={async () => {
+              if (!personalIds.length) {
+                setSaveState("fail");
+                return;
+              }
+              const record: LibraryRecord = {
+                id: uid(),
+                memberIds: personalIds,
+                projectId: p.id,
+                projectName: p.name,
+                topicId: p.activeTopicId || "initial",
+                topic: p.topic,
+                savedAt: new Date().toISOString(),
+                participants: p.slots
+                  .filter((m): m is Member => !!m && m.kind === "ai")
+                  .map((m) => m.name),
+                positions: p.summary.positions,
+                consensus: p.summary.consensus,
+                next: p.summary.next,
+              };
+              const ok = await s.saveToLibrary(record);
+              setSaveState(ok ? "saved" : "dup");
+            }}
+          >
+            {librarySaved
+              ? "本场讨论已保存 ✓"
+              : saveState === "fail"
+                ? "无个人 Agent 在场，无法保存"
+                : "保存至资料库"}
+          </button>
+          {(librarySaved || saveState === "saved") && (
+            <small className="save-hint">
+              已存入在场个人 Agent 的 L4 协作记忆，刷新后仍在，下次讨论将作为参考材料。
+            </small>
+          )}
         </section>
+      )}
+      {libOpen && (
+        <LibraryPanel
+          member={libMember}
+          onSelect={setLibMember}
+          onClose={() => setLibOpen(false)}
+          library={s.library}
+          activeMemberIds={p.slots
+            .filter((m): m is Member => !!m)
+            .map((m) => m.id)}
+        />
       )}
       {records && (
         <aside className="records">
@@ -678,6 +791,19 @@ function App() {
                 </blockquote>
               )}
               <p>{m.text}</p>
+              {m.citations?.length ? (
+                <div className="speech-citations">
+                  {m.citations.slice(0, 2).map((c) =>
+                    c.url ? (
+                      <a key={c.id} href={c.url} target="_blank" rel="noreferrer">
+                        📎 {c.displayTitle}
+                      </a>
+                    ) : (
+                      <span key={c.id}>📎 {c.displayTitle}</span>
+                    ),
+                  )}
+                </div>
+              ) : null}
               {me && (
                 <button
                   onClick={() => {
@@ -694,8 +820,13 @@ function App() {
       )}
       <footer>
         <div className="hint">◎ 将鼠标停留在桌面模型上，查看讨论进展</div>
-        {me ? (
+        {me || p.slots.every(Boolean) ? (
           <div className="composer">
+            {!me && (
+              <div className="reference">
+                主持人模式 · 四位 Agent 已入座，提问将转达全组
+              </div>
+            )}
             {reference && (
               <div className="reference">
                 引用 ·{" "}
