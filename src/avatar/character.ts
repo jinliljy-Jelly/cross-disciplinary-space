@@ -29,6 +29,8 @@ export interface LoadOptions {
   /** 归一化后的目标身高（世界单位），默认 2.35 */
   targetHeight?: number;
   dracoPath?: string;
+  /** 参考项目火星舞台：按手部最低位置自动校准 A-pose 符号 */
+  calibrateRestPose?: boolean;
 }
 const axes = {
   x: new T.Vector3(1, 0, 0),
@@ -82,23 +84,26 @@ export async function loadCharacter(
   const profile = options.profile;
   if (profile) {
     candidate.rotation.y += T.MathUtils.degToRad(profile.rotationY);
-    // Tripo 绑定的 A-pose 修正：把四肢回正为自然站立
-    for (const [suffix, offset] of Object.entries(profile.restPose)) {
-      let joint: T.Bone | undefined;
-      candidate.traverse((o) => {
-        if (
-          (o as T.Bone).isBone &&
-          o.name.replace(/^mixamorig\d*[:_]?/i, "") === suffix
-        )
-          joint = o as T.Bone;
-      });
-      if (joint)
-        joint.quaternion.multiply(
-          new T.Quaternion().setFromAxisAngle(
-            axes[offset.axis],
-            T.MathUtils.degToRad(offset.degrees),
-          ),
-        );
+    if (options.calibrateRestPose) applyCalibratedRestPose(candidate, profile);
+    else {
+      // Tripo 绑定的 A-pose 修正：把四肢回正为自然站立
+      for (const [suffix, offset] of Object.entries(profile.restPose)) {
+        let joint: T.Bone | undefined;
+        candidate.traverse((o) => {
+          if (
+            (o as T.Bone).isBone &&
+            o.name.replace(/^mixamorig\d*[:_]?/i, "") === suffix
+          )
+            joint = o as T.Bone;
+        });
+        if (joint)
+          joint.quaternion.multiply(
+            new T.Quaternion().setFromAxisAngle(
+              axes[offset.axis],
+              T.MathUtils.degToRad(offset.degrees),
+            ),
+          );
+      }
     }
   }
   candidate.updateMatrixWorld(true);
@@ -138,6 +143,83 @@ export async function loadCharacter(
       controller.resetImmediately();
     },
   };
+}
+
+// 参考项目 glbPoseKit.js 的 A-pose 自动符号校准（z 轴按其原始行为映射到 Y 轴）。
+// 对左右上臂分别实测正/负角度，取手部落点更低者，兼容 Tripo 左右镜像骨架。
+function applyCalibratedRestPose(root: T.Object3D, profile: CharacterProfile) {
+  if (!profile?.restPose) return;
+  const refAxes = {
+    x: new T.Vector3(1, 0, 0),
+    y: new T.Vector3(0, 1, 0),
+    z: new T.Vector3(0, 1, 0),
+  } as const;
+  const bones = new Map<string, T.Object3D>();
+  root.traverse((o) => {
+    if ((o as T.Bone).isBone)
+      bones.set(o.name.replace(/^mixamorig\d*[:_]?/i, ""), o);
+  });
+  const handName = (side: string) => {
+    for (const [clean, bone] of bones) {
+      if (clean === `mixamorig${side}Hand` || clean === `${side}Hand`)
+        return bone;
+    }
+    return null;
+  };
+  const handY = (side: string) => {
+    const h = handName(side);
+    if (!h) return null;
+    root.updateMatrixWorld(true);
+    const v = new T.Vector3();
+    h.getWorldPosition(v);
+    return v.y;
+  };
+  const entries: {
+    bone: T.Object3D;
+    offset: { axis: Axis; degrees: number };
+    clean: string;
+    raw: T.Quaternion;
+  }[] = [];
+  for (const [clean, offset] of Object.entries(profile.restPose)) {
+    const bone = bones.get(clean);
+    if (bone) entries.push({ bone, offset, clean, raw: bone.quaternion.clone() });
+  }
+  const sideOf = (clean: string) =>
+    clean.startsWith("Right") ? "Right" : clean.startsWith("Left") ? "Left" : null;
+  const chosen: Record<string, number> = {};
+  for (const e of entries) {
+    const side = sideOf(e.clean);
+    const isUpper = /Arm$/.test(e.clean) && !/ForeArm$/.test(e.clean);
+    if (!side || !isUpper) continue;
+    if (handY(side) === null) continue;
+    let best = { sign: 1, y: Infinity };
+    for (const sign of [1, -1]) {
+      e.bone.quaternion
+        .copy(e.raw)
+        .multiply(
+          new T.Quaternion().setFromAxisAngle(
+            refAxes[e.offset.axis],
+            (e.offset.degrees * sign * Math.PI) / 180,
+          ),
+        );
+      const y = handY(side);
+      if (y !== null && y < best.y) best = { sign, y };
+    }
+    chosen[side] = best.sign;
+  }
+  for (const e of entries) {
+    const side = sideOf(e.clean);
+    const sign = side ? chosen[side] ?? 1 : 1;
+    e.bone.quaternion
+      .copy(e.raw)
+      .multiply(
+        new T.Quaternion().setFromAxisAngle(
+          refAxes[e.offset.axis],
+          (e.offset.degrees * sign * Math.PI) / 180,
+        ),
+      );
+  }
+  root.updateMatrixWorld(true);
 }
 
 /** 把 profile 里的 joints 解析到实际骨骼名（GLTFLoader 可能清理骨骼名中的冒号）。 */

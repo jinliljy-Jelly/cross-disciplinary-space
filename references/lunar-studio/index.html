@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>火星科研穹顶 · 虚拟协作空间 P0</title>
+    <link rel="stylesheet" href="./src/style.css" />
+    <link rel="icon" href="data:,">
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three/three.module.js",
+          "three/addons/": "./vendor/three/addons/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <div id="loading">
+      <div class="loading-inner">
+        <div class="loading-mark"></div>
+        <p>正在构建火星地表与网格穹顶</p>
+      </div>
+    </div>
+
+    <header id="ui">
+      <div class="titles">
+        <p class="eyebrow">人机共生校园 · 虚拟空间演示</p>
+        <h1>ELYSIUM RESEARCH DOME</h1>
+        <p class="subtitle">火星科研穹顶 · 半球网格壳 / 智能调光玻璃</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-row">
+          <span class="tag" data-planet-label>火星 · ELYSIUM</span>
+          <span class="tag tag-ghost">P2 协作演示</span>
+        </div>
+
+        <div class="controls">
+          <button id="btn-glass" type="button" class="btn">
+            <span class="btn-dot"></span>
+            <span class="btn-label">穹顶智能调光</span>
+            <kbd>G</kbd>
+          </button>
+        </div>
+
+        <div class="controls controls-secondary">
+          <button id="btn-bubble" type="button" class="btn btn-quiet">演示对话气泡</button>
+          <button id="btn-keyword" type="button" class="btn btn-quiet">添加想法关键词</button>
+          <button id="btn-reset" type="button" class="btn btn-quiet btn-wide">重置建筑状态</button>
+        </div>
+
+        <p class="hint">H 隐藏界面 · G 玻璃调光 · B 气泡 · K 关键词</p>
+      </div>
+    </header>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
