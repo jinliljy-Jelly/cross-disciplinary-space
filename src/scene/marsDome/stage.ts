@@ -86,10 +86,11 @@ export const LEGACY_STAGE: StageConfig = {
 // 火星穹顶：站位/桌子与教室一致；相机在教室机位基础上稍收紧轨道半径、
 // 减小俯角，避免相机贴到穹顶内壁（穹顶半径 15，相机在近壁处转动视觉差）；
 // far 放大到 6000 以保留火星天空球与远山。
+// lookClamp 恢复参考项目的 0.62：倾听时头部转向发言者的幅度更明显。
 export const MARS_DOME_STAGE: StageConfig = {
   id: "mars-dome",
   floorY: DISCUSSION_STAGE_DATA.floorY,
-  seats: DISCUSSION_STAGE_DATA.seats,
+  seats: DISCUSSION_STAGE_DATA.seats.map((s) => ({ ...s, lookClamp: 0.62 })),
   camera: {
     position: [0, 3.5, 14],
     target: [0, 1.9, 0],
