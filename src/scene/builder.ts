@@ -10,48 +10,46 @@ import { makeHeightField } from "./marsDome/environment";
 import { DISCUSSION_STAGE_DATA } from "./marsDome/stage";
 export { makeGeometry, expandInstances, terrainHeight } from "./procedural";
 const marsHeightAt = makeHeightField();
+// 保护区与视线目标全部来自 DISCUSSION_STAGE_DATA 唯一数据源。
 const protectedBox = new T.Box3(
-  new T.Vector3(-4.1, 0.13, -2),
-  new T.Vector3(4.1, 3.6, 2.8),
+  new T.Vector3(...DISCUSSION_STAGE_DATA.protectedBox.min),
+  new T.Vector3(...DISCUSSION_STAGE_DATA.protectedBox.max),
 );
-export const avatarTargets = [
-  [-3, 1.7, 1.25],
-  [-1.55, 1.7, -0.85],
-  [1.55, 1.7, -0.85],
-  [3, 1.7, 1.25],
-].flatMap(([x, y, z]) =>
-  [
+export const avatarTargets = DISCUSSION_STAGE_DATA.seats.flatMap((s) => {
+  const [x, , z] = s.position;
+  const y = DISCUSSION_STAGE_DATA.gazeY;
+  return [
     [x, y, z],
     [x, y + 0.55, z],
     [x - 0.2, y + 0.25, z],
     [x + 0.2, y + 0.25, z],
-  ].map((p) => new T.Vector3(...(p as [number, number, number]))),
-);
-const defaultCamera = new T.Vector3(0, 5.5, 19);
-const compositionCamera = new T.PerspectiveCamera(36, 1.6, 0.1, 80);
-compositionCamera.position.copy(defaultCamera);
-compositionCamera.lookAt(0, 1.8, 0);
-compositionCamera.updateMatrixWorld(true);
-// 火星科研穹顶：舞台（站位/机位）与教室一致，仅 far 需要覆盖火星远山。
-const marsDomeCamera = new T.Vector3(...DISCUSSION_STAGE_DATA.camera.position);
-const marsCompositionCamera = new T.PerspectiveCamera(
-  DISCUSSION_STAGE_DATA.camera.fov,
-  1.6,
-  0.1,
-  6000,
-);
-marsCompositionCamera.position.copy(marsDomeCamera);
-marsCompositionCamera.lookAt(0, DISCUSSION_STAGE_DATA.camera.target[1], 0);
-marsCompositionCamera.updateMatrixWorld(true);
+  ].map((p) => new T.Vector3(...(p as [number, number, number])));
+});
+// 全场景共用同一舞台机位；far 差异仅由预设决定（教室 80 / 火星 6000）。
+const stageCamera = new T.Vector3(...DISCUSSION_STAGE_DATA.camera.position);
+const makeCompositionCamera = (far: number) => {
+  const cam = new T.PerspectiveCamera(
+    DISCUSSION_STAGE_DATA.camera.fov,
+    1.6,
+    DISCUSSION_STAGE_DATA.camera.near,
+    far,
+  );
+  cam.position.copy(stageCamera);
+  cam.lookAt(...DISCUSSION_STAGE_DATA.camera.target);
+  cam.updateMatrixWorld(true);
+  return cam;
+};
+const compositionCamera = makeCompositionCamera(80);
+const marsCompositionCamera = makeCompositionCamera(6000);
 function viewConfig(spec: SceneSpec) {
   return spec.environment.basePreset === "mars-dome"
     ? {
-        camera: marsDomeCamera,
+        camera: stageCamera,
         targets: avatarTargets,
         viewCamera: marsCompositionCamera,
       }
     : {
-        camera: defaultCamera,
+        camera: stageCamera,
         targets: avatarTargets,
         viewCamera: compositionCamera,
       };
