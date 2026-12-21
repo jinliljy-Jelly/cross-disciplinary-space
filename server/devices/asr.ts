@@ -105,6 +105,14 @@ export function fasterWhisperEngine(
 
         const child = spawn(pythonPath, [scriptPath, "--model", model], {
           stdio: ["pipe", "pipe", "pipe"],
+          // 必须强制子进程用 UTF-8 输出。
+          //
+          // Windows 上 Python 默认按系统代码页（中文环境是 GBK）写 stdout，
+          // 而这里按 utf8 解析，识别出的中文就会变成一串乱码。
+          // PYTHONUTF8=1 让 Python 的 stdio 一律走 UTF-8，
+          // PYTHONIOENCODING 再兜一层底（老版本 Python 只认后者）。
+          // 同时统一 stderr，出错信息里的中文也能正常显示给学生。
+          env: { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" },
         });
 
         child.stdout.on("data", (d: Buffer) => {

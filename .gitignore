@@ -23,3 +23,6 @@ character/delivery/
 
 # demo 模拟器的验证截图是生成产物，不入库
 demo/shots/
+
+# 录音联调时的临时 WAV，属于本机测试数据
+.tmp-*.wav
