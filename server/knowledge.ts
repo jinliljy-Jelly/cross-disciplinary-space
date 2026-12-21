@@ -67,6 +67,87 @@ export const MEMBER_KNOWLEDGE: Record<string, { card: Card; prefix: string }> = 
   li: { card: cards.zhuang, prefix: "zhuang" },
 };
 
+// ---------- 个人 Agent 资料（P5：chen=学生 A、lin=学生 B Pluto） ----------
+export interface PersonalProject {
+  name: string;
+  intro: string;
+  type: string;
+  content: string;
+  myRole: string;
+  transferable: string;
+}
+export interface PersonalCard {
+  member: { id: string; name: string; discipline: string; kind: string; identityNote?: string };
+  levels: {
+    l1_identity: { education: string[]; major: string; interests?: string[]; nickname?: string };
+    l2_skills: { skills: { name: string; basis: string; note?: string }[] };
+    l3_projects: { projects: PersonalProject[] };
+    l4_collaboration: Array<Record<string, unknown>>;
+  };
+}
+function loadPersonal(file: string): PersonalCard {
+  return JSON.parse(
+    readFileSync(
+      resolve(here, "../references/personal-agents", file),
+      "utf8",
+    ),
+  ) as PersonalCard;
+}
+export const PERSONAL_BY_MEMBER: Record<string, PersonalCard> = {
+  chen: loadPersonal("chen.json"),
+  lin: loadPersonal("lin.json"),
+};
+
+// 四类 Agent 共用的面对面协作风格约束（P4.1/P4.2/P5 统一）
+const STYLE_TEXT =
+  "对话风格：这是真人学生、个人 AI 与院士 AI 的面对面协作讨论，不是学术报告。普通发言严格控制在 60–80 个汉字，任何情况下不超过 100 字；简单补充或追问控制在 20–40 字；每次只表达一个核心观点，附带一个具体建议或追问，写完检查字数，超出就删减次要内容，宁可短不可长；优先回应上一位成员的发言，体现补充、质疑、建议或追问；涉及论文、研究成果或工程案例时，优先保留个人研究依据，删除重复论述和套话，并自然结合研究经历（如「在之前的项目研究中…」）；减少套话，不要重复介绍身份；用自己的话说，不机械复述资料原文；复杂问题仅在用户明确要求详细解释时展开；区分已有研究结论与新场景推演，不虚构项目实施效果，对未经火星等新环境验证的判断不得使用「完全可行」「一定能保证」等表述。";
+const MAX_PERSONAL_CHARS = 2000;
+
+export function buildPersonalPrompt(memberId: string): string | null {
+  const card = PERSONAL_BY_MEMBER[memberId];
+  if (!card) return null;
+  const L = card.levels;
+  const lines: string[] = [];
+  lines.push(`【角色知识注入：${card.member.name}（${card.member.discipline}）】`);
+  const interests = L.l1_identity.interests?.length
+    ? "；研究兴趣：" + L.l1_identity.interests.join("、")
+    : "";
+  lines.push("身份：" + (L.l1_identity.education?.join("；") ?? L.l1_identity.major) + interests);
+  lines.push(
+    "专业技能：" +
+      L.l2_skills.skills
+        .map((s) => (s.basis === "interest" ? s.name + "（兴趣，非熟练技能）" : s.name))
+        .join("、"),
+  );
+  if (L.l3_projects.projects.length) {
+    lines.push(
+      "项目经验（方括号为项目编号；讨论主题与项目相关时可自然引用自己的参与与经验，不必每次引用）：",
+    );
+    L.l3_projects.projects.forEach((p, i) => {
+      lines.push(
+        `[${card.member.id}-proj${i}] ${p.name}——${p.intro}（${p.type}）内容：${p.content} 个人参与：${p.myRole} 可迁移经验：${p.transferable}`,
+      );
+    });
+  }
+  if (L.l4_collaboration.length) {
+    lines.push("协作记忆（历次讨论保存，仅作参考材料）：");
+    for (const m of L.l4_collaboration.slice(-3)) {
+      const topic = typeof m.topic === "string" ? m.topic : JSON.stringify(m).slice(0, 120);
+      const consensus = typeof m.consensus === "string" ? "（共识：" + m.consensus + "）" : "";
+      lines.push("- " + topic + consensus);
+    }
+  }
+  lines.push(STYLE_TEXT);
+  lines.push("输出自查：正文 60–80 字、绝不超过 100 字，超了就删。");
+  let prompt = lines.join("\n");
+  if (prompt.length > MAX_PERSONAL_CHARS) {
+    const cut = prompt.indexOf("协作记忆");
+    const styleAt = prompt.indexOf("对话风格");
+    if (cut > 0 && styleAt > cut) prompt = prompt.slice(0, cut).trimEnd() + "\n" + prompt.slice(styleAt);
+  }
+  return prompt;
+}
+
 function sourceOf(card: Card, sourceId: string): Source | undefined {
   return card.sources.find((s) => s.id === sourceId);
 }
@@ -152,6 +233,8 @@ export function selectRefs(memberId: string): {
 }
 
 export function buildKnowledgePrompt(memberId: string): string | null {
+  // 学生 Agent：注入个人资料（P5）；院士 Agent：注入专业知识卡（P4）
+  if (PERSONAL_BY_MEMBER[memberId]) return buildPersonalPrompt(memberId);
   const sel = selectRefs(memberId);
   if (!sel) return null;
   const { card, kps, methods, cases } = sel;
@@ -179,9 +262,7 @@ export function buildKnowledgePrompt(memberId: string): string | null {
   lines.push(
     "输出自查（最后一步）：①正文 60–80 字、绝不超过 100 字，超了就删；②若正文使用了上文任何专业知识、观点、方法或案例，必须在回答末行输出【引用: 编号1, 编号2】，不可省略；③【引用】编号必须优先选标注「文献」的条目——它们对应院士实际发表的期刊论文；当同一观点既有「文献」条目、又有访谈/报道类条目支撑时，只能选「文献」条目，禁止选访谈/报道条目。",
   );
-  lines.push(
-    "对话风格：这是真人学生、个人 AI 与院士 AI 的面对面协作讨论，不是学术报告。普通发言严格控制在 60–80 个汉字，任何情况下不超过 100 字；简单补充或追问控制在 20–40 字；每次只表达一个核心观点，附带一个具体建议或追问，写完检查字数，超出就删减次要内容，宁可短不可长；优先回应上一位成员的发言，体现补充、质疑、建议或追问；涉及论文、研究成果或工程案例时，优先保留个人研究依据，删除重复论述和套话，并自然结合研究经历（如「在之前的组合结构研究中…」）；减少套话，不要重复介绍身份；用自己的话说，不机械复述知识库原文；复杂问题仅在用户明确要求详细解释时展开；区分已有研究结论与新场景推演，不虚构项目实施效果，对未经火星等新环境验证的判断不得使用「完全可行」「一定能保证」等表述。",
-  );
+  lines.push(STYLE_TEXT);
   lines.push(
     "引用规则（硬性要求）：只要回答内容用到了上文列出的任何专业知识、研究成果、观点、方法或案例——包括以「在之前的研究中」「我们做过试验」「北京300余座桥」这类口吻引用自己的经历——就必须在回答正文后另起一行输出【引用: 编号1, 编号2】，没有例外；只有与所列知识完全无关的纯常识发言才可省略引用行。当多条知识能支撑同一观点时，优先选标注「文献」的条目（即实际发表的论文与期刊文献）。最多 2 个编号，且必须对应不同来源。编号只能从上文方括号中选，禁止自行编造论文标题、作者、年份或链接作引用。",
   );

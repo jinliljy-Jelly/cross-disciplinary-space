@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   MEMBER_KNOWLEDGE,
+  PERSONAL_BY_MEMBER,
   buildKnowledgePrompt,
   extractCitations,
   selectRefs,
@@ -35,9 +36,60 @@ test("知识注入：li 提示词含庄的文献知识、不含聂的内容", ()
 });
 
 test("非院士成员无知识注入", () => {
-  assert.equal(buildKnowledgePrompt("chen"), null);
-  assert.equal(buildKnowledgePrompt("lin"), null);
   assert.equal(buildKnowledgePrompt("me"), null);
+});
+
+test("P5 学生映射：chen→学生 A、lin→Pluto", () => {
+  assert.equal(PERSONAL_BY_MEMBER.chen.member.name, "A 同学");
+  assert.equal(PERSONAL_BY_MEMBER.lin.member.name, "Pluto");
+  assert.equal(PERSONAL_BY_MEMBER.chen.member.discipline, "建筑学");
+});
+
+test("P5 学生注入：chen 提示词含自己项目、不含他人内容", () => {
+  const p = buildKnowledgePrompt("chen");
+  assert.ok(p, "chen 应有个人注入");
+  assert.ok(p.includes("A 同学"));
+  assert.ok(p.includes("校园共享交通优化研究"));
+  assert.ok(p.includes("住宅空间适老化评价研究"));
+  assert.ok(!p.includes("工业遗产"));
+  assert.ok(!p.includes("栓钉"));
+  assert.ok(!p.includes("建筑策划"));
+  assert.ok(!p.includes("Pluto"));
+});
+
+test("P5 学生注入：lin 提示词含项目与兴趣标注、不含他人内容", () => {
+  const p = buildKnowledgePrompt("lin");
+  assert.ok(p, "lin 应有个人注入");
+  assert.ok(p.includes("Pluto"));
+  assert.ok(p.includes("工业遗产场景偏好测量研究"));
+  assert.ok(p.includes("VR 眼动"));
+  assert.ok(p.includes("（兴趣，非熟练技能）"), "兴趣条目应标注非熟练技能");
+  assert.ok(!p.includes("校园共享交通"));
+  assert.ok(!p.includes("聂院士"));
+  assert.ok(!p.includes("庄院士"));
+});
+
+test("P5 学生提示词预算 ≤2000 字符且不含院士引用规则", () => {
+  for (const id of ["chen", "lin"]) {
+    const p = buildKnowledgePrompt(id) as string;
+    assert.ok(p.length <= 2000, `${id} prompt ${p.length} 字符超预算`);
+    assert.ok(!p.includes("【引用:"), "学生不使用院士引用规则");
+  }
+});
+
+test("P5 学生回答不产生 citations（引用机制为院士专用）", () => {
+  const r = extractCitations("我做过共享交通的调研。【引用: chen-proj0】", "chen");
+  assert.equal(r.citations.length, 0);
+  assert.ok(!r.text.includes("【引用"));
+});
+
+test("P5 院士提示词不含学生项目内容", () => {
+  const zhou = buildKnowledgePrompt("zhou") as string;
+  const li = buildKnowledgePrompt("li") as string;
+  assert.ok(!zhou.includes("校园共享交通"));
+  assert.ok(!zhou.includes("Pluto"));
+  assert.ok(!li.includes("工业遗产"));
+  assert.ok(!li.includes("A 同学"));
 });
 
 test("提示词长度受控（≤4000 字符）", () => {

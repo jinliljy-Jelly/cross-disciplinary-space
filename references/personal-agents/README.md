@@ -41,9 +41,14 @@ schema（memberIds / topic / positions / consensus / next），保存方案不�
 - 两人差异明显：A＝需求调研→行为仿真→量化评价（共享交通、适老化评价）；
   B＝VR 眼动实验→隐性行为数据→场景复原与叙事（偏好测量、壁画复原）。
 
-## 3. 知识注入及隔离方案（后续系统适配阶段执行）
+## 3. 知识注入及隔离方案（P5 已实现）
 
-现状（P0 已核实）：前端将完整 member 对象随 `/api/v1/ai/reply` 发送，
+> **状态（P5）**：学生注入已在 `server/knowledge.ts` 实现——按 `member.id` 精确加载
+> 本目录资料，注入 L1–L3（`basis=interest` 条目标注「兴趣，非熟练技能」）与 L4（非空时
+> 取最近 ≤3 条，仅作参考材料），预算 ≤2000 字符，与院士注入互斥且互不可见；学生发言
+> 不使用院士的 citations 机制。以下为原方案设计，保留供参考。
+
+原方案设计：前端将完整 member 对象随 `/api/v1/ai/reply` 发送，
 `member.id` 经 zod `passthrough()` 已到达服务端；服务端 system prompt 为通用模板。
 注入即在此补齐：
 
