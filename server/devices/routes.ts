@@ -17,13 +17,19 @@
  *    还没发出去的发言，破坏讨论语义（设计文档 4.4）。
  */
 
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import fastifyWebsocket from "@fastify/websocket";
+import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { DeviceRegistry, type IncomingEvent } from "./registry";
 import { dispatch, emotionCommand, speechCommand, uiCommand } from "./client";
 import { inspectWav, isTooLong, isTooShort } from "./audio";
 import { engineFromEnv, type AsrEngine } from "./asr";
+import {
+  parseFirmwareTouch,
+  modeFromFirmware,
+  type RecordPipeline,
+} from "./pipeline";
 import { RECORD_MAX_BYTES, type DeviceEventType } from "../../src/devices/protocol";
 
 /** 录音上传的上限：按协议推算的体积再留 20% 余量 */
@@ -67,6 +73,59 @@ export interface DevicesOptions {
   }) => void;
   /** 主机收到语义事件后的回调（送进 DeviceEventBus / 广播给网页） */
   onEvent?: (e: IncomingEvent & { memberId: string }) => void;
+  /**
+   * 由来源 IP 推断是哪台设备。默认按最后一段：.110 → stu-a，.111 → stu-b。
+   * 换网段或想用别的命名规则时注入这个函数即可。
+   */
+  resolveDeviceId?: (ip: string) => string | null;
+  /**
+   * 录音闭环。传入后，收到 record.end 会自动去取 WAV、转写、把草稿推回屏幕。
+   * 不传则只上报事件，由调用方自己处理（测试里常用）。
+   */
+  pipeline?: RecordPipeline;
+}
+
+/**
+ * 默认 IP → 设备映射。与固件自动分配的地址对应。
+ *
+ * 固件开机时先探测 .110，被占就退到 .111，所以：
+ *   .110 → stu-a（先开机的那台）
+ *   .111 → stu-b（后开机的那台）
+ * 回环地址映射到 stu-a，是为了本机联调时能用脚本模拟设备；
+ * 生产环境设备不会从 127.0.0.1 发请求，不存在混淆。
+ */
+export function defaultDeviceIdForIp(ip: string): string | null {
+  const last = ip.split(".").pop() ?? "";
+  if (last === "110") return "stu-a";
+  if (last === "111") return "stu-b";
+  if (ip === "127.0.0.1" || ip === "localhost") return "stu-a";
+  return null;
+}
+
+/**
+ * 设备的 mDNS 名字。固件里按探测结果广播 stackchan-a / stackchan-b。
+ *
+ * 用这个名字而不是写死 IP，是为了换电脑、换热点后不用改配置——
+ * 只要两台机器人和电脑在同一个热点下就能找到。
+ */
+export const DEVICE_MDNS: Record<string, string> = {
+  "stu-a": "stackchan-a.local",
+  "stu-b": "stackchan-b.local",
+};
+
+/** 设备的默认 IP，作为 mDNS 解析失败时的兜底 */
+export const DEVICE_FALLBACK_IP: Record<string, string> = {
+  "stu-a": "192.168.137.110",
+  "stu-b": "192.168.137.111",
+};
+
+/**
+ * 把请求来源规整成 IPv4。
+ * Fastify 在双栈监听时会给出 `::ffff:192.168.137.110` 或 `::1`。
+ */
+export function normalizeIp(ip: string): string {
+  const v = ip.startsWith("::ffff:") ? ip.slice(7) : ip;
+  return v === "::1" ? "127.0.0.1" : v;
 }
 
 /** 已注册的 WebSocket 连接（网页侧） */
@@ -82,6 +141,53 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
   const asr = opts.asr ?? engineFromEnv();
   const fetchImpl = opts.fetchImpl ?? fetch;
   const sockets = new Set<WsLike>();
+
+  /**
+   * 取请求来源的真实 IP。
+   *
+   * 设备的请求经 7070/7072 的转发桥进来，源地址一律是 127.0.0.1，
+   * 真实 IP 放在 X-Forwarded-For 里。主服务默认不信任这个头，
+   * 所以这里显式读它——但只在内网场景使用，不对外网暴露。
+   * Fastify 没开 trustProxy 时 req.ip 是直连地址，头由我们自己解析。
+   */
+  function clientIp(req: FastifyRequest): string {
+    const xff = req.headers["x-forwarded-for"];
+    const raw = Array.isArray(xff) ? xff[0] : xff;
+    const first = raw?.split(",")[0]?.trim();
+    return normalizeIp(first || req.ip);
+  }
+
+  /**
+   * 两个入口（固件原生 /touch 与标准 /callback）共用的事件后处理。
+   *
+   * 录音闭环只在这里触发一次，避免两个端点各写一份导致行为分叉。
+   * 闭环是"火后不管"的：取 WAV + 转写可能十几秒，不能阻塞设备回调，
+   * 否则固件等 HTTP 响应的这段时间里界面是卡住的。
+   */
+  async function handleEvent(deviceId: string, event: DeviceEventType): Promise<void> {
+    if (event === "record.end") {
+      registry.releaseLock(deviceId);
+      if (opts.pipeline) {
+        void opts.pipeline.handleRecordEnd(deviceId).catch(() => {
+          /* 闭环内部已通过 onFailure 上报，这里只防未捕获拒绝 */
+        });
+      }
+      return;
+    }
+    // 学生没想好要说什么，点了「Agent」：让 agent 结合他的知识与讨论上下文
+    // 生成一段发言，推到屏幕上由他确认。与录音路并列，终点相同。
+    // 产物只是一份草稿——方向不对可以退回录音用自己的话说。
+    if (event === "agent.request") {
+      // 学生没想好说什么，点了「Agent」。
+      // 生成发言是网页端的事（src/ai.ts 的 reply()），服务端只负责
+      // 把这件事通知出去；网页算好后调 pushDraft 把文字送回屏幕。
+      opts.pipeline?.notifyAgentRequest(deviceId);
+      return;
+    }
+    if (event === "record.cancel") {
+      registry.releaseLock(deviceId);
+    }
+  }
 
   // 广播：registry 的任何状态变化都推给所有网页连接
   registry.subscribe((message) => {
@@ -119,15 +225,106 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
     const parsed = registerBody.safeParse(req.body);
     if (!parsed.success) return res.code(400).send({ error: "注册信息格式不正确" });
     const id = (req.params as { id: string }).id;
+
+    // baseUrl 可以只写主机名（stackchan-a / stackchan.local），
+    // 由这里补全成 http:// 形式。换热点、换电脑时不用重新注册。
+    let baseUrl = parsed.data.baseUrl.trim().replace(/\/$/, "");
+    if (!/^https?:\/\//i.test(baseUrl)) baseUrl = `http://${baseUrl}`;
+
     const record = registry.register({
       id,
-      baseUrl: parsed.data.baseUrl,
+      baseUrl,
       memberId: parsed.data.memberId,
     });
     return { ok: true, device: record };
   });
 
+  /**
+   * 一键按固件约定注册两台机器人。
+   *
+   * 固件开机时探测 .110，被占就退到 .111，所以只要两台都在线，
+   * 用 mDNS 名字注册是最稳的：不依赖具体 IP，换电脑也不影响。
+   */
+  app.post("/api/v1/devices/register-defaults", async () => {
+    const created = [];
+    for (const [id, host] of Object.entries(DEVICE_MDNS)) {
+      const memberId = id === "stu-a" ? "chen" : "lin";
+      const record = registry.register({
+        id,
+        baseUrl: `http://${host}`,
+        memberId,
+      });
+      created.push(record);
+    }
+    return { ok: true, devices: created };
+  });
+
   // ───────────────────────── 设备回调 ─────────────────────────
+
+  /**
+   * 固件原生回调节点。
+   *
+   * 固件（openapi-fw.ino 的 notifyEvent）写死的是：
+   *   POST http://192.168.137.1:7070/touch
+   *   {"event":"touch","type":"record.end","x":183,"y":209,"mode":1}
+   *
+   * 三个与主机侧约定不同的地方，必须照固件来，而不是让固件迁就主机：
+   *   1. **路径是 /touch**，没有版本前缀
+   *   2. **端口 7070**（CALLBACK_HOST 的 7070），不是服务的 3001
+   *   3. **没有 deviceId**——设备不知道自己被主机叫成什么
+   *
+   * 因此这里：路径用 /touch 原样接收；deviceId 按来源 IP 反查；
+   * 7070 到 3001 的转发由 registerFirmwareCallbackProxy 处理（见下）。
+   *
+   * 同时保留 /api/v1/devices/touch 作为等价入口，便于调试和未来固件升级。
+   */
+  const handleFirmwareTouch = async (
+    req: FastifyRequest,
+    res: FastifyReply,
+  ): Promise<unknown> => {
+    const touch = parseFirmwareTouch(req.body);
+    if (!touch) return res.code(400).send({ error: "无法解析触摸数据" });
+
+    const ip = clientIp(req);
+    const deviceId = opts.resolveDeviceId?.(ip) ?? defaultDeviceIdForIp(ip);
+    const device = deviceId ? registry.get(deviceId) : undefined;
+
+    if (!device) {
+      return res.code(404).send({
+        error: "未匹配到设备，请先注册或检查来源 IP 映射",
+        ip,
+        hint: "设备的静态 IP 最后一段应为 110(stu-a) 或 111(stu-b)",
+      });
+    }
+
+    // 固件上报的 mode 同步进 registry，让网页看到的在线状态与实际一致
+    const observedMode = modeFromFirmware(touch.mode);
+    if (observedMode) registry.setUiMode(device.id, observedMode);
+    // 收到任何事件都算心跳，避免设备还在用但被判离线
+    registry.heartbeat(device.id);
+
+    const event = touch.type as DeviceEventType;
+    const payload = { x: touch.x, y: touch.y, mode: touch.mode };
+
+    // 幂等：同一次点击可能因重试被发两次。
+    // 固件不带 eventId，用 坐标 + 1 秒时间窗 兜底，足以滤掉重发。
+    const accepted = registry.receive({
+      eventId: `${device.id}:${event}:${touch.x}:${touch.y}:${Math.floor(Date.now() / 1000)}`,
+      event,
+      deviceId: device.id,
+      payload,
+    });
+
+    if (accepted) {
+      opts.onEvent?.({ eventId: "", event, deviceId: device.id, memberId: device.memberId, payload });
+      await handleEvent(device.id, event);
+    }
+
+    return { ok: true, accepted };
+  };
+
+  app.post("/touch", handleFirmwareTouch);
+  app.post("/api/v1/devices/touch", handleFirmwareTouch);
 
   app.post("/api/v1/devices/callback", async (req, res) => {
     const parsed = callbackBody.safeParse(req.body);
@@ -158,10 +355,7 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
     const accepted = registry.receive(event);
     opts.onEvent?.({ ...event, memberId: device.memberId });
 
-    // 录音/放弃时释放锁
-    if (body.event === "record.end" || body.event === "record.cancel") {
-      registry.releaseLock(body.deviceId);
-    }
+    await handleEvent(body.deviceId, body.event as DeviceEventType);
 
     return { ok: true, accepted };
   });
@@ -260,6 +454,23 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
   });
 
   /**
+   * 真正的 WebSocket 路由。
+   *
+   * 单独包一个 plugin 作用域再注册，是为了让 @fastify/websocket 只在
+   * 这里生效——它会给外层实例加路由级钩子，放在根作用域会影响静态资源。
+   */
+  await app.register(async (scope) => {
+    await scope.register(fastifyWebsocket);
+    scope.get("/api/v1/devices/ws", { websocket: true }, (conn) => {
+      // @fastify/websocket v11 直接把 socket 交给 handler（不再有 .socket）
+      const ws = conn as unknown as WsLike;
+      const detach = attachSocket(ws);
+      ws.on("close", () => detach());
+      ws.on("error", () => detach());
+    });
+  });
+
+  /**
    * 把一条 WebSocket 连接接入广播。由 @fastify/websocket 的 handler 调用，
    * 测试里也可以直接塞一个假的 ws 对象来验证广播。
    */
@@ -329,7 +540,11 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
     const body = req.body as { text?: string };
     const text = (body?.text ?? "").trim();
     if (!text) return res.code(400).send({ error: "草稿内容为空" });
-    if (!device.online) return res.code(409).send({ error: "设备离线" });
+    // 不查 device.online：那是"30 秒内有心跳"的惰性标记。
+    // 学生点了「Agent」正盯着屏幕，从点击到网页生成完可能要十几秒，
+    // 这期间 online 早过期了，但设备当然还活着。真实可达性由下面的
+    // dispatch 判断——连不上会返回 502，那才是准确的信号。
+    if (!device.baseUrl) return res.code(409).send({ error: "设备未登记地址" });
 
     const pages = paginate(text);
     registry.setUiMode(id, "draft");

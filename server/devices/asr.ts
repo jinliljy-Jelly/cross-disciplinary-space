@@ -150,15 +150,48 @@ export function fasterWhisperEngine(
 }
 
 /**
+ * 回声引擎：把收到的音频时长转成一句固定文字。
+ *
+ * **只用于联调与演示**：没有装 faster-whisper 时，用它验证
+ * 「录音 → 取 WAV → 上屏」整条链路是否通，而不需要真实识别。
+ * 不会假装听懂了内容——返回的文字明确带"联调"字样，
+ * 避免被误认为真实识别结果。
+ *
+ * 开启方式：ASR_ENGINE=mock
+ */
+export function echoEngine(): AsrEngine {
+  return {
+    name: "mock-echo",
+    available: () => true,
+    async transcribe(wav) {
+      const started = Date.now();
+      const seconds = Math.max(0, (wav.length - 44) / (16000 * 2));
+      return {
+        ok: true,
+        transcript: {
+          text: `【联调】收到 ${seconds.toFixed(1)} 秒语音`,
+          language: "zh",
+          elapsedMs: Date.now() - started,
+        },
+      };
+    },
+  };
+}
+
+/**
  * 按环境变量选择引擎。
  *
  * - `ASR_ENGINE=faster-whisper` 且 `ASR_PYTHON` / `ASR_SCRIPT` 都有值 → 用 faster-whisper
+ * - `ASR_ENGINE=mock` → 回声引擎，验证链路用
  * - 其余情况 → nullEngine（服务照常启动，只是语音输入不可用）
  *
  * 故意做成"配置缺失就降级"而不是抛错：设备层的其余功能
  * （点屏幕、表情、转头、agent 草稿）不该因为没装 Python 而全部瘫痪。
  */
 export function engineFromEnv(env: NodeJS.ProcessEnv = process.env): AsrEngine {
+  if (env.ASR_ENGINE === "mock") {
+    return echoEngine();
+  }
   if (env.ASR_ENGINE === "faster-whisper") {
     const python = env.ASR_PYTHON;
     const script = env.ASR_SCRIPT;
