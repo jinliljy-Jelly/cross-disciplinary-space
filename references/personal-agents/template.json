@@ -1,0 +1,36 @@
+{
+  "version": 2,
+  "disclaimer": "个人 Agent 资料库统一模板（四层结构）。字符串中的「（…）」为填写占位符；正式使用时替换占位符并删除本字段。",
+  "member": {
+    "id": "（member.id，与 src/contracts.ts 的 roster 槽位一致，如 chen / lin）",
+    "name": "（角色显示名，脱敏）",
+    "discipline": "（专业）",
+    "kind": "ai",
+    "identityNote": "（真实身份与脱敏说明；roster 占位名改名待组内确认，member.id 保持不变）"
+  },
+  "levels": {
+    "l1_identity": {
+      "education": ["（学历 · 专业）"],
+      "major": "（专业）",
+      "interests": ["（研究兴趣标签）"]
+    },
+    "l2_skills": {
+      "skills": [
+        { "name": "（技能/知识标签）", "basis": "（experience=真实项目/实践验证的技能；interest=兴趣领域，非已验证的熟练技能）" }
+      ]
+    },
+    "l3_projects": {
+      "projects": [
+        {
+          "name": "（项目名称，已脱敏）",
+          "intro": "（项目简介，一句话）",
+          "type": "（项目类型：科研 / 课程 / 科研与设计实践等）",
+          "content": "（项目内容，一句话）",
+          "myRole": "（个人参与，一句一条列举）",
+          "transferable": "（可迁移经验，AI 归纳自真实项目经历）"
+        }
+      ]
+    },
+    "l4_collaboration": []
+  }
+}

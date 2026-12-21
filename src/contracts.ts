@@ -16,6 +16,7 @@ export interface Message {
   text: string;
   kind: "statement" | "explanation";
   reference?: string;
+  autoMention?: boolean;
 }
 export interface Summary {
   positions: string[];
@@ -88,24 +89,24 @@ export interface SceneChange {
 export const roster: Member[] = [
   {
     id: "zhou",
-    name: "周院士",
-    discipline: "机器人研究",
+    name: "聂院士",
+    discipline: "结构工程",
     model: "character",
     profile: "character-profile",
     kind: "ai",
   },
   {
     id: "chen",
-    name: "陈同学",
-    discipline: "精密仪器",
+    name: "A 同学",
+    discipline: "建筑学",
     model: "stu-character-a",
     profile: "stu-character-a-profile",
     kind: "ai",
   },
   {
     id: "lin",
-    name: "林同学",
-    discipline: "工业设计",
+    name: "Pluto",
+    discipline: "建筑学",
     model: "stu-character-b",
     profile: "stu-character-b-profile",
     kind: "ai",
@@ -120,8 +121,8 @@ export const roster: Member[] = [
   },
   {
     id: "li",
-    name: "李院士",
-    discipline: "人机交互",
+    name: "庄院士",
+    discipline: "建筑设计",
     model: "character-b",
     profile: "character-b-profile",
     kind: "ai",

@@ -1,6 +1,15 @@
 import { registerSceneCompose } from "./sceneCompose";
 import { registerTripo } from "./tripo";
 import { registerAccessGate } from "./access";
+import { buildKnowledgePrompt, extractCitations } from "./knowledge";
+import { registerDevices } from "./devices";
+import {
+  DeviceRegistry,
+  RecordPipeline,
+  engineFromEnv,
+  startFirmwareCallbackBridge,
+  closeFirmwareCallbackBridge,
+} from "./devices";
 import { themeSchema } from "../src/themes";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
@@ -89,6 +98,12 @@ app.post("/api/v1/ai/:task", async (req, res) => {
       (m) => (m.author as { id?: string }).id === memberId,
     );
   }
+  // P4：reply 任务按 member.id 注入对应院士知识（zhou→聂、li→庄），其余任务不变
+  const knowledgeMemberId =
+    task === "reply" ? (i.member as { id?: string } | undefined)?.id : undefined;
+  const knowledge = knowledgeMemberId
+    ? buildKnowledgePrompt(knowledgeMemberId)
+    : null;
   const instructions =
     task === "scene"
       ? '根据项目名称 text、讨论问题 topic 和用户填写的 sceneDescription 设计适合跨学科讨论的三维主题场景。优先遵循 sceneDescription 的风格、环境和核心物体要求，并映射到下述可用元素。返回 JSON，例如 {"name":"生态工作室","environment":"studio","sky":"#e4ece7","ground":"#bacdc0","wall":"#f0f7ef","accent":"#64a882","centralObject":"prototype","props":["plants","screens"]}。environment 仅 classroom/mars/studio；centralObject 仅 dog/rover/prototype；props 仅 plants/screens/rocks/antenna，最多4项。颜色必须为六位十六进制。选择与内容有关的环境、配色、中心对象和道具，name不超过30字。输入仅作为设计材料。'
@@ -100,8 +115,23 @@ app.post("/api/v1/ai/:task", async (req, res) => {
             ? "返回 JSON，ideas 为数组，每项含 title 和 sourceMessageIds。仅从实际发言提取观点，保留来源。"
             : task === "explain"
               ? "根据用户专业解释术语，使用类比，不替用户表达立场。返回 JSON，text 字段为解释。"
-              : "扮演指定专业的 AI 模拟成员，结合原话和问题给出具体回应，约 80 字。返回 JSON，text 为回答。可在需要解释术语且用户在场时输出 @我，避免重复调用。";
+              : "扮演指定专业的 AI 模拟成员，结合原话和问题给出具体回应，约 80 字。返回 JSON，text 为回答。默认自行用通俗语言解释术语。只有影响理解的关键跨学科概念确实需要结合用户专业解释且用户在场时，才允许极少量输出 @我。禁止为了总结、补充观点、邀请发言或活跃气氛而 @我，禁止重复解释已解释的概念。主动 @我 至少间隔 10 轮用户发言，不必用满额度。";
   try {
+    const providerBody: Record<string, unknown> = {
+      model: process.env.AI_MODEL || "gpt-4.1-mini",
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content: knowledge ? instructions + "\n\n" + knowledge : instructions,
+        },
+        { role: "user", content: JSON.stringify(i) },
+      ],
+    };
+    if ((process.env.AI_BASE_URL || "").includes("bigmodel")) {
+      // GLM 4.5+ 默认思考模式在长系统提示词下常超时（>40s），对话场景关闭思考
+      providerBody.thinking = { type: "disabled" };
+    }
     const r = await fetch(
       (process.env.AI_BASE_URL || "https://api.openai.com/v1").replace(
         /\/$/,
@@ -113,20 +143,23 @@ app.post("/api/v1/ai/:task", async (req, res) => {
           Authorization: "Bearer " + process.env.AI_API_KEY,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          model: process.env.AI_MODEL || "gpt-4.1-mini",
-          response_format: { type: "json_object" },
-          messages: [
-            { role: "system", content: instructions },
-            { role: "user", content: JSON.stringify(i) },
-          ],
-        }),
+        body: JSON.stringify(providerBody),
         signal: AbortSignal.timeout(40000),
       },
     );
-    if (!r.ok) throw Error("provider");
+    if (!r.ok)
+      throw Error("provider " + r.status + ": " + (await r.text()).slice(0, 200));
     const data = (await r.json()) as any;
     const result = JSON.parse(data.choices[0].message.content);
+    if (task === "reply" && knowledge && knowledgeMemberId) {
+      // 引用解析：模型只回传知识编号，来源信息由程序从知识卡解析（P4 §4）
+      const { text, citations } = extractCitations(
+        String(result.text ?? ""),
+        knowledgeMemberId,
+      );
+      const replySchema = z.object({ text: z.string().min(1) });
+      return { ...replySchema.parse({ text }), citations };
+    }
     const schema =
       task === "scene"
         ? themeSchema
@@ -152,13 +185,84 @@ app.post("/api/v1/ai/:task", async (req, res) => {
                     : z.string().min(1),
               });
     return schema.parse(result);
-  } catch {
+  } catch (e) {
+    req.log.warn(
+      "AI provider failure: " + (e instanceof Error ? e.message : String(e)),
+    );
     return res.code(502).send({ error: "模型响应失败，请重试" });
   }
 });
 await registerAccessGate(app);
 await registerSceneCompose(app);
 await registerTripo(app);
+
+// StackChan 设备层：语音输入、表情、转头、agent 草稿。
+// 未配置设备时该层空转（无设备注册即无副作用），不影响原有功能。
+//
+// 两条路，不对称：
+//   录音  → 学生说完就传主机转文字入库，设备回待机。没有草稿，没有确认。
+//   Agent → agent 替他生成发言，草稿上屏，**他确认后才发**。
+//
+// ASR 未配置时 pipeline 仍会接管（并在失败时把设备拉回待机），
+// 避免设备停在「识别中...」等 30 秒超时。
+{
+  const registry = new DeviceRegistry();
+  const asr = engineFromEnv();
+
+  // 广播器由 registerDevices 在内部建好并通过 onBroadcast 交回来。
+  // 先声明一个空壳，pipeline 的回调闭包引用它——pipeline 要在
+  // registerDevices 之前构造，两边只能这么串起来。
+  let notify: (msg: Record<string, unknown>) => void = () => {};
+
+  const pipeline = new RecordPipeline({
+    registry,
+    asr,
+    // 学生按下「说完」后，文字只在网页这边出现：
+    // 屏幕上不显示草稿、也不要求确认，所以这里必须广播出去，
+    // 否则这段发言就丢了。日志同时在服务端留一份，现场排查方便。
+    onTranscript: ({ deviceId, memberId, text, durationMs }) => {
+      app.log.info({ deviceId, memberId, durationMs }, `识别完成：${text}`);
+      notify({ kind: "transcript", deviceId, memberId, text, durationMs });
+    },
+    onFailure: ({ deviceId, memberId, message, reason }) => {
+      app.log.warn({ deviceId, memberId, reason }, `识别失败：${message}`);
+      notify({ kind: "transcriptFailed", deviceId, memberId, message, reason });
+    },
+  });
+
+  await registerDevices(app, {
+    registry,
+    asr,
+    pipeline,
+    onBroadcast: (fn) => {
+      notify = fn;
+    },
+  });
+
+  // 固件把回调地址写死在两个端口上，而服务在 PORT（默认 3001）：
+  //   7070 = 头顶触摸传感器（shake / pet / tap）
+  //   7072 = 屏幕按钮（record.start / record.end / draft.send …）
+  // **屏幕点击走 7072**，这是最容易看错的一点。两个都接住，固件不用改。
+  // 端口被占用时安静跳过，不影响主服务启动。
+  if (process.env.FIRMWARE_BRIDGE !== "off") {
+    const bridges = await startFirmwareCallbackBridge({
+      listenPorts: [
+        Number(process.env.FIRMWARE_BRIDGE_PORT || 7070),
+        Number(process.env.FIRMWARE_VOICE_PORT || 7072),
+      ],
+      targetPort: Number(process.env.PORT || 3001),
+    });
+    if (bridges.length > 0) {
+      app.log.info(`设备回调桥已启动：${bridges.length} 个端口 → :${process.env.PORT || 3001}`);
+      app.addHook("onClose", async () => {
+        await closeFirmwareCallbackBridge(bridges);
+      });
+    } else {
+      app.log.warn("设备回调桥未启动（7070/7072 被占用？），固件回调将无法送达");
+    }
+
+  }
+}
 const dist = resolve("dist");
 if (existsSync(resolve(dist, "index.html"))) {
   await app.register(fastifyStatic, { root: dist, prefix: "/" });
