@@ -361,8 +361,12 @@ function App() {
       return;
     }
     const text = p.draft;
+    // @成员名 路由：文本中 @ 了谁，就由谁回答（优先于下拉选择）
+    const mentioned = p.slots.find(
+      (m): m is Member => !!m && m.kind === "ai" && text.includes("@" + m.name),
+    );
     s.patch(p.id, (p) => ({ ...p, draft: "" }));
-    void round(p.id, text, target, reference);
+    void round(p.id, text, mentioned ? mentioned.id : target, reference);
     setReference("");
   }
   function hovering(id: string | null) {

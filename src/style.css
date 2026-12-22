@@ -231,6 +231,8 @@ header {
 .speech {
   position: absolute;
   width: 270px;
+  max-height: 32vh;
+  overflow-y: auto;
   background: #fff;
   border: 1px solid #bca1db;
   box-shadow: 0 10px 30px #51356f18;
@@ -247,21 +249,22 @@ header {
   margin: 8px 0;
   line-height: 1.8;
 }
+/* 气泡置于画面顶部发言带（横向对准各成员、限高 32vh），不再遮挡角色头部 */
 .speech-0 {
-  left: 6%;
-  top: 25%;
+  left: 12%;
+  top: 6%;
 }
 .speech-1 {
-  left: 23%;
-  top: 23%;
+  left: 29%;
+  top: 6%;
 }
 .speech-2 {
-  right: 23%;
-  top: 23%;
+  left: 53%;
+  top: 6%;
 }
 .speech-3 {
-  right: 5%;
-  top: 25%;
+  left: 69%;
+  top: 6%;
 }
 .hover-card {
   position: absolute;
@@ -326,7 +329,7 @@ header {
   right: 28px;
   top: 90px;
   bottom: 125px;
-  width: 360px;
+  width: min(360px, 42vw);
   overflow: auto;
   background: #fffffff5;
   border-radius: 16px;
@@ -1008,7 +1011,7 @@ header {
   right: 28px;
   top: 90px;
   bottom: 125px;
-  width: 400px;
+  width: min(400px, 42vw);
   overflow: auto;
   background: #fffffff5;
   border-radius: 16px;

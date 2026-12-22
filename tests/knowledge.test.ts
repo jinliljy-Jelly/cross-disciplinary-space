@@ -22,6 +22,7 @@ test("知识注入：zhou 提示词含聂的文献知识、不含庄的内容", 
   assert.ok(p.includes("纤维梁"));
   assert.ok(p.includes("疲劳"));
   assert.ok(!p.includes("建筑策划"));
+  assert.ok(!p.includes("景观设计学"));
   assert.ok(!p.includes("庄院士"));
 });
 
@@ -119,47 +120,48 @@ test("提示词中的知识编号全部可引用（本人成果 + 来源可展�
 
 test("提示词包含引用规则且禁止编造文献信息", () => {
   const p = buildKnowledgePrompt("zhou") as string;
-  assert.ok(p.includes("【引用:"));
-  assert.ok(p.includes("禁止自行编造论文标题"));
+  assert.ok(p.includes("【引用：来源1，来源2】"));
+  assert.ok(p.includes("禁止自行编造上文没有的来源名称"));
   assert.ok(p.includes("60–80"), "应包含对话长度要求");
-  assert.ok(p.includes("优先选标注「文献」"), "应包含文献优先规则");
+  assert.ok(p.includes("优先引用期刊文献来源"), "应包含期刊文献优先规则");
   assert.ok(p.includes("面对面协作"), "应包含协作场景风格约束");
+  assert.ok(p.includes("来源：清华土木系·聂建国个人主页"), "条目应附来源名称");
 });
 
 test("引用解析：按 sourceId 去重，最多两条不同来源", () => {
   const { citations } = extractCitations(
-    "……【引用: zhuang-kp0, zhuang-me1, zhuang-kp14】",
+    "……【引用：庄院士访谈·前策划后评估与绿色建筑，景观设计学·建筑策划的反思与完善（2017）】",
     "li",
   );
   assert.equal(citations.length, 2);
-  assert.equal(citations[0].id, "zhuang-kp14"); // 文献条目优先
-  assert.equal(citations[0].sourceId, "z8");
-  assert.equal(citations[1].id, "zhuang-kp0");
+  assert.equal(citations[0].sourceId, "z8"); // 期刊文献来源优先
   assert.equal(citations[1].sourceId, "z4");
-  const ids = new Set(citations.map((c) => c.sourceId));
-  assert.equal(ids.size, 2, "两条引用来源必须不同");
+  const sids = new Set(citations.map((c) => c.sourceId));
+  assert.equal(sids.size, 2, "两条引用来源必须不同");
 });
 
-test("引用解析：只接受列出过的编号，编造编号被丢弃", () => {
+test("引用解析：来源名匹配真实来源，编造来源被丢弃", () => {
   const { text, citations } = extractCitations(
-    "方案要关注连接件的疲劳。这是我的推断。【引用: nie-kp14, nie-kp999】",
+    "方案要关注连接件的疲劳。【引用：工程力学·组合梁疲劳性能研究综述（2012），纽约时报报道】",
     "zhou",
   );
   assert.ok(!text.includes("【引用"));
   assert.equal(citations.length, 1);
-  assert.equal(citations[0].id, "nie-kp14");
-  assert.equal(citations[0].sourceId, "n7");
-  assert.ok(citations[0].displayTitle.includes("纤维梁"));
+  assert.equal(citations[0].id, "nie-kp15");
+  assert.equal(citations[0].sourceId, "n8");
+  assert.ok(citations[0].displayTitle.includes("疲劳"));
 });
 
-test("引用解析：最多 2 条，文献条目优先", () => {
+test("引用解析：最多 2 条不同来源，期刊文献来源优先", () => {
   const { citations } = extractCitations(
-    "……【引用: nie-me0, nie-kp15, nie-kp14】",
+    "……【引用：中国工程院·聂建国院士人物报道，工程力学·组合梁疲劳性能研究综述（2012），工程力学·钢管混凝土纤维梁模型（2012）】",
     "zhou",
   );
   assert.equal(citations.length, 2);
-  assert.equal(citations[0].id, "nie-kp15");
-  assert.equal(citations[1].id, "nie-kp14");
+  assert.equal(citations[0].sourceId, "n8");
+  assert.equal(citations[1].sourceId, "n7");
+  const sids = new Set(citations.map((c) => c.sourceId));
+  assert.equal(sids.size, 2);
 });
 
 test("引用解析：无标记时正常返回，不强加引用", () => {
@@ -183,7 +185,7 @@ test("引用解析：内联 [编号] 兜底提取并从正文清除", () => {
 
 test("引用解析：庄院士侧解析正确", () => {
   const { citations } = extractCitations(
-    "任务书要先做策划。【引用: zhuang-kp17】",
+    "任务书要先做策划。【引用：景观设计学·建筑策划的反思与完善（2017）】",
     "li",
   );
   assert.equal(citations.length, 1);

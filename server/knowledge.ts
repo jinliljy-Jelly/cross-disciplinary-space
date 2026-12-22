@@ -289,16 +289,24 @@ export function buildKnowledgePrompt(
   lines.push("身份：" + card.profile.summary);
   if (card.profile.researchDirections?.length)
     lines.push("研究方向：" + card.profile.researchDirections.join("；"));
-  lines.push("专业知识与观点（方括号为知识编号；回答中使用某条内容时，必须在文末【引用】该编号）：");
-  for (const k of kps)
-    lines.push(`[${k.id}]（${k.tag}）${k.text}`);
+  lines.push("专业知识与观点（条目末尾「来源：」为该条依据的真实来源名称，供引用时逐字复制）：");
+  for (const k of kps) {
+    const src = sourceOf(card, k.sourceId);
+    lines.push(`[${k.id}]（${k.tag}｜来源：${src ? src.displayTitle : ""}）${k.text}`);
+  }
   if (methods.length) {
     lines.push("研究方法：");
-    for (const m of methods) lines.push(`[${m.id}] ${m.text}`);
+    for (const m of methods) {
+      const src = sourceOf(card, m.sourceId);
+      lines.push(`[${m.id}] ${m.text}（来源：${src ? src.displayTitle : ""}）`);
+    }
   }
   if (cases.length) {
     lines.push("工程与科研案例：");
-    for (const c of cases) lines.push(`[${c.id}] ${c.text}`);
+    for (const c of cases) {
+      const src = sourceOf(card, c.sourceId);
+      lines.push(`[${c.id}] ${c.text}（来源：${src ? src.displayTitle : ""}）`);
+    }
   }
   if (card.applicationKnowledge?.length) {
     lines.push("跨场景借鉴方向（推演）：");
@@ -306,11 +314,11 @@ export function buildKnowledgePrompt(
       lines.push("- " + a.scenario + "：" + a.analysisDirection);
   }
   lines.push(
-    "输出自查（最后一步）：①正文 60–80 字、绝不超过 100 字，超了就删；②若正文使用了上文任何专业知识、观点、方法或案例，必须在回答末行输出【引用: 编号1, 编号2】，不可省略；③【引用】编号必须优先选标注「文献」的条目——它们对应院士实际发表的期刊论文；当同一观点既有「文献」条目、又有访谈/报道类条目支撑时，只能选「文献」条目，禁止选访谈/报道条目。",
+    "输出自查（最后一步）：①正文 60–80 字、绝不超过 100 字，超了就删；②若正文使用了上文任何专业知识、观点、方法或案例，必须在回答末行输出【引用：来源1，来源2】，不可省略，来源名称逐字复制条目中的「来源：」文字；③同一观点既有期刊文献来源、又有访谈/报道来源时，只能引用期刊文献来源。",
   );
   lines.push(STYLE_TEXT);
   lines.push(
-    "引用规则（硬性要求）：只要回答内容用到了上文列出的任何专业知识、研究成果、观点、方法或案例——包括以「在之前的研究中」「我们做过试验」「北京300余座桥」这类口吻引用自己的经历——就必须在回答正文后另起一行输出【引用: 编号1, 编号2】，没有例外；只有与所列知识完全无关的纯常识发言才可省略引用行。当多条知识能支撑同一观点时，优先选标注「文献」的条目（即实际发表的论文与期刊文献）。最多 2 个编号，且必须对应不同来源。编号只能从上文方括号中选，禁止自行编造论文标题、作者、年份或链接作引用。",
+    "引用规则（硬性要求）：只要回答内容用到了上文列出的任何专业知识、研究成果、观点、方法或案例——包括以「在之前的研究中」「我们做过试验」「北京300余座桥」这类口吻引用自己的经历——就必须在回答正文后另起一行输出引用标记，格式为【引用：来源1，来源2】。来源名称必须逐字复制条目中「来源：」后的文字，例如条目写着（来源：某某期刊·某某研究（2020）），引用时就写【引用：某某期刊·某某研究（2020）】，名称一个字都不要改。最多 2 个来源，且必须对应不同来源；当同一观点既有期刊文献来源、又有访谈/报道来源时，优先引用期刊文献来源；只有与所列知识完全无关的纯常识发言才可省略引用行。禁止自行编造上文没有的来源名称、论文标题、作者、年份或链接。",
   );
   let prompt = lines.join("\n");
   // 超预算时按 场景借鉴 → 案例 → 方法 顺序裁剪，知识观点保留
@@ -340,8 +348,14 @@ function refById(sel: NonNullable<ReturnType<typeof selectRefs>>, id: string): S
   return [...sel.kps, ...sel.methods, ...sel.cases].find((r) => r.id === id);
 }
 
-// 解析模型输出的【引用: …】标记（或内联 [编号]）→ 程序解析出真实来源。
-// 只接受注入时列出过的知识编号；模型编造的编号/文献信息一律丢弃。
+// 归一化：仅保留中英文与数字，供来源名称的宽松比对
+function normSourceName(s: string): string {
+  return s.replace(/[^\w\u4e00-\u9fa5A-Za-z]/g, "");
+}
+
+// P7：解析模型输出的【引用：来源1，来源2】标记（兼容内联 [编号]）→ 程序解析出真实来源。
+// 来源名称必须能匹配注入时列出过的条目来源（逐字或包含关系）；
+// 模型编造的来源名称/文献信息一律丢弃；按来源去重，最多两条不同来源。
 export function extractCitations(
   text: string,
   memberId: string,
@@ -349,31 +363,55 @@ export function extractCitations(
   const sel = selectRefs(memberId);
   const marker = /【引用[:：]\s*([^\】]*)】/g;
   const inline = /\[([a-z]+-(?:kp|me|case)\d+)\]/g;
-  const ids: string[] = [];
-  let m: RegExpExecArray | null;
-  while ((m = marker.exec(text))) {
-    for (const raw of m[1].split(/[，,、\s]+/)) {
-      const id = raw.trim();
-      if (id && !ids.includes(id)) ids.push(id);
-    }
-  }
-  while ((m = inline.exec(text))) {
-    if (!ids.includes(m[1])) ids.push(m[1]);
-  }
   const clean = text
     .replace(/【引用[:：][^\】]*】/g, "")
     .replace(inline, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   if (!sel) return { text: clean, citations: [] };
-  const seen = ids
-    .map((id) => ({ id, ref: refById(sel, id) }))
-    .filter((x): x is { id: string; ref: SelectedRef } => !!x.ref);
-  seen.sort((a, b) => Number(b.ref.literature) - Number(a.ref.literature));
+
+  const all = [...sel.kps, ...sel.methods, ...sel.cases];
+  // 来源名称（归一化）→ sourceId：仅收集注入清单内、可展示的来源
+  const byName = new Map<string, string>();
+  for (const ref of all) {
+    const s = sourceOf(sel.card, ref.sourceId);
+    if (!s || s.displayable === false) continue;
+    byName.set(normSourceName(s.displayTitle), ref.sourceId);
+  }
+  const matchSource = (raw: string): string | undefined => {
+    const n = normSourceName(raw);
+    if (n.length < 4) return undefined;
+    if (byName.has(n)) return byName.get(n);
+    if (n.length >= 6) {
+      for (const [name, sid] of byName) {
+        if (name.includes(n) || n.includes(name)) return sid;
+      }
+    }
+    return undefined;
+  };
+
+  const pairs: { ref: SelectedRef }[] = []; // 按模型给出的先后顺序记录
+  let m: RegExpExecArray | null;
+  while ((m = marker.exec(text))) {
+    for (const raw of m[1].split(/[，,、\s]+/)) {
+      if (!raw.trim()) continue;
+      const sid = matchSource(raw);
+      if (!sid || pairs.some((x) => x.ref.sourceId === sid)) continue;
+      // 来源名匹配：该来源下优先取「文献」条目作为代表
+      const refs = all.filter((r) => r.sourceId === sid);
+      refs.sort((a, b) => Number(b.literature) - Number(a.literature));
+      pairs.push({ ref: refs[0] });
+    }
+  }
+  while ((m = inline.exec(text))) {
+    const ref = refById(sel, m[1]);
+    if (ref && !pairs.some((x) => x.ref.sourceId === ref.sourceId)) pairs.push({ ref });
+  }
+  // 期刊文献来源跨来源优先排序，再按来源去重、最多两条
+  pairs.sort((a, b) => Number(b.ref.literature) - Number(a.ref.literature));
   const citations: Citation[] = [];
   const usedSources = new Set<string>();
-  for (const { ref } of seen) {
-    // 按 sourceId 去重：每次最多两条不同来源（P4.1）
+  for (const { ref } of pairs) {
     if (usedSources.has(ref.sourceId)) continue;
     const s = sourceOf(sel.card, ref.sourceId);
     citations.push({
