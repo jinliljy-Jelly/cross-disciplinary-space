@@ -120,12 +120,11 @@ test("提示词中的知识编号全部可引用（本人成果 + 来源可展�
 
 test("提示词包含引用规则且禁止编造文献信息", () => {
   const p = buildKnowledgePrompt("zhou") as string;
-  assert.ok(p.includes("【引用：来源1，来源2】"));
-  assert.ok(p.includes("禁止自行编造上文没有的来源名称"));
+  assert.ok(p.includes("【引用: 编号1, 编号2】"));
+  assert.ok(p.includes("禁止自行编造编号、论文标题"));
   assert.ok(p.includes("60–80"), "应包含对话长度要求");
-  assert.ok(p.includes("优先引用期刊文献来源"), "应包含期刊文献优先规则");
+  assert.ok(p.includes("优先选标注「文献」的编号"), "应包含文献优先规则");
   assert.ok(p.includes("面对面协作"), "应包含协作场景风格约束");
-  assert.ok(p.includes("来源：清华土木系·聂建国个人主页"), "条目应附来源名称");
 });
 
 test("引用解析：按 sourceId 去重，最多两条不同来源", () => {

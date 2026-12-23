@@ -289,24 +289,16 @@ export function buildKnowledgePrompt(
   lines.push("身份：" + card.profile.summary);
   if (card.profile.researchDirections?.length)
     lines.push("研究方向：" + card.profile.researchDirections.join("；"));
-  lines.push("专业知识与观点（条目末尾「来源：」为该条依据的真实来源名称，供引用时逐字复制）：");
-  for (const k of kps) {
-    const src = sourceOf(card, k.sourceId);
-    lines.push(`[${k.id}]（${k.tag}｜来源：${src ? src.displayTitle : ""}）${k.text}`);
-  }
+  lines.push("专业知识与观点（方括号为知识编号；回答中使用某条内容时，必须在文末【引用】该编号）：");
+  for (const k of kps)
+    lines.push(`[${k.id}]（${k.tag}）${k.text}`);
   if (methods.length) {
     lines.push("研究方法：");
-    for (const m of methods) {
-      const src = sourceOf(card, m.sourceId);
-      lines.push(`[${m.id}] ${m.text}（来源：${src ? src.displayTitle : ""}）`);
-    }
+    for (const m of methods) lines.push(`[${m.id}] ${m.text}`);
   }
   if (cases.length) {
     lines.push("工程与科研案例：");
-    for (const c of cases) {
-      const src = sourceOf(card, c.sourceId);
-      lines.push(`[${c.id}] ${c.text}（来源：${src ? src.displayTitle : ""}）`);
-    }
+    for (const c of cases) lines.push(`[${c.id}] ${c.text}`);
   }
   if (card.applicationKnowledge?.length) {
     lines.push("跨场景借鉴方向（推演）：");
@@ -314,11 +306,11 @@ export function buildKnowledgePrompt(
       lines.push("- " + a.scenario + "：" + a.analysisDirection);
   }
   lines.push(
-    "输出自查（最后一步）：①正文 60–80 字、绝不超过 100 字，超了就删；②若正文使用了上文任何专业知识、观点、方法或案例，必须在回答末行输出【引用：来源1，来源2】，不可省略，来源名称逐字复制条目中的「来源：」文字；③同一观点既有期刊文献来源、又有访谈/报道来源时，只能引用期刊文献来源。",
+    "输出自查（最后一步）：①正文 60–80 字、绝不超过 100 字，超了就删；②若正文使用了上文任何专业知识、观点、方法或案例，必须在回答末行输出【引用: 编号1, 编号2】，不可省略；③同一观点既有标注「文献」的编号、又有访谈/报道类编号可支撑时，只能选「文献」编号。",
   );
   lines.push(STYLE_TEXT);
   lines.push(
-    "引用规则（硬性要求）：只要回答内容用到了上文列出的任何专业知识、研究成果、观点、方法或案例——包括以「在之前的研究中」「我们做过试验」「北京300余座桥」这类口吻引用自己的经历——就必须在回答正文后另起一行输出引用标记，格式为【引用：来源1，来源2】。来源名称必须逐字复制条目中「来源：」后的文字，例如条目写着（来源：某某期刊·某某研究（2020）），引用时就写【引用：某某期刊·某某研究（2020）】，名称一个字都不要改。最多 2 个来源，且必须对应不同来源；当同一观点既有期刊文献来源、又有访谈/报道来源时，优先引用期刊文献来源；只有与所列知识完全无关的纯常识发言才可省略引用行。禁止自行编造上文没有的来源名称、论文标题、作者、年份或链接。",
+    "引用规则（硬性要求）：只要回答内容用到了上文列出的任何专业知识、研究成果、观点、方法或案例——包括以「在之前的研究中」「我们做过试验」「北京300余座桥」这类口吻引用自己的经历——就必须在回答正文后另起一行输出【引用: 编号1, 编号2】，没有例外；只有与所列知识完全无关的纯常识发言才可省略引用行。当同一观点既有标注「文献」的编号、又有其他编号可支撑时，优先选标注「文献」的编号（它们对应实际发表的论文）。最多 2 个编号，且必须对应不同来源。编号只能从上文方括号中选，禁止自行编造编号、论文标题、作者、年份或链接。",
   );
   let prompt = lines.join("\n");
   // 超预算时按 场景借鉴 → 案例 → 方法 顺序裁剪，知识观点保留
