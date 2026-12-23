@@ -6,7 +6,6 @@ export interface StageSeat {
   targetHeight: number;
   scale: number;
   labelY: number;
-  bubbleY: number;
   lookClamp: number;
 }
 
@@ -42,7 +41,6 @@ export const LEGACY_STAGE: StageConfig = {
       targetHeight: 2.55,
       scale: 1,
       labelY: -0.25,
-      bubbleY: 3.2,
       lookClamp: 0.25,
     },
     {
@@ -51,7 +49,6 @@ export const LEGACY_STAGE: StageConfig = {
       targetHeight: 2.25,
       scale: 1,
       labelY: -0.25,
-      bubbleY: 3.2,
       lookClamp: 0.25,
     },
     {
@@ -60,7 +57,6 @@ export const LEGACY_STAGE: StageConfig = {
       targetHeight: 2.25,
       scale: 1,
       labelY: -0.25,
-      bubbleY: 3.2,
       lookClamp: 0.25,
     },
     {
@@ -69,7 +65,6 @@ export const LEGACY_STAGE: StageConfig = {
       targetHeight: 2.55,
       scale: 1,
       labelY: -0.25,
-      bubbleY: 3.2,
       lookClamp: 0.25,
     },
   ],
@@ -104,7 +99,6 @@ const domeSeat = (
   targetHeight,
   scale,
   labelY: 0.02,
-  bubbleY: FLOOR_Y + 1.32 * scale + 0.45,
   lookClamp: 0.62,
 });
 

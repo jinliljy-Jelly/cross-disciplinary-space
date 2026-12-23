@@ -788,22 +788,14 @@ export function Room({
         }
         const bubble = ui?.querySelector<HTMLElement>(".speech-" + i);
         if (bubble) {
-          const point = new T.Vector3(
-            positions[i][0],
-            seats[i].bubbleY,
-            positions[i][2],
-          ).project(camera);
-          bubble.style.left =
-            Math.max(
-              8,
-              Math.min(
-                rect.width - 280,
-                ((point.x + 1) * rect.width) / 2 - 135,
-              ),
-            ) + "px";
-          bubble.style.top =
-            Math.max(90, ((-point.y + 1) * rect.height) / 2 - 100) + "px";
-          bubble.style.right = "auto";
+          const seat = seats[i];
+          const point = new T.Vector3(...seat.position);
+          point.y += seat.targetHeight * seat.scale;
+          point.project(camera);
+          // 只定位下沿，换行、分段和引用增加的高度全部向上展开。
+          const headY = ((1 - point.y) * rect.height) / 2;
+          bubble.style.setProperty("--speech-base", headY - 16 + "px");
+          bubble.style.setProperty("--speech-x", ((point.x + 1) * rect.width) / 2 + "px");
         }
       }
       presetEnv?.update(dt, elapsed);

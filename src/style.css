@@ -230,7 +230,15 @@ header {
 }
 .speech {
   position: absolute;
-  width: 270px;
+  --speech-width: min(270px, 100% - 16px);
+  --speech-limit: 90px;
+  --speech-edge: clamp(calc(var(--speech-limit) + 64px), var(--speech-base, 38%), 100% - 8px);
+  width: var(--speech-width);
+  left: clamp(8px, var(--speech-x, 50%) - var(--speech-width) / 2, 100% - var(--speech-width) - 8px);
+  bottom: calc(100% - var(--speech-edge));
+  max-height: calc(var(--speech-edge) - var(--speech-limit));
+  overflow-y: auto;
+  overflow-wrap: anywhere;
   background: #fff;
   border: 1px solid #bca1db;
   box-shadow: 0 10px 30px #51356f18;
@@ -246,24 +254,6 @@ header {
 .speech p {
   margin: 8px 0;
   line-height: 1.8;
-}
-/* 气泡锚定在画面上部的发言带：下缘固定在角色头顶上方（62%），内容向上生长、
-   完整展示不裁剪；横向对准各成员 */
-.speech-0 {
-  left: 12%;
-  bottom: 62%;
-}
-.speech-1 {
-  left: 29%;
-  bottom: 62%;
-}
-.speech-2 {
-  left: 53%;
-  bottom: 62%;
-}
-.speech-3 {
-  left: 69%;
-  bottom: 62%;
 }
 .hover-card {
   position: absolute;
@@ -593,7 +583,7 @@ footer {
     font-size: 8px;
   }
   .speech {
-    width: 220px;
+    --speech-width: min(220px, 100% - 16px);
   }
   .records {
     width: 320px;
@@ -723,6 +713,9 @@ header {
   color: #7951b0;
 }
 @media (max-width: 800px) {
+  .speech {
+    --speech-limit: 152px;
+  }
   header {
     grid-template-columns: 1fr 1fr;
   }
