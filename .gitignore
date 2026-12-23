@@ -26,3 +26,9 @@ demo/shots/
 
 # 录音联调时的临时 WAV，属于本机测试数据
 .tmp-*.wav
+
+# Arduino 编译产物。固件源码入库，二进制不入库——
+# arduino-cli compile --output-dir out . 会生成十几 MB 的 .bin，
+# 而且完全可以从源码重新编出来。
+openapi-fw/out/
+openapi-fw/build/

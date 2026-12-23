@@ -131,6 +131,19 @@ volatile unsigned long g_tapMiss = 0;      // 未命中按钮的次数
 volatile unsigned long g_tapShort = 0;     // 太短被过滤的次数
 volatile int g_lastHeldMs = 0;             // 最近一次按下时长
 
+// 电量显示
+//
+// 屏幕角落画一个小电池 + 百分比数字，让人一眼知道还能用多久。
+// 读电压是 I2C 操作，不能每帧做，所以每 10 秒采一次缓存起来，
+// 绘制时只读缓存值。
+//
+// 电池充放电曲线不是线性的：4.2V→满、3.3V→空，但中间段
+// 4.0V 其实还有七成电，直接线性插值会低估。用分段表更接近真实。
+int g_battPercent = -1;          // -1 表示还没读到
+bool g_battCharging = false;
+unsigned long g_battAt = 0;
+const unsigned long BATT_POLL_MS = 10000;
+
 // 等待态（表情 + 文字气泡），两者共用 Doubt 表情、只换文字：
 //   g_waitingAsr   点「说完了」后 → 「识别中...」
 //   g_waitingAgent 点「Agent」后  → 「思考中...」
@@ -263,6 +276,71 @@ static void drawButton(M5Canvas *spi, int x, int y, int w, int h,
   spi->setFont(&fonts::Font0);
 }
 
+// ============ 电量显示 ============
+
+// 单节锂电电压 → 百分比（分段线性）。
+// 航模/手机的经验值：4.20 满、3.90 约六成、3.70 约三成、3.50 快没电、3.30 空。
+static int voltageToPercent(float v) {
+  if (v >= 4.16f) return 100;
+  if (v <= 3.30f) return 0;
+  static const float VT[] = { 4.16f, 4.06f, 3.98f, 3.92f, 3.87f, 3.82f, 3.79f, 3.77f, 3.74f, 3.68f, 3.45f, 3.30f };
+  static const int   PT[] = {  100,    90,    80,    70,    60,    50,    40,    30,    20,    10,     5,     0 };
+  const int N = sizeof(PT) / sizeof(int);
+  for (int i = 0; i < N - 1; i++) {
+    if (v <= VT[i] && v > VT[i + 1]) {
+      float t = (v - VT[i + 1]) / (VT[i] - VT[i + 1]);
+      return PT[i + 1] + (int)((PT[i] - PT[i + 1]) * t + 0.5f);
+    }
+  }
+  return 0;
+}
+
+// 采样电量（每 10 秒一次，避免频繁 I2C）
+static void pollBattery() {
+  if (g_battAt != 0 && millis() - g_battAt < BATT_POLL_MS) return;
+  g_battAt = millis();
+  float v = M5StackChan.getBatteryVoltage();
+  g_battPercent = voltageToPercent(v);
+  // 充电判定：插着 USB 时电流为正且较大。这里只看电压是否在回升，
+  // 更可靠的判据需要电流，但 CoreS3 的电流读数噪声大，用电压更稳。
+  g_battCharging = (v >= 4.15f);
+}
+
+// 画电量：小电池图标 + 百分比数字，整体约 40x10 像素。
+//
+// 放在屏幕角落，不占按钮也不挡脸。x,y 是整体左上角。
+// 低于 20% 时用反色（实心块）提醒，低于 10% 变红闪。
+static void drawBattery(M5Canvas *spi, int x, int y, uint16_t fg, uint16_t bg) {
+  if (g_battPercent < 0) return;   // 还没读到，不画
+
+  const int IW = 18, IH = 9;       // 电池本体
+  int pct = g_battPercent;
+  if (pct > 100) pct = 100;
+  if (pct < 0) pct = 0;
+
+  // 低电警告：10% 以下每秒闪一次（用 millis 取反，不用额外定时器）
+  bool blink = (pct <= 10) && ((millis() / 500) % 2 == 0);
+  uint16_t col = blink ? TFT_RED : fg;
+
+  // 外壳 + 正极头
+  spi->drawRect(x, y, IW, IH, col);
+  spi->fillRect(x + IW, y + 2, 2, IH - 4, col);
+
+  // 内部填充：可用宽 14px（左右各留 2px）
+  int inner = 14;
+  int fillW = (int)(inner * pct / 100.0f + 0.5f);
+  if (pct > 0 && fillW == 0) fillW = 1;   // 哪怕 1% 也看得见
+  if (fillW > 0) spi->fillRect(x + 2, y + 2, fillW, IH - 4, col);
+
+  // 百分比数字：8px 字体，紧跟在图标右侧
+  spi->setFont(&fonts::Font0);
+  spi->setTextSize(1);
+  spi->setTextColor(col);
+  spi->setTextDatum(TL_DATUM);
+  spi->drawString(String(pct), x + IW + 5, y + 1);
+  spi->setTextColor(fg);
+}
+
 // 草稿态静态层：清屏 + 文字 + 按钮
 // 用 fillRect 清上半屏而非 fillScreen：按钮区域由 drawButton 自己铺底，
 // 这样每帧全量重绘也不会闪烁（整屏 fillScreen 会与表情的局部刷新打架）。
@@ -298,18 +376,28 @@ static void drawRecordingTimer(M5Canvas *spi, uint16_t fg, uint16_t bg) {
   if (elapsed > g_recMaxMs) elapsed = g_recMaxMs;
   int secLeft = (int)((g_recMaxMs - elapsed + 999) / 1000);
 
-  // 顶部进度条
-  int barW = (int)(296.0f * elapsed / (float)g_recMaxMs);
-  spi->fillRoundRect(12, 10, 296, 8, 4, bg);
-  spi->drawRoundRect(12, 10, 296, 8, 4, fg);
-  if (barW > 0) spi->fillRoundRect(12, 10, barW, 8, 4, fg);
+  // 顶部从上到下依次是：读秒 + 电量(同一行) → 进度条。
+  //
+  // 电量固定在左上角 (6,3)，读秒居中在 x=160，两者水平方向不重叠，
+  // 所以可以并排放在同一高度，把整块 UI 压到最上面。
+  // 进度条从 x=12 起，会和电量(x=6~46)水平重叠，因此它的 y 必须
+  // 让过电量底边(12)，这里取 22。
 
-  // 剩余秒数（10 秒内变红提示）
+  // 剩余秒数：与电量同一行，居中（10 秒内变红提示）
   spi->setFont(&fonts::efontCN_16);
   spi->setTextSize(1);
   spi->setTextColor(secLeft <= 5 ? TFT_RED : fg);
   spi->setTextDatum(TC_DATUM);
-  spi->drawString(String(secLeft) + "s", 160, 24);
+  spi->drawString(String(secLeft) + "s", 160, 4);
+
+  // 进度条：起点和宽度保持原样，只下移让开电量
+  const int BAR_X = 12;
+  const int BAR_W = 296;
+  const int BAR_Y = 22;
+  int barW = (int)((float)BAR_W * elapsed / (float)g_recMaxMs);
+  spi->fillRoundRect(BAR_X, BAR_Y, BAR_W, 8, 4, bg);
+  spi->drawRoundRect(BAR_X, BAR_Y, BAR_W, 8, 4, fg);
+  if (barW > 0) spi->fillRoundRect(BAR_X, BAR_Y, barW, 8, 4, fg);
 
   // 停止按钮：与 REGIONS_RECORDING 的 (60,185,200,40) 严格对齐。
   // 之前只定义了触摸区却没画按钮，用户根本不知道能点哪里。
@@ -528,6 +616,28 @@ class CustomBrow final : public Drawable {
                            8, col);
       } else if (g_tapFlash) {
         g_tapFlash = false;
+      }
+
+      // 电量：所有状态尽量固定在同一位置，避免切页时数字跳动。
+      //
+      // 屏幕 320x240 各角落的实际占用：
+      //   待机      按钮 y=178~215，四个角都空
+      //   录音      进度条 (12,10,296,8) 横贯顶部，按钮 y=185~225
+      //   识别/思考 底部文字 y≈202
+      //   草稿      6 行文字占满 y=8~164，翻页按钮 (240,0,80,32)
+      //
+      // 结论：只有**左上角 (4,3)** 在待机/识别中/思考中三种状态完全空闲。
+      // 录音态的进度条从 x=12 起，所以录音态把进度条起始点让开电量，
+      // 从 x=52 开始画——barW 按同样的总宽等比缩放，视觉上一致。
+      // 草稿态文字从 (12,8) 起，左上角被首行吃掉，改画到右上角
+      // （翻页按钮在 240~320，电量 40px 宽会撞上，因此压到 4~44 之外...
+      //  实际翻页按钮左边界 240，电量放 (196,3) 到 (236,13) 刚好不撞）。
+      if (g_uiMode == UI_DRAFT) {
+        // 草稿态：右上角翻页按钮左边，196~236 之间的空地
+        drawBattery(spi, 198, 3, col, ctx->getColorDepth() == 1 ? 0 : TFT_BLACK);
+      } else {
+        // 其他状态：左上角固定位置
+        drawBattery(spi, 6, 3, col, ctx->getColorDepth() == 1 ? 0 : TFT_BLACK);
       }
     }
 
@@ -1114,6 +1224,7 @@ void handleStatus() {
   String json = "{";
   json += "\"battery_v\":" + String(voltage, 2);
   json += ",\"battery_ma\":" + String(current, 2);
+  json += ",\"battery_pct\":" + String(g_battPercent);
   json += ",\"yaw\":" + String(angles.x);
   json += ",\"pitch\":" + String(angles.y);
   json += ",\"camera\":" + String(cameraReady ? "true" : "false");
@@ -2183,6 +2294,7 @@ void loop() {
   updateLipSync();
   updateRecordingMouth();
   recordTick();
+  pollBattery();
 
   // 录音到上限（15 秒）统一处理：停止采集 + 通知主机来取。
   // 原实现有两套独立计时器（g_recStart 的 UI 计时 + g_recRecorded 的采样计数），

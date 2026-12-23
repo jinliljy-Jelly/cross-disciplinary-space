@@ -37,7 +37,7 @@ npm run dev
 | src/devices/                    | 网页侧的机器人桥接：WS 连接、Agent 生成、草稿推送    |
 | server/                         | Fastify AI 代理与 Tripo 模型生成，Pages 不运行此目录 |
 | server/devices/                 | 设备注册、事件回调桥、草稿推送管线                   |
-| firmware/                       | **StackChan 机器人固件**（Arduino sketch），见其 README |
+| openapi-fw/                     | **StackChan 机器人固件**（Arduino sketch），见其 README |
 | public/assets/models/           | 主应用人物模型、姿态配置和来源记录                   |
 | character/                      | 独立的人物动作实验室，在该目录安装依赖后单独启动     |
 | tests/、doc/                    | 自动化检查、产品需求和接口说明                       |
@@ -49,10 +49,22 @@ npm run dev
 两台 M5Stack CoreS3 机器人分别对应网页上的两个学生成员。**AI 全部跑在电脑上，机器人本地不跑模型**，
 它是学生的语音输入与文字确认终端。
 
-固件源码在 [`firmware/`](firmware/)，编译、烧录、接口和踩坑记录见 [`firmware/README.md`](firmware/README.md)。
+固件源码在 [`openapi-fw/`](openapi-fw/)，编译、烧录、接口和踩坑记录见
+[`openapi-fw/README.md`](openapi-fw/README.md)。
+换一台电脑怎么从零跑起来，见 [`doc/换电脑复现.md`](doc/换电脑复现.md)。
 
-运行机器人链路还需要：Windows 移动热点（`StackChan-AP`，强制 2.4GHz）、机器人连上热点、
-电脑与机器人同网段。服务端启动后会自动开启设备回调桥（7070/7072 端口）。
+运行机器人链路的前提，**四个条件缺一不可**：
+
+| 要求 | 值 | 说明 |
+|---|---|---|
+| 热点 SSID | `StackChan-AP` | 固件里写死，改名要重烧 |
+| 热点密码 | `stackchan2024` | 同上 |
+| 频段 | **2.4GHz** | ESP32-S3 不支持 5GHz |
+| 网段 | `192.168.137.0/24` | 固件把电脑 IP `192.168.137.1` 写死 |
+
+用 **Windows 移动热点**最省事——它的网段正好是 `192.168.137.0/24`。手机热点和
+Mac 热点一般不是这个网段，机器人连不上。开热点后先确认 `192.168.137.1` 存在，
+再启动服务（会同时监听 3001、7070、7072）。
 
 ## 检查与构建
 
