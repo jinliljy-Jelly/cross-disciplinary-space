@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { memoryFor } from "./memory";
 import { PROFILE_VIEWS, type ProfileView } from "./memberLibrary";
 import { roster, type LibraryRecord } from "./contracts";
 
@@ -86,28 +88,7 @@ export function LibraryPanel({
           {!records.length && (
             <p className="muted">暂无记录——讨论结束后点击「保存至资料库」沉淀成果。</p>
           )}
-          {records.map((r) => (
-            <article key={r.id} className="library-memory">
-              <small>
-                {r.projectName} · {r.savedAt.slice(0, 16).replace("T", " ")}
-              </small>
-              <p>
-                <b>话题：</b>
-                {r.topic}
-              </p>
-              {r.positions.slice(0, 3).map((x, i) => (
-                <small key={i}>· {x}</small>
-              ))}
-              <small>
-                <b>共识：</b>
-                {r.consensus}
-              </small>
-              <small>
-                <b>下一步：</b>
-                {r.next}
-              </small>
-            </article>
-          ))}
+          <MemoryList key={member} records={records} member={member} />
         </div>
       ) : (
         <div className="library-card">
@@ -157,4 +138,40 @@ export function LibraryPanel({
       )}
     </aside>
   );
+}
+
+function MemoryList({ records, member }: { records: LibraryRecord[]; member: string }) {
+  const [all, setAll] = useState(false);
+  return <>
+    {(all ? records : records.slice(0, 3)).map(r => {
+      const preview = memoryFor(r, member);
+      const date = new Date(r.savedAt);
+      return <article key={r.id} className="library-memory">
+        <div className="memory-title">
+          <strong>{r.projectName}</strong>
+          <time dateTime={r.savedAt} title={date.toLocaleString("zh-CN")}>
+            {date.toLocaleDateString("zh-CN", {month:"short", day:"numeric"})}
+          </time>
+        </div>
+        <p><b>讨论主题</b>{preview.topic}</p>
+        <p><b>协作共识</b>{preview.consensus}</p>
+        <p className="memory-task"><b>我的任务</b>{preview.task || "暂未明确个人任务"}</p>
+        {preview.tags.length > 0 && <div className="tag-row">
+          {preview.tags.map(tag => <span className="tag" key={tag}>{tag}</span>)}
+        </div>}
+        <details>
+          <summary><span>查看完整记忆</span><span>收起完整记忆</span></summary>
+          <p><b>讨论问题</b>{r.topic}</p>
+          <p><b>参与成员</b>{r.participants.join("、")}</p>
+          <strong>成员观点</strong>
+          <ul>{r.positions.map((x,i) => <li key={i}>{x}</li>)}</ul>
+          <p><b>完整共识</b>{r.consensus}</p>
+          <p><b>下一步</b>{r.next}</p>
+        </details>
+      </article>;
+    })}
+    {records.length > 3 && <button className="memory-more" aria-expanded={all} onClick={()=>setAll(!all)}>
+      {all ? "收起较早记忆" : "查看更多记忆（" + (records.length-3) + "）"}
+    </button>}
+  </>;
 }

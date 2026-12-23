@@ -1151,14 +1151,79 @@ header {
   color: #6d5c82;
 }
 .library-memory {
-  border-left: 3px solid #8f6bb5;
-  background: #faf7fd;
-  border-radius: 8px;
-  padding: 8px 10px;
-  margin: 6px 0;
+  border: 1px solid #e6dbf2;
+  border-radius: 12px;
+  padding: 13px 14px 10px;
+  margin: 10px 0;
+  background: #fcfaff;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.memory-title {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  margin-bottom: 9px;
+}
+.memory-title time {
+  font-size: 11px;
+  color: #776b85;
+  white-space: nowrap;
+}
+.library-memory p {
+  margin: 6px 0;
+}
+.library-memory b {
+  margin-right: 8px;
+  color: #685779;
+}
+.library-memory .memory-task {
+  padding: 7px 9px;
+  background: #f0eafa;
+  border-radius: 7px;
+}
+.library-memory .memory-task b {
+  color: #674198;
+}
+.library-memory .tag-row {
+  margin-top: 10px;
+}
+.library-memory .tag {
+  font-size: 11px;
+  padding: 1px 8px;
+}
+.library-memory summary {
+  cursor: pointer;
+  border-top: 1px solid #eae1f4;
+  margin-top: 10px;
+  padding-top: 8px;
+  color: #7146a4;
+  font-weight: 600;
+}
+.library-memory details:not([open]) summary span:last-child,
+.library-memory details[open] summary span:first-child {
+  display: none;
+}
+.library-memory ul {
+  margin: 4px 0;
+  padding-left: 16px;
+}
+.library-memory li + li {
+  margin-top: 5px;
+}
+.memory-more {
+  width: 100%;
+  color: #7146a4;
+  background: #f5f0fb;
+}
+@media (max-width: 800px) {
+  .records.library-panel {
+    right: 12px;
+    width: min(400px, 100% - 24px);
+    padding: 16px;
+  }
 }
 .library-knowledge {
   margin: 6px 0;

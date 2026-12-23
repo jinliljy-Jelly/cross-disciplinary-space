@@ -6,6 +6,7 @@ import { CoreModel } from "./CoreModel";
 import { presets, type ThemeChoice } from "./themes";
 import { MemberSummaryBubble } from "./MemberSummaryBubble";
 import { LibraryPanel } from "./LibraryPanel";
+import { buildMemory, recentMemories } from "./memory";
 import { PERSONAL_IDS } from "./memberLibrary";
 import { SpeechBubble, type Playback } from "./SpeechBubble";
 import { projectTopics, selectTopic, appendTopic, libraryKey } from "./contracts";
@@ -212,16 +213,7 @@ function App() {
         // P6：个人 Agent 在真实模式下携带自己最近的协作记忆（≤3 条，仅参考材料）
         const library =
           mode === "live" && PERSONAL_IDS.includes(member.id)
-            ? useStore
-                .getState()
-                .library.filter((x) => x.memberIds.includes(member.id))
-                .sort((a, b) => b.savedAt.localeCompare(a.savedAt))
-                .slice(0, 3)
-                .map((x) => ({
-                  topic: x.topic,
-                  consensus: x.consensus,
-                  next: x.next,
-                }))
+            ? recentMemories(useStore.getState().library, member.id)
             : undefined;
         const { text: rawOutput, citations } = await reply(mode, {
           member,
@@ -305,7 +297,8 @@ function App() {
         mode === "offline"
           ? localSummary(messages)
           : await requestAI("summary", { topic: original.topic, messages });
-      if (snapshot(id).messages.length === messages.length)
+      if (snapshot(id)?.activeTopicId === original.activeTopicId &&
+          snapshot(id)?.messages.length === messages.length)
         s.patch(id, (p) => ({ ...p, summary }));
     } catch (e) {
       failed.current = { id, text, to, ref };
@@ -741,6 +734,7 @@ function App() {
                 participants: p.slots
                   .filter((m): m is Member => !!m && m.kind === "ai")
                   .map((m) => m.name),
+                memory: buildMemory(p.topic, p.summary, p.messages, personalIds),
                 positions: p.summary.positions,
                 consensus: p.summary.consensus,
                 next: p.summary.next,

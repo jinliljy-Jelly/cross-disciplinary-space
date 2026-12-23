@@ -179,16 +179,18 @@ export function buildPersonalPrompt(
       lines.push("- " + topic + consensus);
     }
   }
-  if (memories.length) lines.push(formatMemories(memories));
+  const memoryIndex = lines.length;
   lines.push(STYLE_TEXT);
   lines.push("输出自查：正文 60–80 字、绝不超过 100 字，超了就删。");
-  let prompt = lines.join("\n");
-  if (prompt.length > MAX_PERSONAL_CHARS) {
-    const cut = prompt.indexOf("协作记忆");
-    const styleAt = prompt.indexOf("对话风格");
-    if (cut > 0 && styleAt > cut) prompt = prompt.slice(0, cut).trimEnd() + "\n" + prompt.slice(styleAt);
+  // 先保留最近的记忆，超出预算时逐条移除较早记录。
+  while (memories.length) {
+    const candidate = [...lines];
+    candidate.splice(memoryIndex, 0, formatMemories(memories));
+    const prompt = candidate.join("\n");
+    if (prompt.length <= MAX_PERSONAL_CHARS) return prompt;
+    memories.pop();
   }
-  return prompt;
+  return lines.join("\n");
 }
 
 function sourceOf(card: Card, sourceId: string): Source | undefined {

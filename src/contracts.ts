@@ -26,13 +26,20 @@ export interface Message {
   autoMention?: boolean;
   citations?: Citation[];
 }
+export interface MemoryPreview {
+  topic: string;
+  consensus: string;
+  members: Record<string, { task: string; tags: string[] }>;
+}
 export interface Summary {
+  memory?: MemoryPreview;
   positions: string[];
   consensus: string;
   next: string;
 }
 /** 协作记忆记录（P6）：一次讨论的成果，存入参与讨论的个人 Agent 的 L4 */
 export interface LibraryRecord {
+  memory?: MemoryPreview;
   id: string;
   /** 参与讨论的个人 Agent 的 member.id（一份存储、按人隔离） */
   memberIds: string[];
