@@ -231,7 +231,7 @@ header {
 .speech {
   position: absolute;
   width: 270px;
-  max-height: 32vh;
+  max-height: 28vh;
   overflow-y: auto;
   background: #fff;
   border: 1px solid #bca1db;
@@ -249,22 +249,23 @@ header {
   margin: 8px 0;
   line-height: 1.8;
 }
-/* 气泡置于画面顶部发言带（横向对准各成员、限高 32vh），不再遮挡角色头部 */
+/* 气泡锚定在画面上部的发言带：下缘固定在角色头顶上方（62%），内容向上生长，
+   横向对准各成员；超长内容在气泡内滚动，不做字符串截断 */
 .speech-0 {
   left: 12%;
-  top: 6%;
+  bottom: 62%;
 }
 .speech-1 {
   left: 29%;
-  top: 6%;
+  bottom: 62%;
 }
 .speech-2 {
   left: 53%;
-  top: 6%;
+  bottom: 62%;
 }
 .speech-3 {
   left: 69%;
-  top: 6%;
+  bottom: 62%;
 }
 .hover-card {
   position: absolute;
