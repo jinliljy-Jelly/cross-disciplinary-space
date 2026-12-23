@@ -2,14 +2,30 @@
 
 两台实体机器人运行同一份固件。**不需要为每台改配置再分别编译**——固件启动时会自己探测身份。
 
-> 当前版本 **v10-touchfix**（2026-12-22），两台机器人均已真机验证。
+> 当前版本 **v11-battery**（2026-12-23），两台机器人均已真机验证。
 >
-> 与上一版（v9-audio）的差别：
-> - 触摸事件上报改成入队 + 独立任务，不再阻塞主循环
-> - 点击判定不再依赖瞬时边沿，改用 `isPressed()` 驱动状态机
+> 与 v10-touchfix 的差别：
+> - 屏幕左上角新增电量显示（电池图标 + 百分比）
+> - 录音态布局调整：读秒移到进度条上方，与电量并排
+>
+> v10-touchfix（2026-12-22）相对 v9-audio：
+> - 触摸事件上报改成入队 + 独立任务，不再阻塞主循环（峰值 649ms → 14ms）
+> - 点击判定不再依赖瞬时边沿，改用 `isPressed()` 驱动状态机（命中 10/10）
 > - 修复状态串味：回待机后不清等待标志，导致再点录音显示"识别中"
->
-> 实测：主循环峰值从 649ms 降到 14ms，触摸命中 10/10。
+
+## 电量显示
+
+屏幕左上角画一个小电池 + 百分比，所有状态都在同一位置，只有草稿态让位到右上角
+（那里是翻页按钮的地盘）。
+
+- 每 10 秒读一次电压（I2C 操作，不能每帧做），绘制只读缓存值
+- 电压转百分比用分段线性表，比线性插值准——锂电放电曲线不是直线，
+  4.0V 其实还有七成电
+- ≤10% 变红闪烁
+- `GET /status` 里的 `battery_pct` 是同一个值，可以从电脑直接核对
+
+录音态顶部三者从上到下是：电量(左上角) + 读秒(居中，同一行) → 进度条。
+读秒原本在进度条下方，挪上来是为了给电量腾位置，同时保持进度条的起点和宽度不变。
 
 ## 一句话说明
 
@@ -60,15 +76,20 @@
 # 清代理，否则 arduino-cli 可能走代理卡住
 Remove-Item Env:NO_PROXY,Env:no_proxy,Env:HTTP_PROXY,Env:HTTPS_PROXY,Env:http_proxy,Env:https_proxy -EA SilentlyContinue
 
-$env:ARDUINO_DIRECTORIES_DATA="D:\stackchan\arduino\data"
-$env:ARDUINO_DIRECTORIES_USER="D:\stackchan\arduino\user"
+# 指向 arduino-cli 的数据目录和用户目录（换电脑后路径可能不同）
+$env:ARDUINO_DIRECTORIES_DATA="<你的路径>\arduino\data"
+$env:ARDUINO_DIRECTORIES_USER="<你的路径>\arduino\user"
 
-# 在 openapi-fw 目录（含 .ino 和 config.h）编译
+# 在 openapi-fw 目录里编译
+cd openapi-fw
 arduino-cli.exe compile --fqbn m5stack:esp32:m5stack_cores3 --output-dir out .
 ```
 
-仓库里的 `firmware/` 目录就是编译输入的副本。如果在本机 `D:\stackchan\openapi-fw\` 开发，
-复制过去即可；也可以直接在仓库的 `firmware/` 目录里编译。
+**目录名必须和 `.ino` 同名**——这是 Arduino 的硬规定，`openapi-fw/openapi-fw.ino` 才能编译。
+所以仓库里这个目录叫 `openapi-fw` 而不是 `firmware`，改名会导致
+`Can't open sketch: main file missing`。
+
+编译产物（`out/`、`build/`）已被 `.gitignore` 忽略，不入库——从源码能重新编出来。
 
 ## 烧录
 
