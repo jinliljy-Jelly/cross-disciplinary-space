@@ -17,3 +17,4 @@ test-results/
 character/*.zip
 character/backups/
 character/delivery/
+_dev.log
