@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { splitSpeech } from "../src/speech";
+import { paginateSpeech, speechDuration, splitSpeech } from "../src/speech";
 import { libraryKey } from "../src/contracts";
 import { buildPersonalPrompt } from "../server/knowledge";
 
@@ -52,4 +52,30 @@ test("P6 无协作记忆时学生 prompt 不含该区块", () => {
   const p = buildPersonalPrompt("chen", []);
   assert.ok(p);
   assert.ok(!p!.includes("协作记忆（你参与过"));
+});
+
+test("分页：保留能同屏的三个内容块，超限时按原顺序组合", () => {
+  const fits = (parts: string[]) => parts.join("").length <= 7;
+  const three = ["甲", "中间较长", "乙"];
+  assert.deepEqual(paginateSpeech(three, fits), [three]);
+  assert.deepEqual(paginateSpeech(["一二三", "四五六七", "八"], fits),
+    [["一二三", "四五六七"], ["八"]]);
+  assert.deepEqual(paginateSpeech(["第一段很长", "第二段", "末段"], fits),
+    [["第一段很长"], ["第二段", "末段"]]);
+});
+
+test("分页：末页为引用预留空间，单段按句号、逗号、行末依次切分", () => {
+  const fits = (parts: string[], last: boolean) => parts.join("").length <= (last ? 6 : 8);
+  assert.deepEqual(paginateSpeech(["一二三", "四五六七"], fits), [["一二三"], ["四五六七"]]);
+  const text = "甲乙。丙丁，戊己庚辛壬癸一二三四五六七八九";
+  const pages = paginateSpeech([text], fits);
+  assert.deepEqual(pages.slice(0, 3), [["甲乙。"], ["丙丁，"], ["戊己庚辛壬癸一二"]]);
+  assert.equal(pages.flat().join(""), text);
+});
+
+test("分页：极小高度仍保留原文，停留时间在 3～7 秒内", () => {
+  assert.deepEqual(paginateSpeech(["内容"], () => false), [["内容"]]);
+  assert.equal(speechDuration(["短句"]), 3000);
+  assert.equal(speechDuration(["中".repeat(80)]), 5100);
+  assert.equal(speechDuration(["长".repeat(200)]), 7000);
 });

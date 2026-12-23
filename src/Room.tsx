@@ -774,6 +774,8 @@ export function Room({
       };
       const rect = container.getBoundingClientRect();
       const ui = container.parentElement;
+      const summary = ui?.querySelector<HTMLElement>(".summary");
+      let summaryBottom = rect.height;
       for (let i = 0; i < 4; i++) {
         const label = new T.Vector3(
           positions[i][0],
@@ -786,18 +788,25 @@ export function Room({
           anchor.style.top = ((-label.y + 1) * rect.height) / 2 + "px";
           anchor.style.visibility = label.z > 1 ? "hidden" : "visible";
         }
-        const bubble = ui?.querySelector<HTMLElement>(".speech-" + i);
-        if (bubble) {
+        const bubbles = ui?.querySelectorAll<HTMLElement>(".speech-" + i);
+        if ((summary && slots[i]) || bubbles?.length) {
           const seat = seats[i];
           const point = new T.Vector3(...seat.position);
           point.y += seat.targetHeight * seat.scale;
           point.project(camera);
           // 只定位下沿，换行、分段和引用增加的高度全部向上展开。
           const headY = ((1 - point.y) * rect.height) / 2;
-          bubble.style.setProperty("--speech-base", headY - 16 + "px");
-          bubble.style.setProperty("--speech-x", ((point.x + 1) * rect.width) / 2 + "px");
+          const base = headY - 16;
+          if (slots[i] && point.z <= 1 && Math.abs(point.x) <= 1) {
+            summaryBottom = Math.min(summaryBottom, base);
+          }
+          bubbles?.forEach((bubble) => {
+            bubble.style.setProperty("--speech-base", base + "px");
+            bubble.style.setProperty("--speech-x", ((point.x + 1) * rect.width) / 2 + "px");
+          });
         }
       }
+      summary?.style.setProperty("--summary-bottom", Math.floor(summaryBottom) + "px");
       presetEnv?.update(dt, elapsed);
       renderer.render(scene, camera);
     });

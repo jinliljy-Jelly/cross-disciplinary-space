@@ -7,7 +7,7 @@ import { presets, type ThemeChoice } from "./themes";
 import { MemberSummaryBubble } from "./MemberSummaryBubble";
 import { LibraryPanel } from "./LibraryPanel";
 import { PERSONAL_IDS } from "./memberLibrary";
-import { splitSpeech } from "./speech";
+import { SpeechBubble, type Playback } from "./SpeechBubble";
 import { projectTopics, selectTopic, appendTopic, libraryKey } from "./contracts";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -89,14 +89,13 @@ function App() {
     [libOpen, setLibOpen] = useState(false),
     [libMember, setLibMember] = useState("chen"),
     [saveState, setSaveState] = useState<"" | "saved" | "dup" | "fail">(""),
-    [bubbleCitations, setBubbleCitations] = useState<Citation[]>([]),
+    [playback, setPlayback] = useState<Playback | null>(null),
     [target, setTarget] = useState(""),
     [reference, setReference] = useState(""),
     [mode, setMode] = useState<Mode>(DEMO_ONLY ? "offline" : "live"),
     [busy, setBusy] = useState(false),
     [speaker, setSpeaker] = useState(""),
     [thinking, setThinking] = useState(false),
-    [bubble, setBubble] = useState(""),
     [error, setError] = useState(""),
     [hover, setHover] = useState<string | null>(null),
     [loading, setLoading] = useState("正在布置讨论空间…"),
@@ -130,7 +129,7 @@ function App() {
     setNewTopic(false);
     setHover(null);
     setSpeaker("");
-    setBubble("");
+    setPlayback(null);
     setThinking(false);
     setTarget("");
     setReference("");
@@ -140,11 +139,15 @@ function App() {
     setBusy(running.current.has(s.active));
     clearTimeout(hoverTimer.current);
     generation.current++;
-  }, [s.active]);
+  }, [s.active, p?.activeTopicId]);
+  // 页面切换或成员离席时也要释放等待中的发言队列。
+  useEffect(() => playback?.finish, [playback]);
+  useEffect(() => {
+    if (playback && !p?.slots.some((m) => m?.id === speaker)) playback.finish();
+  }, [playback, speaker, p?.slots]);
   function snapshot(id: string) {
     return useStore.getState().projects.find((p) => p.id === id)!;
   }
-  const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
   async function show(
     id: string,
     m: Member,
@@ -169,13 +172,12 @@ function App() {
     if (active.current === id) {
       setSpeaker(m.id);
       setThinking(false);
-      setBubble(text);
-      setBubbleCitations(citations ?? []);
-      await pause(Math.min(6500, 1500 + text.length * 35));
-      if (active.current === id) {
+      await new Promise<void>((finish) => {
+        setPlayback({ text, citations: citations ?? [], finish });
+      });
+      if (active.current === id && snapshot(id)?.activeTopicId === current.activeTopicId) {
         setSpeaker("");
-        setBubble("");
-        setBubbleCitations([]);
+        setPlayback(null);
       }
     }
   }
@@ -199,11 +201,11 @@ function App() {
     try {
       if (me && !opening) await show(id, me, text, "statement", ref);
       for (const member of members) {
+        if (snapshot(id).activeTopicId !== original.activeTopicId) return;
         if (!snapshot(id).slots.includes(member)) continue;
         if (active.current === id) {
           setSpeaker(member.id);
           setThinking(true);
-          setBubble("正在思考…");
         }
         const explain = member.kind === "user";
         const history = snapshot(id).messages;
@@ -314,7 +316,7 @@ function App() {
       if (active.current === id) {
         setBusy(false);
         setSpeaker("");
-        setBubble("");
+        setPlayback(null);
         setThinking(false);
       }
     }
@@ -371,9 +373,14 @@ function App() {
   }
   function hovering(id: string | null) {
     clearTimeout(hoverTimer.current);
-    if (id === "dog")
+    if (hover === "dog") {
+      // 从桌面模型移向上方摘要时，允许指针短暂穿过画布。
+      if (id !== "dog") {
+        hoverTimer.current = setTimeout(() => setHover(id), 450);
+      }
+    } else if (id === "dog") {
       hoverTimer.current = setTimeout(() => setHover("dog"), 250);
-    else setHover(id);
+    } else setHover(id);
   }
   return (
     <main>
@@ -671,35 +678,19 @@ function App() {
           )}
         </div>
       ))}
-      {bubble && idx >= 0 && hover !== String(idx) && (
+      {thinking && idx >= 0 && hover !== String(idx) && (
         <div className={"speech speech-" + idx}>
-          <small>
-            {current?.name} ·{" "}
-            {thinking
-              ? "思考中"
-              : target === "me"
-                ? "AI 辅助解释"
-                : "AI / 发言"}
-          </small>
-          {splitSpeech(bubble).map((part, i) => (
-            <p key={i} className="speech-part">
-              {part}
-            </p>
-          ))}
-          {bubbleCitations.length > 0 && (
-            <div className="speech-citations">
-              {bubbleCitations.slice(0, 2).map((c) =>
-                c.url ? (
-                  <a key={c.id} href={c.url} target="_blank" rel="noreferrer">
-                    📎 {c.displayTitle}
-                  </a>
-                ) : (
-                  <span key={c.id}>📎 {c.displayTitle}</span>
-                ),
-              )}
-            </div>
-          )}
+          <small>{current?.name} · 思考中</small>
+          <p className="speech-part">正在思考…</p>
         </div>
+      )}
+      {playback && idx >= 0 && (
+        <SpeechBubble
+          playback={playback}
+          slot={idx}
+          hidden={hover === String(idx)}
+          title={current?.name + " · " + (target === "me" ? "AI 辅助解释" : "AI / 发言")}
+        />
       )}
       {hover && hover !== "dog" && p.slots[Number(hover)] && (
         <MemberSummaryBubble
@@ -712,18 +703,25 @@ function App() {
         />
       )}
       {hover === "dog" && (
-        <section className="summary">
+        <section
+          className="summary"
+          data-speaker={idx >= 0 ? (idx < 2 ? "left" : "right") : undefined}
+          onPointerOver={() => clearTimeout(hoverTimer.current)}
+          onPointerLeave={() => hovering(null)}
+        >
           <small>会议摘要 · {busy ? "更新中" : "当前进度"}</small>
           <h3>从不同专业，看同一个问题</h3>
-          <div className="summary-lines">
-            {p.summary.positions.map((x, i) => (
-              <p key={i}>{x}</p>
-            ))}
+          <div className="summary-content">
+            <div className="summary-lines">
+              {p.summary.positions.map((x, i) => (
+                <p key={i}>{x}</p>
+              ))}
+            </div>
+            <label>共识</label>
+            <p>{p.summary.consensus}</p>
+            <label>下一步</label>
+            <p>{p.summary.next}</p>
           </div>
-          <label>共识</label>
-          <p>{p.summary.consensus}</p>
-          <label>下一步</label>
-          <p>{p.summary.next}</p>
           <button
             className="purple save-library"
             disabled={busy || personalIds.length === 0 || librarySaved}
@@ -759,7 +757,7 @@ function App() {
           </button>
           {(librarySaved || saveState === "saved") && (
             <small className="save-hint">
-              已存入在场个人 Agent 的 L4 协作记忆，刷新后仍在，下次讨论将作为参考材料。
+              已存入在场个人 Agent 的 L4 协作记忆，刷新后仍可用。
             </small>
           )}
         </section>

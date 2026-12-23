@@ -228,7 +228,8 @@ header {
   color: #816195;
   font-size: 12px;
 }
-.speech {
+.speech,
+.speech-slot {
   position: absolute;
   --speech-width: min(270px, 100% - 16px);
   --speech-limit: 90px;
@@ -237,6 +238,54 @@ header {
   left: clamp(8px, var(--speech-x, 50%) - var(--speech-width) / 2, 100% - var(--speech-width) - 8px);
   bottom: calc(100% - var(--speech-edge));
   max-height: calc(var(--speech-edge) - var(--speech-limit));
+  z-index: 8;
+}
+.speech-slot {
+  container-type: size;
+  height: 100%;
+  pointer-events: none;
+}
+.speech-slot > .speech {
+  width: 100%;
+  max-height: 100%;
+  bottom: 0;
+  left: 0;
+  pointer-events: auto;
+  transition: opacity 100ms ease;
+}
+/* 高度紧张时先收紧留白，给正文和末页来源腾出空间。 */
+@container (max-height: 180px) {
+  .speech-slot > .speech {
+    padding: 5px 10px;
+  }
+  .speech-slot .speech-part {
+    margin: 3px 0;
+    padding: 3px 6px;
+    line-height: 1.4;
+  }
+  .speech-slot .speech-citations {
+    margin-top: 3px;
+    padding-top: 3px;
+    gap: 2px;
+  }
+}
+.speech-leaving {
+  opacity: 0;
+}
+.speech-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  line-height: 16px;
+}
+.speech-page {
+  margin-left: 6px;
+  white-space: nowrap;
+}
+.speech-citations[hidden] {
+  display: none;
+}
+.speech {
   overflow-y: auto;
   overflow-wrap: anywhere;
   background: #fff;
@@ -244,7 +293,6 @@ header {
   box-shadow: 0 10px 30px #51356f18;
   border-radius: 14px;
   padding: 15px;
-  z-index: 8;
   font-size: 13px;
 }
 .speech small {
@@ -283,34 +331,71 @@ header {
   font-size: 10px;
 }
 .summary {
+  --summary-top: 92px;
   position: absolute;
+  top: var(--summary-top);
   left: 50%;
-  top: 57%;
   transform: translateX(-50%);
-  width: 340px;
-  max-height: 35vh;
+  width: min(840px, 100% - 32px);
+  max-height: max(100px, var(--summary-bottom, 38vh) - var(--summary-top));
+  display: flex;
+  flex-direction: column;
   overflow: auto;
   z-index: 12;
   background: #fffffff5;
   border: 1px solid #c6b2de;
   border-radius: 14px;
-  padding: 20px;
-  box-shadow: 0 12px 40px #51356f25;
-  font-size: 11px;
+  padding: 14px 20px;
+  box-shadow: 0 10px 30px #51356f25;
+  font-size: 12px;
 }
 .summary h3 {
-  font-size: 14px;
+  font-size: 15px;
+  margin: 4px 0 8px;
 }
 .summary small,
 .summary label {
   color: #855bad;
 }
+.summary-content {
+  min-height: 64px;
+  scrollbar-width: thin;
+  scrollbar-color: #bba4d8 transparent;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
 .summary p {
-  line-height: 1.7;
+  line-height: 1.55;
+  margin: 2px 0 6px;
 }
 .summary-lines {
-  max-height: 110px;
-  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 18px;
+}
+@media (min-width: 801px) {
+  .summary[data-speaker] {
+    width: min(580px, 48%);
+  }
+  .summary[data-speaker="left"] {
+    left: 74%;
+  }
+  .summary[data-speaker="right"] {
+    left: 26%;
+  }
+}
+@media (max-width: 800px) {
+  .summary {
+    --summary-top: 152px;
+    padding: 8px 12px;
+  }
+  .summary-content {
+    flex: none;
+    overflow: visible;
+  }
+  .summary-lines {
+    grid-template-columns: 1fr;
+  }
 }
 .records {
   position: absolute;
@@ -582,7 +667,8 @@ footer {
   .name-tag small {
     font-size: 8px;
   }
-  .speech {
+  .speech,
+  .speech-slot {
     --speech-width: min(220px, 100% - 16px);
   }
   .records {
@@ -713,7 +799,8 @@ header {
   color: #7951b0;
 }
 @media (max-width: 800px) {
-  .speech {
+  .speech,
+  .speech-slot {
     --speech-limit: 152px;
   }
   header {

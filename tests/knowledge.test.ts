@@ -201,3 +201,12 @@ test("离线模式：zhou/li 的离线回答标注为示例，不冒充真实模
   assert.ok(zhou.includes("离线"));
   assert.ok(li.includes("离线"));
 });
+
+test("文末引用按提示词的编号解析，拒绝跨成员和虚构编号", () => {
+  const result = extractCitations("节点疲劳。【引用: nie-kp15, nie-kp15, fake-kp1】", "zhou");
+  assert.equal(result.text, "节点疲劳。");
+  assert.deepEqual(result.citations.map(c => c.sourceId), ["n8"]);
+  assert.equal(extractCitations("【引用：nie-kp15】", "li").citations.length, 0);
+  const ref = selectRefs("li")!.kps[0];
+  assert.equal(extractCitations("【引用：" + ref.id + "】", "li").citations[0].sourceId, ref.sourceId);
+});

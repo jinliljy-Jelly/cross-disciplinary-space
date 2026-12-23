@@ -345,7 +345,7 @@ function normSourceName(s: string): string {
   return s.replace(/[^\w\u4e00-\u9fa5A-Za-z]/g, "");
 }
 
-// P7：解析模型输出的【引用：来源1，来源2】标记（兼容内联 [编号]）→ 程序解析出真实来源。
+// P7：解析【引用：编号1，编号2】（兼容来源名和内联 [编号]）→ 程序解析出真实来源。
 // 来源名称必须能匹配注入时列出过的条目来源（逐字或包含关系）；
 // 模型编造的来源名称/文献信息一律丢弃；按来源去重，最多两条不同来源。
 export function extractCitations(
@@ -387,6 +387,12 @@ export function extractCitations(
   while ((m = marker.exec(text))) {
     for (const raw of m[1].split(/[，,、\s]+/)) {
       if (!raw.trim()) continue;
+      // 提示词要求返回知识编号，只在当前成员的可引用条目内解析。
+      const ref = refById(sel, raw.replace(/^\[|\]$/g, ""));
+      if (ref) {
+        if (!pairs.some((x) => x.ref.sourceId === ref.sourceId)) pairs.push({ ref });
+        continue;
+      }
       const sid = matchSource(raw);
       if (!sid || pairs.some((x) => x.ref.sourceId === sid)) continue;
       // 来源名匹配：该来源下优先取「文献」条目作为代表

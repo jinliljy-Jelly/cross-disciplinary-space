@@ -14,3 +14,52 @@ export function splitSpeech(text: string, maxParts = 3): string[] {
     parts.push(sentences.slice(i, i + per).join(""));
   return parts.slice(0, maxParts);
 }
+
+type Fits = (parts: string[], last: boolean) => boolean;
+
+export function speechDuration(parts: string[]) {
+  return Math.min(7000, Math.max(3000, 1500 + parts.join("").length * 45));
+}
+
+// 先保留完整段落，只有单段放不下时才按标点或可见行末拆开。
+export function paginateSpeech(parts: string[], fits: Fits): string[][] {
+  const pending = [...parts];
+  const pages: string[][] = [];
+  while (pending.length) {
+    const page: string[] = [];
+    while (pending.length && page.length < 3) {
+      if (!fits([...page, pending[0]], pending.length === 1)) break;
+      page.push(pending.shift()!);
+    }
+    if (page.length) {
+      pages.push(page);
+      continue;
+    }
+
+    const text = pending[0];
+    const chars = Array.from(text);
+    // 极小视口下只让无法再拆分的末页滚动，前面的正文仍正常翻页。
+    if (
+      !fits([chars[0]], false) ||
+      (pending.length === 1 && fits([text], false) && !fits([chars[chars.length - 1]], true))
+    ) {
+      pages.push([pending.shift()!]);
+      continue;
+    }
+    let lo = 1,
+      hi = chars.length - 1;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (fits([chars.slice(0, mid).join("")], false)) lo = mid;
+      else hi = mid - 1;
+    }
+    const prefix = chars.slice(0, lo).join("");
+    const cut =
+      prefix.search(/[。！？；!?;][^。！？；!?;]*$/) + 1 ||
+      prefix.search(/[，、,：:][^，、,：:]*$/) + 1 ||
+      prefix.length;
+    pages.push([text.slice(0, cut)]);
+    pending[0] = text.slice(cut);
+  }
+  return pages;
+}
