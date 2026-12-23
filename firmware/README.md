@@ -35,7 +35,22 @@
 | `.110` 已被占 | `stu-b` / `192.168.137.111` / `stackchan-b` | lin |
 
 屏幕开机时会显示自己的身份和 MAC 后两字节。所以**先开机的是 A，后开机的是 B**。
-两台都要连同一个热点 `StackChan-AP`（Windows 移动热点，强制 2.4GHz）。
+
+## 网络要求（写死在固件里，改一个就要重烧）
+
+| 要求 | 值 | `config.h` 里对应 |
+|---|---|---|
+| SSID | `StackChan-AP` | `WIFI_SSID` |
+| 密码 | `stackchan2024` | `WIFI_PASSWORD` |
+| 频段 | **2.4GHz** | 无宏，ESP32-S3 硬件限制，不支持 5GHz |
+| 机器人 IP 段 | `192.168.137.x` | `STATIC_IP` / `GATEWAY_IP` / `DNS_IP` |
+| 电脑 IP | `192.168.137.1` | `CALLBACK_HOST` |
+
+**Windows 移动热点的默认网段正好是 `192.168.137.0/24`**，所以用它不用改任何东西。
+换成手机热点、路由器 WiFi、Mac 热点时，上面几项通常全都不对，必须改 `config.h` 重烧两台。
+
+`STATIC_IP` 和 `MDNS_NAME` 实际值会被开机自动探测覆盖（见上一节），
+但 `CALLBACK_HOST` 不会被覆盖——它决定了机器人把事件推给谁，换电脑网段变了就要改。
 
 ## 编译
 
