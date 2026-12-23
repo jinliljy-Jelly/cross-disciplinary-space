@@ -137,6 +137,21 @@ def main() -> None:
             # 不裁掉的话 whisper 容易在开头幻想出一句无关的话。
             vad_filter=True,
             vad_parameters={"min_silence_duration_ms": 300},
+            # 强制简体输出。
+            #
+            # whisper 的 language="zh" 只表示"中文"，**不分简繁**——它把
+            # 两者当成同一语言的书写变体，训练语料里繁简都有，最后吐哪种
+            # 取决于这段音频匹配到哪类语料，跟是哪台机器人无关。
+            # 实测同一句话不加提示会输出"你是誰"，加了就变成"你是谁"。
+            #
+            # prompt 必须**短**。试过更长的写法：
+            #     "以下是普通话的句子，请使用简体中文转写。"
+            # 对正常长度的句子没问题，但遇到短促/低质量的录音时，
+            # 模型会顺着 prompt 的语境往下编，把内容带偏：
+            #     短录音 test-rec.wav：无提示→"试试"，长提示→空
+            #     短录音 raw.wav     ：无提示→"你好"，长提示→"您好４４。"
+            # 换成这两个字的短提示后，三段测试音频的输全部正确。
+            initial_prompt="简体中文",
         )
         text = "".join(seg.text for seg in segments).strip()
     except Exception as e:
