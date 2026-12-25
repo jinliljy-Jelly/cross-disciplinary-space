@@ -7,7 +7,6 @@ export interface StageSeat {
   targetHeight: number;
   scale: number;
   labelY: number;
-  bubbleY: number;
   lookClamp: number;
 }
 
@@ -60,10 +59,10 @@ export const DISCUSSION_STAGE_DATA = {
     topY: 1.15,
   },
   seats: [
-    { position: [-3, 0, 1.25] as [number, number, number], yaw: 0, targetHeight: 2.55, scale: 1, labelY: -0.25, bubbleY: 3.2, lookClamp: 0.62 },
-    { position: [-1.55, 0, -0.85] as [number, number, number], yaw: 0, targetHeight: 2.55, scale: 1, labelY: -0.25, bubbleY: 3.2, lookClamp: 0.62 },
-    { position: [1.55, 0, -0.85] as [number, number, number], yaw: 0, targetHeight: 2.55, scale: 1, labelY: -0.25, bubbleY: 3.2, lookClamp: 0.62 },
-    { position: [3, 0, 1.25] as [number, number, number], yaw: 0, targetHeight: 2.55, scale: 1, labelY: -0.25, bubbleY: 3.2, lookClamp: 0.62 },
+    { position: [-3, 0, 1.25] as [number, number, number], yaw: 0, targetHeight: 2.55, scale: 1, labelY: -0.25, lookClamp: 0.62 },
+    { position: [-1.55, 0, -0.85] as [number, number, number], yaw: 0, targetHeight: 2.55, scale: 1, labelY: -0.25, lookClamp: 0.62 },
+    { position: [1.55, 0, -0.85] as [number, number, number], yaw: 0, targetHeight: 2.55, scale: 1, labelY: -0.25, lookClamp: 0.62 },
+    { position: [3, 0, 1.25] as [number, number, number], yaw: 0, targetHeight: 2.55, scale: 1, labelY: -0.25, lookClamp: 0.62 },
   ],
   camera: {
     position: [0, 3.5, 14] as [number, number, number],

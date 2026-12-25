@@ -1,11 +1,17 @@
+import { allowAutoMention, filterAutoMention } from "./autoMention";
 import { Composer } from "./scene/Composer";
 import type { SceneSpec } from "./scene/spec";
 import { DEMO_ONLY } from "./config";
+import { memberMemory, useStudentSpeech } from "./devices/useStudentSpeech";
+import { StudentPanel } from "./StudentPanel";
 import { CoreModel } from "./CoreModel";
 import { presets, type ThemeChoice } from "./themes";
 import { MemberSummaryBubble } from "./MemberSummaryBubble";
-import { projectTopics, selectTopic, appendTopic } from "./contracts";
-import { connectDeviceBridge } from "./devices/bridge";
+import { LibraryPanel } from "./LibraryPanel";
+import { buildMemory } from "./memory";
+import { PERSONAL_IDS } from "./memberLibrary";
+import { SpeechBubble, type Playback } from "./SpeechBubble";
+import { projectTopics, selectTopic, appendTopic, libraryKey } from "./contracts";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Room } from "./Room";
@@ -16,6 +22,8 @@ import {
   responders,
   roster,
   uid,
+  type Citation,
+  type LibraryRecord,
   type Member,
   type Message,
 } from "./contracts";
@@ -81,14 +89,17 @@ function App() {
     [topic, setTopic] = useState(""),
     [manage, setManage] = useState<number | null>(null),
     [records, setRecords] = useState(false),
+    [libOpen, setLibOpen] = useState(false),
+    [libMember, setLibMember] = useState("chen"),
+    [saveState, setSaveState] = useState<"" | "saved" | "dup" | "fail">(""),
+    [playback, setPlayback] = useState<Playback | null>(null),
     [target, setTarget] = useState(""),
     [reference, setReference] = useState(""),
     [mode, setMode] = useState<Mode>(DEMO_ONLY ? "offline" : "live"),
     [busy, setBusy] = useState(false),
     [speaker, setSpeaker] = useState(""),
     [thinking, setThinking] = useState(false),
-    [bubble, setBubble] = useState(""),
-    [notice, setNotice] = useState(""),
+    [studentQueue, setStudentQueue] = useState<Message[]>([]),
     [error, setError] = useState(""),
     [hover, setHover] = useState<string | null>(null),
     [loading, setLoading] = useState("正在布置讨论空间…"),
@@ -113,7 +124,7 @@ function App() {
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
-  const generation = useRef(0);
+
   useEffect(() => {
     void s.init();
   }, []);
@@ -122,98 +133,157 @@ function App() {
     setNewTopic(false);
     setHover(null);
     setSpeaker("");
-    setBubble("");
+    setPlayback(null);
+    setStudentQueue([]);
     setThinking(false);
     setTarget("");
     setReference("");
     setRecords(false);
     setManage(null);
     setError("");
+    failed.current = null;
     setBusy(running.current.has(s.active));
     clearTimeout(hoverTimer.current);
-    generation.current++;
-  }, [s.active]);
-
-  // 学生点机器人上的「Agent」→ 用网页已有的 reply() 生成发言 → 推到机器人屏幕确认。
-  // 只在挂载时连一次；内部读到的是最新的项目状态，不依赖闭包里的旧值。
+  }, [s.active, p?.activeTopicId]);
+  // 页面切换或成员离席时也要释放等待中的发言队列。
+  useEffect(() => playback?.finish, [playback]);
   useEffect(() => {
-    if (!s.ready) return;
-    return connectDeviceBridge({
-      snapshot: () => {
-        const p = useStore.getState().projects.find((x) => x.id === active.current);
-        if (!p) return null;
-        return { topic: p.topic, messages: p.messages, slots: p.slots };
-      },
-      mode: () => mode,
-      onPushed: ({ text }) => {
-        // 草稿只是推到了机器人屏幕上、等学生确认，**还不是**已发出的发言，
-        // 所以不占头顶气泡（那会让人以为他已经说了）。走底部提示，6 秒自动收起。
-        setNotice(`已把草稿推到机器人屏幕，等待确认：${text}`);
-        setTimeout(() => setNotice(""), 6000);
-      },
-      onError: ({ message }) => {
-        setError(message);
-      },
-      // 学生在机器人上点了「发送」：草稿得到确认，落成他的一条发言。
-      onDraftSent: ({ memberId, text }) => {
-        const id = active.current;
-        const p = useStore.getState().projects.find((x) => x.id === id);
-        const member = p?.slots.find((m): m is Member => !!m && m.id === memberId);
-        if (!p || !member) {
-          setError(`机器人确认了「${text}」，但讨论里没有成员 ${memberId}`);
-          return;
-        }
-        void show(id, member, text, "statement");
-        setNotice("");
-      },
-      // 学生在机器人上说完话：识别结果直接进当前话题的对话。
-      // 与 Agent 那条路不同，这里没有草稿、不需要确认——他说的就是他说的。
-      // 走 show() 而不是直接写 store，这样头顶气泡、说话状态和自动消失的
-      // 节奏与网页内发言完全一致。
-      onTranscript: ({ memberId, text }) => {
-        const id = active.current;
-        const p = useStore.getState().projects.find((x) => x.id === id);
-        const member = p?.slots.find((m): m is Member => !!m && m.id === memberId);
-        if (!p || !member) {
-          setError(`识别到「${text}」，但讨论里没有成员 ${memberId}，请先在网页上安排`);
-          return;
-        }
-        void show(id, member, text, "statement");
-      },
-      onTranscriptFailed: ({ message }) => {
-        setError(`录音识别失败：${message}`);
-      },
+    if (playback && !p?.slots.some((m) => m?.id === speaker)) playback.finish();
+  }, [playback, speaker, p?.slots]);
+
+  const summarizingJobs = useRef(new Set<string>());
+  const speech = useStudentSpeech(p, mode, (message) => {
+    setStudentQueue((queue) => [...queue, message]);
+    const id = active.current;
+    // 若正在自动讨论，轮次结束后统一整理，避免每条发言重复请求。
+    if (!running.current.has(id)) void summarizeStudent(id);
+    else studentUpdates.current.add(id);
+  });
+  const studentUpdates = useRef(new Set<string>());
+  const [summarizing, setSummarizing] = useState(new Set<string>());
+  async function summarizeStudent(id: string) {
+    if (summarizingJobs.current.has(id)) {
+      studentUpdates.current.add(id);
+      return;
+    }
+    summarizingJobs.current.add(id);
+    setSummarizing(new Set(summarizingJobs.current));
+    try {
+      await summarize(id);
+    } catch (err) {
+      if (active.current === id) {
+        failed.current = null;
+        setError("发言已保存，摘要更新失败。" + (err as Error).message);
+      }
+    } finally {
+      summarizingJobs.current.delete(id);
+      setSummarizing(new Set(summarizingJobs.current));
+      if (!running.current.has(id) && studentUpdates.current.has(id)) void summarizeStudent(id);
+    }
+  }
+  async function summarize(id: string) {
+    studentUpdates.current.delete(id);
+    const original = snapshot(id);
+    if (!original) return;
+    const messages = original.messages;
+    const ideas = messages
+      .filter((m) => m.kind === "statement")
+      .map((m) => ({
+        id: m.id,
+        title: m.text.slice(0, 60),
+        sourceMessageIds: [m.id],
+        status: "proposed" as const,
+      }));
+    s.patch(id, (p) => ({
+      ...p,
+      ideas,
+      relations: messages
+        .filter((m) => m.reference)
+        .map((m) => ({
+          source: m.reference!,
+          target: m.id,
+          type: "supplement" as const,
+        })),
+    }));
+    if (mode === "live") {
+      const extracted = await requestAI("ideas", {
+        topic: original.topic,
+        messages,
+      });
+      if (snapshot(id)?.messages !== messages) return;
+      s.patch(id, (p) => ({
+        ...p,
+        ideas: extracted.ideas.map(
+          (x: { title: string; sourceMessageIds: string[] }) => ({
+            id: uid(),
+            ...x,
+            status: "proposed" as const,
+          }),
+        ),
+      }));
+    }
+    const summary =
+      mode === "offline"
+        ? localSummary(messages)
+        : await requestAI("summary", { topic: original.topic, messages });
+    if (snapshot(id)?.messages === messages)
+      s.patch(id, (p) => ({ ...p, summary }));
+  }
+
+  // 学生发言立即入库，等当前轮次和气泡播放结束后再按顺序展示。
+  useEffect(() => {
+    const next = studentQueue[0];
+    if (busy || playback) return;
+    if (!next) {
+      setSpeaker("");
+      return;
+    }
+    setStudentQueue((queue) => queue.slice(1));
+    if (!p?.messages.includes(next) || !p.slots.some((m) => m?.id === next.author.id)) return;
+    setSpeaker(next.author.id);
+    function finish() {
+      setPlayback((current) => current?.finish === finish ? null : current);
+    }
+    setPlayback({
+      text: next.text,
+      citations: [],
+      finish,
     });
-  }, [s.ready, mode]);
+  }, [busy, playback, studentQueue, p?.messages, p?.slots]);
+
   function snapshot(id: string) {
     return useStore.getState().projects.find((p) => p.id === id)!;
   }
-  const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
   async function show(
     id: string,
     m: Member,
     text: string,
     kind: Message["kind"],
     ref?: string,
+    autoMention?: boolean,
+    citations?: Citation[],
   ) {
     const current = snapshot(id);
-    if (!current.slots.some((x) => x === m)) return;
+    if (!current?.slots.some((x) => x === m)) return;
     const message: Message = {
       id: uid(),
       author: { ...m },
       text,
       kind,
       reference: ref,
+      ...(autoMention ? { autoMention: true } : {}),
+      ...(citations?.length ? { citations } : {}),
     };
     s.patch(id, (p) => ({ ...p, messages: [...p.messages, message] }));
     if (active.current === id) {
       setSpeaker(m.id);
       setThinking(false);
-      setBubble(text);
-      await pause(Math.min(6500, 1500 + text.length * 35));
-      if (active.current === id) {
+      await new Promise<void>((finish) => {
+        setPlayback({ text, explanation: kind === "explanation", citations: citations ?? [], finish });
+      });
+      if (active.current === id && snapshot(id)?.activeTopicId === current.activeTopicId) {
         setSpeaker("");
-        setBubble("");
+        setPlayback(null);
       }
     }
   }
@@ -225,6 +295,7 @@ function App() {
     opening = false,
   ) {
     if (running.current.has(id)) return;
+    if (active.current === id) setPlayback(null);
     running.current.add(id);
     if (active.current === id) setBusy(true);
     const original = snapshot(id);
@@ -237,36 +308,44 @@ function App() {
     try {
       if (me && !opening) await show(id, me, text, "statement", ref);
       for (const member of members) {
+        if (snapshot(id).activeTopicId !== original.activeTopicId) return;
         if (!snapshot(id).slots.includes(member)) continue;
         if (active.current === id) {
           setSpeaker(member.id);
           setThinking(true);
-          setBubble("正在思考…");
         }
         const explain = member.kind === "user";
         const history = snapshot(id).messages;
-        const output = await reply(mode, {
+        const { text: rawOutput, citations } = await reply(mode, {
           member,
           topic: original.topic,
           text,
           messages: history,
           explain,
           discipline: me?.discipline || "通识",
+          library: memberMemory(mode, member.id),
         });
+        if (snapshot(id).activeTopicId !== original.activeTopicId) return;
+        const allowed = !!me && snapshot(id).slots.includes(me) &&
+          allowAutoMention(snapshot(id).messages, opening);
+        const output = explain ? rawOutput : filterAutoMention(rawOutput, allowed);
+        const automatic = !explain && allowed && output.includes("@我");
         await show(
           id,
           member,
           output,
           explain ? "explanation" : "statement",
           ref,
+          automatic,
+          citations,
         );
         if (
-          !explain &&
-          output.includes("@我") &&
+          automatic &&
+          snapshot(id).activeTopicId === original.activeTopicId &&
           me &&
           snapshot(id).slots.includes(me)
         ) {
-          const explanation = await reply(mode, {
+          const { text: explanation } = await reply(mode, {
             member: me,
             topic: original.topic,
             text: output,
@@ -274,62 +353,22 @@ function App() {
             explain: true,
             discipline: me.discipline,
           });
+          if (snapshot(id).activeTopicId !== original.activeTopicId) return;
           await show(id, me, explanation, "explanation");
         }
       }
-      const messages = snapshot(id).messages;
-      const ideas = messages
-        .filter((m) => m.kind === "statement")
-        .map((m) => ({
-          id: m.id,
-          title: m.text.slice(0, 60),
-          sourceMessageIds: [m.id],
-          status: "proposed" as const,
-        }));
-      s.patch(id, (p) => ({
-        ...p,
-        ideas,
-        relations: messages
-          .filter((m) => m.reference)
-          .map((m) => ({
-            source: m.reference!,
-            target: m.id,
-            type: "supplement" as const,
-          })),
-      }));
-      if (mode === "live") {
-        const extracted = await requestAI("ideas", {
-          topic: original.topic,
-          messages,
-        });
-        if (snapshot(id).messages.length === messages.length)
-          s.patch(id, (p) => ({
-            ...p,
-            ideas: extracted.ideas.map(
-              (x: { title: string; sourceMessageIds: string[] }) => ({
-                id: uid(),
-                ...x,
-                status: "proposed" as const,
-              }),
-            ),
-          }));
-      }
-      const summary =
-        mode === "offline"
-          ? localSummary(messages)
-          : await requestAI("summary", { topic: original.topic, messages });
-      if (snapshot(id).messages.length === messages.length)
-        s.patch(id, (p) => ({ ...p, summary }));
+      await summarize(id);
     } catch (e) {
       failed.current = { id, text, to, ref };
       if (active.current === id)
         setError((e as Error).message + "。可重试，或切换离线演示。");
     } finally {
       running.current.delete(id);
+      if (studentUpdates.current.has(id)) void summarizeStudent(id);
       if (active.current === id) {
         setBusy(false);
         setSpeaker("");
-        setBubble("");
+        setPlayback(null);
         setThinking(false);
       }
     }
@@ -348,9 +387,20 @@ function App() {
     }
   }, [p?.id, s.ready]);
   if (!p) return <div className="boot">共构 · 正在打开空间</div>;
+  const panelMember = p.slots.find((m) => m?.id === speech.panel);
+  const updating = busy || summarizing.has(p.id);
   const me = p.slots.find((m) => m?.kind === "user");
   const current = p.slots.find((m) => m?.id === speaker);
   const idx = p.slots.findIndex((m) => m?.id === speaker);
+  // P6：在场个人 Agent 与当前讨论的协作记忆保存状态（实时，随话题切换自动复位）
+  const personalIds = p.slots
+    .filter((m): m is Member => !!m && PERSONAL_IDS.includes(m.id))
+    .map((m) => m.id);
+  const librarySaved = s.library.some(
+    (x) =>
+      libraryKey(x.projectId, x.topicId, x.memberIds) ===
+      libraryKey(p.id, p.activeTopicId || "initial", personalIds),
+  );
   function updateMember(m: Member | null) {
     try {
       s.patch(p!.id, (p) => replaceMember(p, manage!, m));
@@ -361,21 +411,30 @@ function App() {
     }
   }
   function send() {
-    if (!me || !p?.draft.trim() || busy) return;
+    if (!p?.draft.trim() || busy) return;
     if (target && !p.slots.some((m) => m?.id === target)) {
       setError("成员已离场，请重新选择");
       return;
     }
     const text = p.draft;
+    // @成员名 路由：文本中 @ 了谁，就由谁回答（优先于下拉选择）
+    const mentioned = p.slots.find(
+      (m): m is Member => !!m && m.kind === "ai" && text.includes("@" + m.name),
+    );
     s.patch(p.id, (p) => ({ ...p, draft: "" }));
-    void round(p.id, text, target, reference);
+    void round(p.id, text, mentioned ? mentioned.id : target, reference);
     setReference("");
   }
   function hovering(id: string | null) {
     clearTimeout(hoverTimer.current);
-    if (id === "dog")
+    if (hover === "dog") {
+      // 从桌面模型移向上方摘要时，允许指针短暂穿过画布。
+      if (id !== "dog") {
+        hoverTimer.current = setTimeout(() => setHover(id), 450);
+      }
+    } else if (id === "dog") {
       hoverTimer.current = setTimeout(() => setHover("dog"), 250);
-    else setHover(id);
+    } else setHover(id);
   }
   const marsDomeBase = p.sceneSpec?.environment.basePreset === "mars-dome";
   return (
@@ -417,6 +476,7 @@ function App() {
           <span className="status-dot" />
           {me ? "参与中" : "旁观中"}
           <span>{p.slots.filter(Boolean).length} / 4</span>
+          <button onClick={() => setLibOpen(!libOpen)}>资料库 ▤</button>
           <button onClick={() => setRecords(!records)}>发言记录 ☰</button>
         </div>
         {import.meta.env.VITE_BRANCH_TAG && (
@@ -442,11 +502,11 @@ function App() {
         </button>
         {topicMenu && (
           <section className="topic-menu" aria-label="讨论问题列表">
-            <small>{busy ? "当前轮次结束后可切换问题" : "项目讨论问题"}</small>
+            <small>{updating ? "本轮讨论和摘要更新完成后可切换问题" : "项目讨论问题"}</small>
             {projectTopics(p).map((t) => (
               <button
                 key={t.id}
-                disabled={busy}
+                disabled={updating}
                 onClick={() => {
                   s.patch(p.id, (p) => selectTopic(p, t.id));
                   setReference("");
@@ -460,7 +520,7 @@ function App() {
             ))}
             <button
               className="add-topic"
-              disabled={busy}
+              disabled={updating}
               onClick={() => {
                 setTopicTitle("");
                 setNewTopic(true);
@@ -478,7 +538,7 @@ function App() {
             className="modal"
             onSubmit={(e) => {
               e.preventDefault();
-              if (!topicTitle.trim() || busy) return;
+              if (!topicTitle.trim() || updating) return;
               s.patch(p.id, (p) => appendTopic(p, topicTitle));
               setReference("");
               setTarget("");
@@ -506,7 +566,7 @@ function App() {
               <button
                 type="submit"
                 className="purple"
-                disabled={!topicTitle.trim() || busy}
+                disabled={!topicTitle.trim() || updating}
               >
                 新增并切换
               </button>
@@ -657,26 +717,45 @@ function App() {
           ) : (
             <span className={"name-tag " + (m.id === speaker ? "active" : "")}>
               {m.name}
-              <small>
+              <small
+                title={
+                  m.kind === "ai"
+                    ? ["zhou", "li"].includes(m.id)
+                      ? "基于公开学术资料构建的 AI 模拟角色，非院士本人"
+                      : "AI 模拟成员"
+                    : undefined
+                }
+              >
                 {m.discipline}
                 {m.kind === "ai" ? " · AI" : ""}
               </small>
+              {PERSONAL_IDS.includes(m.id) && (
+                <button className="student-trigger" aria-label={m.name + "发言"}
+                  aria-expanded={speech.panel === m.id}
+                  onClick={() => {
+                    setHover(null);
+                    speech.setPanel(speech.panel === m.id ? "" : m.id);
+                  }}>
+                  {speech.states[m.id]?.phase === "draft" ? "查看草稿" : "发言"}
+                </button>
+              )}
             </span>
           )}
         </div>
       ))}
-      {bubble && idx >= 0 && hover !== String(idx) && (
+      {thinking && idx >= 0 && hover !== String(idx) && (
         <div className={"speech speech-" + idx}>
-          <small>
-            {current?.name} ·{" "}
-            {thinking
-              ? "思考中"
-              : target === "me"
-                ? "AI 辅助解释"
-                : "AI / 发言"}
-          </small>
-          <p>{bubble}</p>
+          <small>{current?.name} · 思考中</small>
+          <p className="speech-part">正在思考…</p>
         </div>
+      )}
+      {playback && idx >= 0 && (
+        <SpeechBubble
+          playback={playback}
+          slot={idx}
+          hidden={hover === String(idx)}
+          title={current?.name + " · " + (playback.explanation ? "AI 辅助解释" : "发言")}
+        />
       )}
       {hover && hover !== "dog" && p.slots[Number(hover)] && (
         <MemberSummaryBubble
@@ -689,19 +768,76 @@ function App() {
         />
       )}
       {hover === "dog" && (
-        <section className="summary">
-          <small>会议摘要 · {busy ? "更新中" : "当前进度"}</small>
+        <section
+          className="summary"
+          data-speaker={idx >= 0 ? (idx < 2 ? "left" : "right") : undefined}
+          onPointerOver={() => clearTimeout(hoverTimer.current)}
+          onPointerLeave={() => hovering(null)}
+        >
+          <small>会议摘要 · {updating ? "更新中" : "当前进度"}</small>
           <h3>从不同专业，看同一个问题</h3>
-          <div className="summary-lines">
-            {p.summary.positions.map((x, i) => (
-              <p key={i}>{x}</p>
-            ))}
+          <div className="summary-content">
+            <div className="summary-lines">
+              {p.summary.positions.map((x, i) => (
+                <p key={i}>{x}</p>
+              ))}
+            </div>
+            <label>共识</label>
+            <p>{p.summary.consensus}</p>
+            <label>下一步</label>
+            <p>{p.summary.next}</p>
           </div>
-          <label>共识</label>
-          <p>{p.summary.consensus}</p>
-          <label>下一步</label>
-          <p>{p.summary.next}</p>
+          <button
+            className="purple save-library"
+            disabled={updating || personalIds.length === 0 || librarySaved}
+            onClick={async () => {
+              if (!personalIds.length) {
+                setSaveState("fail");
+                return;
+              }
+              const record: LibraryRecord = {
+                id: uid(),
+                memberIds: personalIds,
+                projectId: p.id,
+                projectName: p.name,
+                topicId: p.activeTopicId || "initial",
+                topic: p.topic,
+                savedAt: new Date().toISOString(),
+                participants: p.slots
+                  .filter((m): m is Member => !!m && m.kind === "ai")
+                  .map((m) => m.name),
+                memory: buildMemory(p.topic, p.summary, p.messages, personalIds),
+                positions: p.summary.positions,
+                consensus: p.summary.consensus,
+                next: p.summary.next,
+              };
+              const ok = await s.saveToLibrary(record);
+              setSaveState(ok ? "saved" : "dup");
+            }}
+          >
+            {librarySaved
+              ? "本场讨论已保存 ✓"
+              : saveState === "fail"
+                ? "无个人 Agent 在场，无法保存"
+                : "保存至资料库"}
+          </button>
+          {(librarySaved || saveState === "saved") && (
+            <small className="save-hint">
+              已存入在场个人 Agent 的 L4 协作记忆，刷新后仍可用。
+            </small>
+          )}
         </section>
+      )}
+      {libOpen && (
+        <LibraryPanel
+          member={libMember}
+          onSelect={setLibMember}
+          onClose={() => setLibOpen(false)}
+          library={s.library}
+          activeMemberIds={p.slots
+            .filter((m): m is Member => !!m)
+            .map((m) => m.id)}
+        />
       )}
       {records && (
         <aside className="records">
@@ -723,6 +859,19 @@ function App() {
                 </blockquote>
               )}
               <p>{m.text}</p>
+              {m.citations?.length ? (
+                <div className="speech-citations">
+                  {m.citations.slice(0, 2).map((c) =>
+                    c.url ? (
+                      <a key={c.id} href={c.url} target="_blank" rel="noreferrer">
+                        📎 {c.displayTitle}
+                      </a>
+                    ) : (
+                      <span key={c.id}>📎 {c.displayTitle}</span>
+                    ),
+                  )}
+                </div>
+              ) : null}
               {me && (
                 <button
                   onClick={() => {
@@ -739,8 +888,13 @@ function App() {
       )}
       <footer>
         <div className="hint">◎ 将鼠标停留在桌面模型上，查看讨论进展</div>
-        {me ? (
+        {me || p.slots.every(Boolean) ? (
           <div className="composer">
+            {!me && (
+              <div className="reference">
+                主持人模式 · 四位 Agent 已入座，提问将转达全组
+              </div>
+            )}
             {reference && (
               <div className="reference">
                 引用 ·{" "}
@@ -793,17 +947,14 @@ function App() {
           </button>
         )}
       </footer>
-      {notice && (
-        <div className="notice" role="status">
-          {notice}
-          <button onClick={() => setNotice("")}>×</button>
-        </div>
+      {panelMember && (
+        <StudentPanel key={panelMember.id} member={panelMember} speech={speech} />
       )}
       {(error || s.error) && (
         <div className="error" role="alert">
           {error || s.error}
           <button onClick={() => setError("")}>×</button>
-          {error && (
+          {error && failed.current && (
             <button
               onClick={() => {
                 setError("");

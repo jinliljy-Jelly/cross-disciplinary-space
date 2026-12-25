@@ -5,7 +5,7 @@ export default defineConfig(({ mode }) => {
     base: env.VITE_DEMO_ONLY === "true" ? "/cross-disciplinary-space/" : "./",
     server: {
       proxy: {
-        "/api": env.VITE_PROXY_TARGET || "http://127.0.0.1:3001",
+        "/api": { target: env.VITE_PROXY_TARGET || "http://127.0.0.1:3001", ws: true },
       },
       port: Number(env.VITE_DEV_PORT || 5173),
       strictPort: true,

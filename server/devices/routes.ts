@@ -20,6 +20,7 @@
 import fastifyWebsocket from "@fastify/websocket";
 import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import { z } from "zod";
+import { StudentSessions } from "./studentSessions";
 import { randomUUID } from "node:crypto";
 import { DeviceRegistry, type IncomingEvent } from "./registry";
 import { dispatch, emotionCommand, speechCommand, uiCommand } from "./client";
@@ -147,6 +148,7 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
   const asr = opts.asr ?? engineFromEnv();
   const fetchImpl = opts.fetchImpl ?? fetch;
   const sockets = new Set<WsLike>();
+  const sessions = new StudentSessions(registry, fetchImpl, paginate);
 
   /**
    * 每台设备上一次「Agent」的时间戳，用来跨标签页去重。
@@ -193,7 +195,9 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
     if (event === "record.end") {
       registry.releaseLock(deviceId);
       if (opts.pipeline) {
-        void opts.pipeline.handleRecordEnd(deviceId).catch(() => {
+        const result = opts.pipeline.handleRecordEnd(deviceId);
+        void sessions.transcribe(deviceId, result);
+        void result.catch(() => {
           /* 闭环内部已通过 onFailure 上报，这里只防未捕获拒绝 */
         });
       }
@@ -203,15 +207,7 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
     // 生成一段发言，推到屏幕上由他确认。与录音路并列，终点相同。
     // 产物只是一份草稿——方向不对可以退回录音用自己的话说。
     if (event === "agent.request") {
-      // 学生没想好说什么，点了「Agent」。
-      // 生成发言是网页端的事（src/ai.ts 的 reply()），服务端只负责
-      // 把这件事通知出去；网页算好后调 pushDraft 把文字送回屏幕。
-      //
-      // 但网页端可能开着多个标签页，每个标签页都连着 WebSocket、
-      // 都各自有一份去重集合——广播出去后它们会**同时**生成、同时推草稿，
-      // 屏幕上几段文字互相覆盖，看起来就像「内容没发过来」。
-      // 网页侧的去重只在单个标签页内有效，所以这里必须按设备抢占：
-      // 同一次点击只放行一个标签页。
+      // 旧版管线的回调也按设备去重。
       const now = Date.now();
       const last = agentRequests.get(deviceId) ?? 0;
       if (now - last < AGENT_REQUEST_DEDUPE_MS) return;
@@ -234,6 +230,12 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
 
   // 广播：registry 的任何状态变化都推给所有网页连接
   registry.subscribe((message) => {
+    if (message.kind === "device.state") sessions.connectivity(message.device.id, message.device.online);
+    if (message.kind === "device.event") {
+      if (message.event === "record.start" || message.event === "agent.request")
+        latestDrafts.delete(message.deviceId);
+      sessions.deviceEvent(message.deviceId, message.event);
+    }
     const data = JSON.stringify(message);
     for (const ws of sockets) {
       try {
@@ -245,7 +247,10 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
   });
 
   // 定时清理离线设备（每 10 秒扫一次）
-  const sweeper = setInterval(() => registry.sweep(), 10_000);
+  const sweeper = setInterval(() => {
+    registry.sweep();
+    sessions.sweep();
+  }, 10_000);
   // 不让这个定时器拖住进程退出（测试里尤其重要）
   sweeper.unref?.();
 
@@ -357,16 +362,14 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
     // 收到任何事件都算心跳，避免设备还在用但被判离线
     registry.heartbeat(device.id);
 
-    const event = touch.type as DeviceEventType;
+    const event = (touch.type === "record.full" ? "record.end" : touch.type) as DeviceEventType;
     const payload: Record<string, unknown> = { x: touch.x, y: touch.y, mode: touch.mode };
 
     // 学生点了「发送」：把待确认草稿的正文一并带出去。
     //
-    // 设备只在事件里回一个名字，不带正文；正文是网页当初推下来的，
-    // 由服务端在 POST /draft 时记下（latestDrafts）。并进 payload 而不是
-    // 另发一条广播——否则网页会收到两次 draft.send，一次有正文一次没有。
+    // 固件只回传按钮名。优先核对发言会话，兼容原有 POST /draft 的客户端。
     if (event === "draft.send") {
-      const draft = latestDrafts.get(device.id);
+      const draft = sessions.confirmDevice(device.id) ?? latestDrafts.get(device.id);
       if (!draft) {
         // 服务重启过、或设备上还留着旧草稿。不猜内容，让网页明确提示。
         return res.code(409).send({ error: "这台设备上没有待确认的草稿，请重新生成" });
@@ -412,6 +415,12 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
       });
     }
 
+    if (body.event === "draft.send") {
+      const draft = sessions.confirmDevice(body.deviceId) ?? latestDrafts.get(body.deviceId);
+      if (!draft) return res.code(409).send({ error: "没有待确认的草稿" });
+      latestDrafts.delete(body.deviceId);
+      body.payload = { text: draft.text };
+    }
     const event: IncomingEvent = {
       // 缺 eventId 时用 deviceId+事件+时间戳兜底，仍能防住同一次点击的重发
       eventId: body.eventId ?? `${body.deviceId}:${body.event}:${Date.now()}`,
@@ -422,6 +431,7 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
 
     // receive 返回 false 表示重复事件，直接 200 吞掉（幂等）
     const accepted = registry.receive(event);
+    if (!accepted) return { ok: true, accepted };
     opts.onEvent?.({ ...event, memberId: device.memberId });
 
     await handleEvent(body.deviceId, body.event as DeviceEventType);
@@ -443,63 +453,64 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
     });
   }
 
-  app.post(
-    "/api/v1/devices/:id/audio",
-    { bodyLimit: AUDIO_BODY_LIMIT },
-    async (req, res) => {
-      const id = (req.params as { id: string }).id;
-      const device = registry.get(id);
-      if (!device) return res.code(404).send({ error: "设备未注册" });
+  // 浏览器录音与设备共用 WAV 校验和 ASR，浏览器结果只交给发起页。
+  async function transcribe(req: FastifyRequest, res: FastifyReply, id?: string) {
+    const device = id ? registry.get(id) : undefined;
+    if (id && !device) return res.code(404).send({ error: "设备未注册" });
+    // 可接受两种上传方式：
+    //   1. 原始二进制（Content-Type: audio/wav）—— 推荐，省掉 base64 的 33% 膨胀
+    //   2. JSON { audio: base64 } —— 老固件兼容
+    const wav = extractWav(req);
+    if (!wav) return res.code(400).send({ error: "没有收到音频数据" });
 
-      // 可接受两种上传方式：
-      //   1. 原始二进制（Content-Type: audio/wav）—— 推荐，省掉 base64 的 33% 膨胀
-      //   2. JSON { audio: base64 } —— 老固件兼容
-      const wav = extractWav(req);
-      if (!wav) return res.code(400).send({ error: "没有收到音频数据" });
+    const inspected = inspectWav(wav);
+    if (!inspected.ok) {
+      return res.code(400).send({ error: "音频格式不符合要求", detail: inspected.error });
+    }
+    if (isTooShort(inspected.info)) {
+      return res.code(400).send({ error: "录音太短，请按住说完再松手" });
+    }
+    if (isTooLong(inspected.info)) {
+      return res.code(400).send({ error: "录音超过时长上限" });
+    }
 
-      const inspected = inspectWav(wav);
-      if (!inspected.ok) {
-        return res.code(400).send({ error: "音频格式不符合要求", detail: inspected.error });
-      }
-      if (isTooShort(inspected.info)) {
-        return res.code(400).send({ error: "录音太短，请按住说完再松手" });
-      }
-      if (isTooLong(inspected.info)) {
-        return res.code(400).send({ error: "录音超过时长上限" });
-      }
-
-      if (!asr.available()) {
-        return res.code(503).send({
-          error: "语音识别尚未配置，可先用文字输入",
-          engine: asr.name,
-        });
-      }
-
-      const result = await asr.transcribe(wav, { language: "zh" });
-      if (!result.ok || !result.transcript) {
-        return res.code(422).send({
-          error: result.message ?? "没听清，再说一次",
-          reason: result.error,
-        });
-      }
-
-      const text = result.transcript.text;
-      // 回填网页 draft：走调用方注入的回调，避免设备层直接耦合业务状态
-      opts.onTranscript?.({
-        deviceId: id,
-        memberId: device.memberId,
-        text,
-        durationMs: inspected.info.durationMs,
+    if (!asr.available()) {
+      return res.code(503).send({
+        error: "语音识别尚未配置，可先用文字输入",
+        engine: asr.name,
       });
+    }
 
-      return {
-        ok: true,
-        text,
-        durationMs: inspected.info.durationMs,
-        elapsedMs: result.transcript.elapsedMs,
-      };
-    },
-  );
+    const result = await asr.transcribe(wav, { language: "zh" });
+    if (!result.ok || !result.transcript) {
+      return res.code(422).send({
+        error: result.message ?? "没听清，再说一次",
+        reason: result.error,
+      });
+    }
+
+    const text = result.transcript.text;
+    // 回填网页 draft：走调用方注入的回调，避免设备层直接耦合业务状态
+    if (device && id) opts.onTranscript?.({
+      deviceId: id,
+      memberId: device.memberId,
+      text,
+      durationMs: inspected.info.durationMs,
+    });
+
+    return {
+      ok: true,
+      text,
+      durationMs: inspected.info.durationMs,
+      elapsedMs: result.transcript.elapsedMs,
+    };
+  }
+
+  app.post("/api/v1/voice/transcribe", { bodyLimit: AUDIO_BODY_LIMIT },
+    (req, res) => transcribe(req, res));
+  app.post("/api/v1/devices/:id/audio", { bodyLimit: AUDIO_BODY_LIMIT },
+    (req, res) => transcribe(req, res, (req.params as { id: string }).id));
+
 
   // ───────────────────────── 查询与订阅 ─────────────────────────
 
@@ -534,6 +545,7 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
       // @fastify/websocket v11 直接把 socket 交给 handler（不再有 .socket）
       const ws = conn as unknown as WsLike;
       const detach = attachSocket(ws);
+      ws.on("message", (data) => sessions.receive(ws, String(data)));
       ws.on("close", () => detach());
       ws.on("error", () => detach());
     });
@@ -558,6 +570,7 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
       /* 忽略 */
     }
     return () => {
+      sessions.detach(ws);
       sockets.delete(ws);
     };
   }

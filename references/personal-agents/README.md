@@ -69,7 +69,15 @@ schema（memberIds / topic / positions / consensus / next），保存方案不�
 5. **项目经验引用**：讨论话题命中成员项目主题时（如校园交通 → A 的共享交通
    项目），prompt 中该项目卡片可供 Agent 自然引用自己的参与与经验。
 
-## 4. 协作记忆保存与展示方案（最小闭环，沿用 P2 设计）
+## 4. 协作记忆保存与展示方案（P6 已实现）
+
+> **状态（P6）**：Dexie  新增  表（ 多值索引）；
+> 总结区「保存至资料库」按钮复用现有 Summary 直接落库（ 去重）；
+> 刷新恢复经 init 加载；下一次讨论客户端随 reply 请求携带成员最近 ≤3 条记录
+> （ 可选字段），服务端注入 prompt 标注为参考材料。完整闭环验证见
+> [../p6-p7-live-verification.md](../p6-p7-live-verification.md)。
+
+原方案（沿用 P2 设计）：
 
 闭环：进入研究空间 → 参与讨论 → 生成总结 → 点击保存至个人资料库 → L4 新增记录。
 保存动作复用现有 Summary（离线 `localSummary` / 在线 `requestAI("summary")`），

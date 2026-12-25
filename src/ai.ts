@@ -1,6 +1,13 @@
 import { DEMO_ONLY } from "./config";
-import type { Member, Message, Summary } from "./contracts";
+import type { Citation, Member, Message, Summary } from "./contracts";
 export type Mode = "offline" | "live";
+/** 个人 Agent 最近协作记忆的精简形态（随请求携带，仅作服务端参考材料） */
+export interface MemoryBrief {
+  topic?: string;
+  consensus?: string;
+  next?: string;
+  positions?: string[];
+}
 export interface ReplyInput {
   member: Member;
   topic: string;
@@ -8,6 +15,8 @@ export interface ReplyInput {
   messages: Message[];
   explain: boolean;
   discipline: string;
+  /** P6：该成员最近 ≤3 条协作记忆（仅个人 Agent 携带） */
+  library?: MemoryBrief[];
 }
 export function offlineReply(i: ReplyInput): string {
   if (i.explain)
@@ -43,20 +52,28 @@ export function localSummary(messages: Message[]): Summary {
     next: "比较耳朵摆动方案，验证机械安全与用户感受",
   };
 }
-export async function requestAI(task: string, input: unknown) {
+export async function requestAI(task: string, input: unknown, signal?: AbortSignal) {
   if (DEMO_ONLY) throw Error("离线演示不提供在线 AI 服务");
   const r = await fetch("/api/v1/ai/" + task, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
-    signal: AbortSignal.timeout(45000),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(45000)]) : AbortSignal.timeout(45000),
   });
   const d = await r.json();
   if (!r.ok) throw Error(d.error || "AI 服务暂不可用");
   return d;
 }
-export async function reply(mode: Mode, i: ReplyInput) {
-  return DEMO_ONLY || mode === "offline"
-    ? offlineReply(i)
-    : (await requestAI(i.explain ? "explain" : "reply", i)).text;
+export interface ReplyResult {
+  text: string;
+  /** P7：院士侧由服务端从知识编号解析出的真实来源（≤2 条） */
+  citations?: Citation[];
+}
+export async function reply(mode: Mode, i: ReplyInput, signal?: AbortSignal): Promise<ReplyResult> {
+  if (DEMO_ONLY || mode === "offline") return { text: offlineReply(i) };
+  const d = await requestAI(i.explain ? "explain" : "reply", i, signal);
+  return {
+    text: d.text,
+    citations: Array.isArray(d.citations) ? d.citations : undefined,
+  };
 }

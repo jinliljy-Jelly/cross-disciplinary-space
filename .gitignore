@@ -32,3 +32,4 @@ demo/shots/
 # 而且完全可以从源码重新编出来。
 openapi-fw/out/
 openapi-fw/build/
+_dev.log
