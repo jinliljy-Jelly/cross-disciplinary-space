@@ -60,7 +60,11 @@ export async function requestAI(task: string, input: unknown, signal?: AbortSign
     body: JSON.stringify(input),
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(45000)]) : AbortSignal.timeout(45000),
   });
-  const d = await r.json();
+  const d = await r.json().catch(() => null);
+  if (!d || typeof d !== "object" || Array.isArray(d))
+    throw Error(
+      `AI 后端响应异常（HTTP ${r.status}），请检查服务是否已启动、端口是否被占用`,
+    );
   if (!r.ok) throw Error(d.error || "AI 服务暂不可用");
   return d;
 }
