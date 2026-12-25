@@ -52,13 +52,13 @@ export function localSummary(messages: Message[]): Summary {
     next: "比较耳朵摆动方案，验证机械安全与用户感受",
   };
 }
-export async function requestAI(task: string, input: unknown) {
+export async function requestAI(task: string, input: unknown, signal?: AbortSignal) {
   if (DEMO_ONLY) throw Error("离线演示不提供在线 AI 服务");
   const r = await fetch("/api/v1/ai/" + task, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
-    signal: AbortSignal.timeout(45000),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(45000)]) : AbortSignal.timeout(45000),
   });
   const d = await r.json();
   if (!r.ok) throw Error(d.error || "AI 服务暂不可用");
@@ -69,9 +69,9 @@ export interface ReplyResult {
   /** P7：院士侧由服务端从知识编号解析出的真实来源（≤2 条） */
   citations?: Citation[];
 }
-export async function reply(mode: Mode, i: ReplyInput): Promise<ReplyResult> {
+export async function reply(mode: Mode, i: ReplyInput, signal?: AbortSignal): Promise<ReplyResult> {
   if (DEMO_ONLY || mode === "offline") return { text: offlineReply(i) };
-  const d = await requestAI(i.explain ? "explain" : "reply", i);
+  const d = await requestAI(i.explain ? "explain" : "reply", i, signal);
   return {
     text: d.text,
     citations: Array.isArray(d.citations) ? d.citations : undefined,

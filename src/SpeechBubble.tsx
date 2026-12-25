@@ -3,6 +3,7 @@ import type { Citation } from "./contracts";
 import { paginateSpeech, speechDuration, splitSpeech } from "./speech";
 
 export interface Playback {
+  explanation?: boolean;
   text: string;
   citations: Citation[];
   finish: () => void;

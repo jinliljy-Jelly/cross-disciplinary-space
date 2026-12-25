@@ -1,0 +1,2194 @@
+{
+  "requestId": "v2-calibration-underwater",
+  "spec": {
+    "version": 2,
+    "plan": {
+      "version": 1,
+      "title": "深海回响：海洋研究协作场",
+      "spaceType": "semiOpen",
+      "concept": "以半开放深海观测站为意象，用弧形研究舱、珊瑚状管廊和流线型海床地形围合中央讨论区；青蓝冷色与生物荧光橙点缀，形成安静、专注且具探索感的协作环境。",
+      "landmarks": [
+        "三座错落的圆形研究舱，带环形观察窗与浅拱顶，沿背景弧线布置",
+        "侧翼弯曲连接管道，以珊瑚枝状支撑连接舱体与低矮设备台",
+        "前景低矮海床岩脊与仿生海草簇，仅作视线引导不遮挡人物"
+      ],
+      "zones": [
+        {
+          "id": "back_cones",
+          "layer": "background",
+          "purpose": "architecture",
+          "center": [
+            0,
+            -8
+          ],
+          "size": [
+            14,
+            6
+          ]
+        },
+        {
+          "id": "left_pipe",
+          "layer": "middle",
+          "purpose": "equipment",
+          "center": [
+            -7,
+            -3
+          ],
+          "size": [
+            4,
+            7
+          ]
+        },
+        {
+          "id": "right_pipe",
+          "layer": "middle",
+          "purpose": "equipment",
+          "center": [
+            7,
+            -2.5
+          ],
+          "size": [
+            4,
+            6
+          ]
+        },
+        {
+          "id": "front_reef",
+          "layer": "foreground",
+          "purpose": "low accents only",
+          "center": [
+            5.5,
+            6.5
+          ],
+          "size": [
+            5,
+            3
+          ]
+        },
+        {
+          "id": "left_seaweed",
+          "layer": "foreground",
+          "purpose": "low accents only",
+          "center": [
+            -6,
+            6
+          ],
+          "size": [
+            3.5,
+            3
+          ]
+        }
+      ],
+      "circulation": [
+        {
+          "points": [
+            [
+              -6,
+              0,
+              6
+            ],
+            [
+              -6,
+              0,
+              -5
+            ]
+          ],
+          "width": 1.2
+        },
+        {
+          "points": [
+            [
+              6,
+              0,
+              6
+            ],
+            [
+              6,
+              0,
+              -5
+            ]
+          ],
+          "width": 1.2
+        },
+        {
+          "points": [
+            [
+              -6,
+              0,
+              -5
+            ],
+            [
+              0,
+              0,
+              -4
+            ],
+            [
+              6,
+              0,
+              -5
+            ]
+          ],
+          "width": 1
+        }
+      ],
+      "relationships": [
+        "中央四人讨论桌保持完全开放，所有建筑与设备退至保护区域之外，确保视线与动线不被打断。",
+        "背景三座研究舱沿弧线错落，左侧管道以珊瑚状支撑连接舱体与设备台，右侧管道则低伏并转向右侧设备区，形成不对称焦点。",
+        "前景岩脊与海草簇高度压低，仅暗示海床边界并引导人流向两侧通道，不遮挡人物与讨论区。",
+        "两侧环形动线在后方汇合，形成围绕讨论区的半开放回路，使协作、观测与设备操作自然衔接。"
+      ],
+      "palette": [
+        "#0B2F3F",
+        "#1D6F7A",
+        "#5FD3C4",
+        "#FF8A4C",
+        "#B8E6E0"
+      ],
+      "lightDirection": [
+        -4,
+        9,
+        5
+      ],
+      "atmosphere": {
+        "sky": "#062A36",
+        "ground": "#0E3B46"
+      }
+    },
+    "distributions": [
+      {
+        "id": "seaweed-scatter",
+        "definition": "seaweedCluster",
+        "type": "scatter",
+        "count": 3,
+        "start": [
+          0,
+          0,
+          0
+        ],
+        "step": [
+          1,
+          0,
+          0
+        ],
+        "area": [
+          -7.5,
+          5.5,
+          -4.5,
+          7.5
+        ],
+        "scaleRange": [
+          0.8,
+          1.1
+        ],
+        "minDistance": 1,
+        "rotationJitter": 180,
+        "seed": 1,
+        "cutaway": false
+      }
+    ],
+    "layoutOverrides": [
+      {
+        "id": "pod-back-left",
+        "position": [
+          -5.5,
+          0.07157029036479445,
+          -8
+        ]
+      },
+      {
+        "id": "pod-back-center",
+        "position": [
+          0,
+          0.08413903413485113,
+          -8.5
+        ]
+      },
+      {
+        "id": "pipe-left-1",
+        "position": [
+          -7.5,
+          0.4302036993128413,
+          -6
+        ]
+      },
+      {
+        "id": "pipe-left-2",
+        "position": [
+          -7.5,
+          0.4726442213895153,
+          -4
+        ]
+      },
+      {
+        "id": "pipe-right-1",
+        "position": [
+          7.5,
+          0.473316965015319,
+          -5.5
+        ]
+      },
+      {
+        "id": "pipe-right-2",
+        "position": [
+          7.5,
+          0.24813929233760554,
+          -3.5
+        ]
+      },
+      {
+        "id": "coral-left-1",
+        "position": [
+          -7.5,
+          0.25414424875463465,
+          -5
+        ]
+      },
+      {
+        "id": "coral-left-2",
+        "position": [
+          -7.5,
+          0.31329859948831423,
+          -3.5
+        ]
+      },
+      {
+        "id": "coral-right-1",
+        "position": [
+          7.5,
+          0.1657039529461999,
+          -4.5
+        ]
+      },
+      {
+        "id": "equip-left",
+        "position": [
+          -7.5,
+          0.32604109871857095,
+          -2
+        ]
+      },
+      {
+        "id": "equip-right",
+        "position": [
+          7.5,
+          0.010657106104080959,
+          -2.5
+        ]
+      },
+      {
+        "id": "rock-front-1",
+        "position": [
+          3,
+          0.3242949154926279,
+          6.2
+        ]
+      },
+      {
+        "id": "rock-front-2",
+        "position": [
+          2.5,
+          0.4582714667365061,
+          7.5
+        ]
+      },
+      {
+        "id": "rock-left",
+        "position": [
+          -3.5,
+          0.510402921883054,
+          6.5
+        ]
+      },
+      {
+        "id": "tower-back-left",
+        "position": [
+          -8,
+          0.07356855842744522,
+          -9.5
+        ]
+      },
+      {
+        "id": "tower-back-right",
+        "position": [
+          8,
+          0.10811705935153568,
+          -9.5
+        ]
+      },
+      {
+        "id": "seaweed-scatter-0",
+        "position": [
+          -3.396381162106991,
+          0.14776746410064562,
+          7.172805952373892
+        ]
+      },
+      {
+        "id": "seaweed-scatter-1",
+        "position": [
+          -3.257465263362974,
+          0.22884460110023314,
+          7.21900812163949
+        ]
+      }
+    ],
+    "title": "深海回响：海洋研究协作场",
+    "summary": "以半开放深海观测站为意象，用弧形研究舱、珊瑚状管廊和流线型海床地形围合中央讨论区；青蓝冷色与生物荧光橙点缀，形成安静、专注且具探索感的协作空间。所有建筑与设备退至保护区域之外，背景三座研究舱沿弧线错落，两侧管道连接设备台，前景低矮岩脊与海草簇引导视线而不遮挡人物。",
+    "seed": 20261214,
+    "environment": {
+      "sky": "#062A36",
+      "terrain": {
+        "amplitude": 0.3,
+        "frequency": 0.25,
+        "seed": 20261214,
+        "features": [
+          {
+            "type": "hill",
+            "center": [
+              -9,
+              -8
+            ],
+            "radius": 3,
+            "height": 0.8
+          },
+          {
+            "type": "hill",
+            "center": [
+              9,
+              -7
+            ],
+            "radius": 4,
+            "height": 0.6
+          },
+          {
+            "type": "hill",
+            "center": [
+              -7,
+              6
+            ],
+            "radius": 2.5,
+            "height": 0.4
+          },
+          {
+            "type": "hill",
+            "center": [
+              6,
+              7
+            ],
+            "radius": 3,
+            "height": 0.4
+          }
+        ]
+      },
+      "ground": "#0E3B46",
+      "groundSize": [
+        28,
+        28
+      ],
+      "fogNear": 30,
+      "fogFar": 65
+    },
+    "materials": [
+      {
+        "id": "deepTeal",
+        "color": "#0B2F3F",
+        "roughness": 0.7,
+        "metalness": 0.1,
+        "emissive": "#000000"
+      },
+      {
+        "id": "oceanBlue",
+        "color": "#1D6F7A",
+        "roughness": 0.6,
+        "metalness": 0.2,
+        "emissive": "#000000"
+      },
+      {
+        "id": "aquaGlow",
+        "color": "#5FD3C4",
+        "roughness": 0.5,
+        "metalness": 0.1,
+        "emissive": "#1A4A4A"
+      },
+      {
+        "id": "coralOrange",
+        "color": "#FF8A4C",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#3A1A0A"
+      },
+      {
+        "id": "paleMint",
+        "color": "#B8E6E0",
+        "roughness": 0.5,
+        "metalness": 0.1,
+        "emissive": "#0A2A2A"
+      },
+      {
+        "id": "darkRock",
+        "color": "#1A3A44",
+        "roughness": 0.9,
+        "metalness": 0,
+        "emissive": "#000000"
+      }
+    ],
+    "lighting": {
+      "ambient": 2,
+      "sunColor": "#B8E6E0",
+      "sunIntensity": 2.2,
+      "sunPosition": [
+        -4,
+        9,
+        5
+      ],
+      "points": [
+        {
+          "position": [
+            -7,
+            4,
+            -6
+          ],
+          "color": "#5FD3C4",
+          "intensity": 8,
+          "distance": 15
+        },
+        {
+          "position": [
+            7,
+            4,
+            -5.5
+          ],
+          "color": "#FF8A4C",
+          "intensity": 6,
+          "distance": 14
+        }
+      ]
+    },
+    "definitions": [
+      {
+        "id": "researchPod",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 1.6,
+                "topRadius": 1.5,
+                "height": 1.6,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "deepTeal",
+              "position": [
+                0,
+                0.8,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 1.55,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 90,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "oceanBlue",
+              "position": [
+                0,
+                1.65,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "torus",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 1.45,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.12,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "aquaGlow",
+              "position": [
+                0,
+                1.2,
+                0
+              ],
+              "rotation": [
+                90,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 1.2,
+                "topRadius": 1.2,
+                "height": 0.08,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "paleMint",
+              "position": [
+                0,
+                1.68,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.08,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "coralOrange",
+              "position": [
+                1.48,
+                1.25,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.08,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "coralOrange",
+              "position": [
+                -1.48,
+                1.25,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.08,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "coralOrange",
+              "position": [
+                0,
+                1.25,
+                1.48
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.08,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "coralOrange",
+              "position": [
+                0,
+                1.25,
+                -1.48
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "branchPipe",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "tube",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.22,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "path": [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0.5,
+                    0.2,
+                    0
+                  ],
+                  [
+                    1,
+                    0.6,
+                    0
+                  ],
+                  [
+                    1.4,
+                    0.9,
+                    0
+                  ],
+                  [
+                    2,
+                    1,
+                    0
+                  ]
+                ],
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "oceanBlue",
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "tube",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.12,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "path": [
+                  [
+                    1,
+                    0.6,
+                    0
+                  ],
+                  [
+                    1.2,
+                    0.3,
+                    0.4
+                  ],
+                  [
+                    1.6,
+                    0.2,
+                    0.8
+                  ]
+                ],
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "aquaGlow",
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.1,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "coralOrange",
+              "position": [
+                1.6,
+                0.2,
+                0.8
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "coralSupport",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.15,
+                "topRadius": 0.1,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "coralOrange",
+              "position": [
+                0,
+                0.5,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.1,
+                "topRadius": 0.06,
+                "height": 0.8,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "coralOrange",
+              "position": [
+                0.3,
+                0.9,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                -30
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.1,
+                "topRadius": 0.06,
+                "height": 0.8,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "coralOrange",
+              "position": [
+                -0.3,
+                0.9,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                30
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.08,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "aquaGlow",
+              "position": [
+                0.5,
+                1.3,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.08,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "aquaGlow",
+              "position": [
+                -0.5,
+                1.3,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "equipmentStation",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  1.6,
+                  0.5,
+                  1
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "deepTeal",
+              "position": [
+                0,
+                0.25,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "box",
+                "size": [
+                  1.2,
+                  0.3,
+                  0.7
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "oceanBlue",
+              "position": [
+                0,
+                0.65,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.12,
+                "topRadius": 0.12,
+                "height": 0.4,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "aquaGlow",
+              "position": [
+                0.5,
+                0.95,
+                0.2
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.08,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "coralOrange",
+              "position": [
+                -0.5,
+                0.9,
+                -0.2
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "seaweedCluster",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.06,
+                "topRadius": 0.02,
+                "height": 0.8,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "aquaGlow",
+              "position": [
+                0,
+                0.4,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                10
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.06,
+                "topRadius": 0.02,
+                "height": 0.6,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "aquaGlow",
+              "position": [
+                0.15,
+                0.3,
+                0.1
+              ],
+              "rotation": [
+                10,
+                0,
+                -15
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.05,
+                "topRadius": 0.02,
+                "height": 0.9,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "paleMint",
+              "position": [
+                -0.1,
+                0.45,
+                -0.1
+              ],
+              "rotation": [
+                -5,
+                0,
+                20
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "rockRidge",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "rock",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.6,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.4,
+                "seed": 1
+              },
+              "material": "darkRock",
+              "position": [
+                0,
+                0.2,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1.5,
+                0.5,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "rock",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.4,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.4,
+                "seed": 2
+              },
+              "material": "darkRock",
+              "position": [
+                0.8,
+                0.15,
+                0.3
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1.2,
+                0.4,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "backgroundTower",
+        "node": {
+          "kind": "group",
+          "children": [
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "cylinder",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.6,
+                "topRadius": 0.4,
+                "height": 3,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "deepTeal",
+              "position": [
+                0,
+                1.5,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "mesh",
+              "geometry": {
+                "type": "sphere",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "radius": 0.5,
+                "topRadius": 0.5,
+                "height": 1,
+                "tube": 0.15,
+                "thetaLength": 180,
+                "bevel": 0.1,
+                "depth": 1,
+                "irregularity": 0.25,
+                "seed": 1
+              },
+              "material": "aquaGlow",
+              "position": [
+                0,
+                3.2,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    ],
+    "instances": [
+      {
+        "id": "pod-back-left",
+        "definition": "researchPod",
+        "position": [
+          -5.5,
+          0,
+          -8
+        ],
+        "rotation": [
+          0,
+          15,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": true
+      },
+      {
+        "id": "pod-back-center",
+        "definition": "researchPod",
+        "position": [
+          0,
+          0,
+          -8.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": true
+      },
+      {
+        "id": "pod-back-right",
+        "definition": "researchPod",
+        "position": [
+          5.5,
+          0,
+          -8
+        ],
+        "rotation": [
+          0,
+          -15,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": true
+      },
+      {
+        "id": "pipe-left-1",
+        "definition": "branchPipe",
+        "position": [
+          -7.5,
+          0,
+          -6
+        ],
+        "rotation": [
+          0,
+          45,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "pipe-left-2",
+        "definition": "branchPipe",
+        "position": [
+          -7.5,
+          0,
+          -4
+        ],
+        "rotation": [
+          0,
+          90,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "pipe-right-1",
+        "definition": "branchPipe",
+        "position": [
+          7.5,
+          0,
+          -5.5
+        ],
+        "rotation": [
+          0,
+          -60,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "pipe-right-2",
+        "definition": "branchPipe",
+        "position": [
+          7.5,
+          0,
+          -3.5
+        ],
+        "rotation": [
+          0,
+          -90,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "coral-left-1",
+        "definition": "coralSupport",
+        "position": [
+          -7.5,
+          0,
+          -5
+        ],
+        "rotation": [
+          0,
+          20,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "coral-left-2",
+        "definition": "coralSupport",
+        "position": [
+          -7.5,
+          0,
+          -3.5
+        ],
+        "rotation": [
+          0,
+          -20,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "coral-right-1",
+        "definition": "coralSupport",
+        "position": [
+          7.5,
+          0,
+          -4.5
+        ],
+        "rotation": [
+          0,
+          30,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "equip-left",
+        "definition": "equipmentStation",
+        "position": [
+          -7.5,
+          0,
+          -2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "equip-right",
+        "definition": "equipmentStation",
+        "position": [
+          7.5,
+          0,
+          -2.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "rock-front-1",
+        "definition": "rockRidge",
+        "position": [
+          5.5,
+          0,
+          6.2
+        ],
+        "rotation": [
+          0,
+          10,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "rock-front-2",
+        "definition": "rockRidge",
+        "position": [
+          5.5,
+          0,
+          7.5
+        ],
+        "rotation": [
+          0,
+          40,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "rock-left",
+        "definition": "rockRidge",
+        "position": [
+          -6,
+          0,
+          6.5
+        ],
+        "rotation": [
+          0,
+          20,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "role": "environment",
+        "cutaway": false
+      },
+      {
+        "id": "tower-back-left",
+        "definition": "backgroundTower",
+        "position": [
+          -8,
+          0,
+          -9.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.8,
+          1,
+          0.8
+        ],
+        "role": "environment",
+        "cutaway": true
+      },
+      {
+        "id": "tower-back-right",
+        "definition": "backgroundTower",
+        "position": [
+          8,
+          0,
+          -9.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.8,
+          1,
+          0.8
+        ],
+        "role": "environment",
+        "cutaway": true
+      }
+    ]
+  },
+  "plan": {
+    "version": 1,
+    "title": "深海回响：海洋研究协作场",
+    "spaceType": "semiOpen",
+    "concept": "以半开放深海观测站为意象，用弧形研究舱、珊瑚状管廊和流线型海床地形围合中央讨论区；青蓝冷色与生物荧光橙点缀，形成安静、专注且具探索感的协作环境。",
+    "landmarks": [
+      "三座错落的圆形研究舱，带环形观察窗与浅拱顶，沿背景弧线布置",
+      "侧翼弯曲连接管道，以珊瑚枝状支撑连接舱体与低矮设备台",
+      "前景低矮海床岩脊与仿生海草簇，仅作视线引导不遮挡人物"
+    ],
+    "zones": [
+      {
+        "id": "back_cones",
+        "layer": "background",
+        "purpose": "architecture",
+        "center": [
+          0,
+          -8
+        ],
+        "size": [
+          14,
+          6
+        ]
+      },
+      {
+        "id": "left_pipe",
+        "layer": "middle",
+        "purpose": "equipment",
+        "center": [
+          -7,
+          -3
+        ],
+        "size": [
+          4,
+          7
+        ]
+      },
+      {
+        "id": "right_pipe",
+        "layer": "middle",
+        "purpose": "equipment",
+        "center": [
+          7,
+          -2.5
+        ],
+        "size": [
+          4,
+          6
+        ]
+      },
+      {
+        "id": "front_reef",
+        "layer": "foreground",
+        "purpose": "low accents only",
+        "center": [
+          5.5,
+          6.5
+        ],
+        "size": [
+          5,
+          3
+        ]
+      },
+      {
+        "id": "left_seaweed",
+        "layer": "foreground",
+        "purpose": "low accents only",
+        "center": [
+          -6,
+          6
+        ],
+        "size": [
+          3.5,
+          3
+        ]
+      }
+    ],
+    "circulation": [
+      {
+        "points": [
+          [
+            -6,
+            0,
+            6
+          ],
+          [
+            -6,
+            0,
+            -5
+          ]
+        ],
+        "width": 1.2
+      },
+      {
+        "points": [
+          [
+            6,
+            0,
+            6
+          ],
+          [
+            6,
+            0,
+            -5
+          ]
+        ],
+        "width": 1.2
+      },
+      {
+        "points": [
+          [
+            -6,
+            0,
+            -5
+          ],
+          [
+            0,
+            0,
+            -4
+          ],
+          [
+            6,
+            0,
+            -5
+          ]
+        ],
+        "width": 1
+      }
+    ],
+    "relationships": [
+      "中央四人讨论桌保持完全开放，所有建筑与设备退至保护区域之外，确保视线与动线不被打断。",
+      "背景三座研究舱沿弧线错落，左侧管道以珊瑚状支撑连接舱体与设备台，右侧管道则低伏并转向右侧设备区，形成不对称焦点。",
+      "前景岩脊与海草簇高度压低，仅暗示海床边界并引导人流向两侧通道，不遮挡人物与讨论区。",
+      "两侧环形动线在后方汇合，形成围绕讨论区的半开放回路，使协作、观测与设备操作自然衔接。"
+    ],
+    "palette": [
+      "#0B2F3F",
+      "#1D6F7A",
+      "#5FD3C4",
+      "#FF8A4C",
+      "#B8E6E0"
+    ],
+    "lightDirection": [
+      -4,
+      9,
+      5
+    ],
+    "atmosphere": {
+      "sky": "#062A36",
+      "ground": "#0E3B46"
+    }
+  },
+  "summary": "以半开放深海观测站为意象，用弧形研究舱、珊瑚状管廊和流线型海床地形围合中央讨论区；青蓝冷色与生物荧光橙点缀，形成安静、专注且具探索感的协作空间。所有建筑与设备退至保护区域之外，背景三座研究舱沿弧线错落，两侧管道连接设备台，前景低矮岩脊与海草簇引导视线而不遮挡人物。",
+  "quality": {
+    "meshCount": 78,
+    "triangles": 13548
+  },
+  "metrics": {
+    "calls": 2,
+    "promptTokens": 2485,
+    "completionTokens": 4948,
+    "totalMs": 12570,
+    "stages": {
+      "planning": 3382,
+      "modeling": 9188
+    }
+  },
+  "warnings": [
+    "已调整 pod-back-left 的落地、避让或视线位置",
+    "已调整 pod-back-center 的落地、避让或视线位置",
+    "已调整 pipe-left-1 的落地、避让或视线位置",
+    "已调整 pipe-left-2 的落地、避让或视线位置",
+    "已调整 pipe-right-1 的落地、避让或视线位置",
+    "已调整 pipe-right-2 的落地、避让或视线位置",
+    "已调整 coral-left-1 的落地、避让或视线位置",
+    "已调整 coral-left-2 的落地、避让或视线位置",
+    "已调整 coral-right-1 的落地、避让或视线位置",
+    "已调整 equip-left 的落地、避让或视线位置",
+    "已调整 equip-right 的落地、避让或视线位置",
+    "已调整 rock-front-1 的落地、避让或视线位置",
+    "已调整 rock-front-2 的落地、避让或视线位置",
+    "已调整 rock-left 的落地、避让或视线位置",
+    "已调整 tower-back-left 的落地、避让或视线位置",
+    "已调整 tower-back-right 的落地、避让或视线位置",
+    "已调整 seaweed-scatter-0 的落地、避让或视线位置",
+    "已调整 seaweed-scatter-1 的落地、避让或视线位置",
+    "已将 seaweed-scatter-2 分布到附近空闲区域"
+  ]
+}

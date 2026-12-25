@@ -2,11 +2,13 @@ import { allowAutoMention, filterAutoMention } from "./autoMention";
 import { Composer } from "./scene/Composer";
 import type { SceneSpec } from "./scene/spec";
 import { DEMO_ONLY } from "./config";
+import { memberMemory, useStudentSpeech } from "./devices/useStudentSpeech";
+import { StudentPanel } from "./StudentPanel";
 import { CoreModel } from "./CoreModel";
 import { presets, type ThemeChoice } from "./themes";
 import { MemberSummaryBubble } from "./MemberSummaryBubble";
 import { LibraryPanel } from "./LibraryPanel";
-import { buildMemory, recentMemories } from "./memory";
+import { buildMemory } from "./memory";
 import { PERSONAL_IDS } from "./memberLibrary";
 import { SpeechBubble, type Playback } from "./SpeechBubble";
 import { projectTopics, selectTopic, appendTopic, libraryKey } from "./contracts";
@@ -97,6 +99,7 @@ function App() {
     [busy, setBusy] = useState(false),
     [speaker, setSpeaker] = useState(""),
     [thinking, setThinking] = useState(false),
+    [studentQueue, setStudentQueue] = useState<Message[]>([]),
     [error, setError] = useState(""),
     [hover, setHover] = useState<string | null>(null),
     [loading, setLoading] = useState("正在布置讨论空间…"),
@@ -121,7 +124,7 @@ function App() {
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
-  const generation = useRef(0);
+
   useEffect(() => {
     void s.init();
   }, []);
@@ -131,21 +134,123 @@ function App() {
     setHover(null);
     setSpeaker("");
     setPlayback(null);
+    setStudentQueue([]);
     setThinking(false);
     setTarget("");
     setReference("");
     setRecords(false);
     setManage(null);
     setError("");
+    failed.current = null;
     setBusy(running.current.has(s.active));
     clearTimeout(hoverTimer.current);
-    generation.current++;
   }, [s.active, p?.activeTopicId]);
   // 页面切换或成员离席时也要释放等待中的发言队列。
   useEffect(() => playback?.finish, [playback]);
   useEffect(() => {
     if (playback && !p?.slots.some((m) => m?.id === speaker)) playback.finish();
   }, [playback, speaker, p?.slots]);
+
+  const summarizingJobs = useRef(new Set<string>());
+  const speech = useStudentSpeech(p, mode, (message) => {
+    setStudentQueue((queue) => [...queue, message]);
+    const id = active.current;
+    // 若正在自动讨论，轮次结束后统一整理，避免每条发言重复请求。
+    if (!running.current.has(id)) void summarizeStudent(id);
+    else studentUpdates.current.add(id);
+  });
+  const studentUpdates = useRef(new Set<string>());
+  const [summarizing, setSummarizing] = useState(new Set<string>());
+  async function summarizeStudent(id: string) {
+    if (summarizingJobs.current.has(id)) {
+      studentUpdates.current.add(id);
+      return;
+    }
+    summarizingJobs.current.add(id);
+    setSummarizing(new Set(summarizingJobs.current));
+    try {
+      await summarize(id);
+    } catch (err) {
+      if (active.current === id) {
+        failed.current = null;
+        setError("发言已保存，摘要更新失败。" + (err as Error).message);
+      }
+    } finally {
+      summarizingJobs.current.delete(id);
+      setSummarizing(new Set(summarizingJobs.current));
+      if (!running.current.has(id) && studentUpdates.current.has(id)) void summarizeStudent(id);
+    }
+  }
+  async function summarize(id: string) {
+    studentUpdates.current.delete(id);
+    const original = snapshot(id);
+    if (!original) return;
+    const messages = original.messages;
+    const ideas = messages
+      .filter((m) => m.kind === "statement")
+      .map((m) => ({
+        id: m.id,
+        title: m.text.slice(0, 60),
+        sourceMessageIds: [m.id],
+        status: "proposed" as const,
+      }));
+    s.patch(id, (p) => ({
+      ...p,
+      ideas,
+      relations: messages
+        .filter((m) => m.reference)
+        .map((m) => ({
+          source: m.reference!,
+          target: m.id,
+          type: "supplement" as const,
+        })),
+    }));
+    if (mode === "live") {
+      const extracted = await requestAI("ideas", {
+        topic: original.topic,
+        messages,
+      });
+      if (snapshot(id)?.messages !== messages) return;
+      s.patch(id, (p) => ({
+        ...p,
+        ideas: extracted.ideas.map(
+          (x: { title: string; sourceMessageIds: string[] }) => ({
+            id: uid(),
+            ...x,
+            status: "proposed" as const,
+          }),
+        ),
+      }));
+    }
+    const summary =
+      mode === "offline"
+        ? localSummary(messages)
+        : await requestAI("summary", { topic: original.topic, messages });
+    if (snapshot(id)?.messages === messages)
+      s.patch(id, (p) => ({ ...p, summary }));
+  }
+
+  // 学生发言立即入库，等当前轮次和气泡播放结束后再按顺序展示。
+  useEffect(() => {
+    const next = studentQueue[0];
+    if (busy || playback) return;
+    if (!next) {
+      setSpeaker("");
+      return;
+    }
+    setStudentQueue((queue) => queue.slice(1));
+    if (!p?.messages.includes(next) || !p.slots.some((m) => m?.id === next.author.id)) return;
+    setSpeaker(next.author.id);
+    function finish() {
+      setPlayback((current) => current?.finish === finish ? null : current);
+    }
+    setPlayback({
+      text: next.text,
+      citations: [],
+      finish,
+    });
+  }, [busy, playback, studentQueue, p?.messages, p?.slots]);
+
   function snapshot(id: string) {
     return useStore.getState().projects.find((p) => p.id === id)!;
   }
@@ -159,7 +264,7 @@ function App() {
     citations?: Citation[],
   ) {
     const current = snapshot(id);
-    if (!current.slots.some((x) => x === m)) return;
+    if (!current?.slots.some((x) => x === m)) return;
     const message: Message = {
       id: uid(),
       author: { ...m },
@@ -174,7 +279,7 @@ function App() {
       setSpeaker(m.id);
       setThinking(false);
       await new Promise<void>((finish) => {
-        setPlayback({ text, citations: citations ?? [], finish });
+        setPlayback({ text, explanation: kind === "explanation", citations: citations ?? [], finish });
       });
       if (active.current === id && snapshot(id)?.activeTopicId === current.activeTopicId) {
         setSpeaker("");
@@ -190,6 +295,7 @@ function App() {
     opening = false,
   ) {
     if (running.current.has(id)) return;
+    if (active.current === id) setPlayback(null);
     running.current.add(id);
     if (active.current === id) setBusy(true);
     const original = snapshot(id);
@@ -210,11 +316,6 @@ function App() {
         }
         const explain = member.kind === "user";
         const history = snapshot(id).messages;
-        // P6：个人 Agent 在真实模式下携带自己最近的协作记忆（≤3 条，仅参考材料）
-        const library =
-          mode === "live" && PERSONAL_IDS.includes(member.id)
-            ? recentMemories(useStore.getState().library, member.id)
-            : undefined;
         const { text: rawOutput, citations } = await reply(mode, {
           member,
           topic: original.topic,
@@ -222,7 +323,7 @@ function App() {
           messages: history,
           explain,
           discipline: me?.discipline || "通识",
-          library,
+          library: memberMemory(mode, member.id),
         });
         if (snapshot(id).activeTopicId !== original.activeTopicId) return;
         const allowed = !!me && snapshot(id).slots.includes(me) &&
@@ -256,56 +357,14 @@ function App() {
           await show(id, me, explanation, "explanation");
         }
       }
-      const messages = snapshot(id).messages;
-      const ideas = messages
-        .filter((m) => m.kind === "statement")
-        .map((m) => ({
-          id: m.id,
-          title: m.text.slice(0, 60),
-          sourceMessageIds: [m.id],
-          status: "proposed" as const,
-        }));
-      s.patch(id, (p) => ({
-        ...p,
-        ideas,
-        relations: messages
-          .filter((m) => m.reference)
-          .map((m) => ({
-            source: m.reference!,
-            target: m.id,
-            type: "supplement" as const,
-          })),
-      }));
-      if (mode === "live") {
-        const extracted = await requestAI("ideas", {
-          topic: original.topic,
-          messages,
-        });
-        if (snapshot(id).messages.length === messages.length)
-          s.patch(id, (p) => ({
-            ...p,
-            ideas: extracted.ideas.map(
-              (x: { title: string; sourceMessageIds: string[] }) => ({
-                id: uid(),
-                ...x,
-                status: "proposed" as const,
-              }),
-            ),
-          }));
-      }
-      const summary =
-        mode === "offline"
-          ? localSummary(messages)
-          : await requestAI("summary", { topic: original.topic, messages });
-      if (snapshot(id)?.activeTopicId === original.activeTopicId &&
-          snapshot(id)?.messages.length === messages.length)
-        s.patch(id, (p) => ({ ...p, summary }));
+      await summarize(id);
     } catch (e) {
       failed.current = { id, text, to, ref };
       if (active.current === id)
         setError((e as Error).message + "。可重试，或切换离线演示。");
     } finally {
       running.current.delete(id);
+      if (studentUpdates.current.has(id)) void summarizeStudent(id);
       if (active.current === id) {
         setBusy(false);
         setSpeaker("");
@@ -328,6 +387,8 @@ function App() {
     }
   }, [p?.id, s.ready]);
   if (!p) return <div className="boot">共构 · 正在打开空间</div>;
+  const panelMember = p.slots.find((m) => m?.id === speech.panel);
+  const updating = busy || summarizing.has(p.id);
   const me = p.slots.find((m) => m?.kind === "user");
   const current = p.slots.find((m) => m?.id === speaker);
   const idx = p.slots.findIndex((m) => m?.id === speaker);
@@ -375,6 +436,7 @@ function App() {
       hoverTimer.current = setTimeout(() => setHover("dog"), 250);
     } else setHover(id);
   }
+  const marsDomeBase = p.sceneSpec?.environment.basePreset === "mars-dome";
   return (
     <main>
       <Room
@@ -383,7 +445,7 @@ function App() {
         sceneSpec={p.sceneSpec}
         paused={composing}
         modelUrl={
-          DEMO_ONLY || p.themeChoice === "mars-dome"
+          DEMO_ONLY || p.themeChoice === "mars-dome" || marsDomeBase
             ? undefined
             : p.coreModelUrl
         }
@@ -394,7 +456,7 @@ function App() {
         onClick={setManage}
         onLoad={setLoading}
       />
-      {!DEMO_ONLY && (
+      {!DEMO_ONLY && !marsDomeBase && (
         <CoreModel
           project={p}
           onReady={(url) => {
@@ -440,11 +502,11 @@ function App() {
         </button>
         {topicMenu && (
           <section className="topic-menu" aria-label="讨论问题列表">
-            <small>{busy ? "当前轮次结束后可切换问题" : "项目讨论问题"}</small>
+            <small>{updating ? "本轮讨论和摘要更新完成后可切换问题" : "项目讨论问题"}</small>
             {projectTopics(p).map((t) => (
               <button
                 key={t.id}
-                disabled={busy}
+                disabled={updating}
                 onClick={() => {
                   s.patch(p.id, (p) => selectTopic(p, t.id));
                   setReference("");
@@ -458,7 +520,7 @@ function App() {
             ))}
             <button
               className="add-topic"
-              disabled={busy}
+              disabled={updating}
               onClick={() => {
                 setTopicTitle("");
                 setNewTopic(true);
@@ -476,7 +538,7 @@ function App() {
             className="modal"
             onSubmit={(e) => {
               e.preventDefault();
-              if (!topicTitle.trim() || busy) return;
+              if (!topicTitle.trim() || updating) return;
               s.patch(p.id, (p) => appendTopic(p, topicTitle));
               setReference("");
               setTarget("");
@@ -504,7 +566,7 @@ function App() {
               <button
                 type="submit"
                 className="purple"
-                disabled={!topicTitle.trim() || busy}
+                disabled={!topicTitle.trim() || updating}
               >
                 新增并切换
               </button>
@@ -667,6 +729,16 @@ function App() {
                 {m.discipline}
                 {m.kind === "ai" ? " · AI" : ""}
               </small>
+              {PERSONAL_IDS.includes(m.id) && (
+                <button className="student-trigger" aria-label={m.name + "发言"}
+                  aria-expanded={speech.panel === m.id}
+                  onClick={() => {
+                    setHover(null);
+                    speech.setPanel(speech.panel === m.id ? "" : m.id);
+                  }}>
+                  {speech.states[m.id]?.phase === "draft" ? "查看草稿" : "发言"}
+                </button>
+              )}
             </span>
           )}
         </div>
@@ -682,7 +754,7 @@ function App() {
           playback={playback}
           slot={idx}
           hidden={hover === String(idx)}
-          title={current?.name + " · " + (target === "me" ? "AI 辅助解释" : "AI / 发言")}
+          title={current?.name + " · " + (playback.explanation ? "AI 辅助解释" : "发言")}
         />
       )}
       {hover && hover !== "dog" && p.slots[Number(hover)] && (
@@ -702,7 +774,7 @@ function App() {
           onPointerOver={() => clearTimeout(hoverTimer.current)}
           onPointerLeave={() => hovering(null)}
         >
-          <small>会议摘要 · {busy ? "更新中" : "当前进度"}</small>
+          <small>会议摘要 · {updating ? "更新中" : "当前进度"}</small>
           <h3>从不同专业，看同一个问题</h3>
           <div className="summary-content">
             <div className="summary-lines">
@@ -717,7 +789,7 @@ function App() {
           </div>
           <button
             className="purple save-library"
-            disabled={busy || personalIds.length === 0 || librarySaved}
+            disabled={updating || personalIds.length === 0 || librarySaved}
             onClick={async () => {
               if (!personalIds.length) {
                 setSaveState("fail");
@@ -875,11 +947,14 @@ function App() {
           </button>
         )}
       </footer>
+      {panelMember && (
+        <StudentPanel key={panelMember.id} member={panelMember} speech={speech} />
+      )}
       {(error || s.error) && (
         <div className="error" role="alert">
           {error || s.error}
           <button onClick={() => setError("")}>×</button>
-          {error && (
+          {error && failed.current && (
             <button
               onClick={() => {
                 setError("");

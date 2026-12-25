@@ -14,6 +14,9 @@ const api = [],
 page.on("request", (r) => {
   if (new URL(r.url()).pathname.startsWith("/api/")) api.push(r.url());
 });
+page.on("websocket", (socket) => {
+  if (new URL(socket.url()).pathname.startsWith("/api/")) api.push(socket.url());
+});
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("response", (r) => {
   if (r.status() >= 400) failedResources.push(r.url() + ": " + r.status());
@@ -123,6 +126,15 @@ try {
     .click();
   await page.getByRole("button", { name: "发言记录 ☰" }).click();
   await expect(page.locator(".records")).toContainText("百叶");
+  const before = await page.locator(".records article").count();
+  await page.getByRole("button", { name: "收起 ×" }).click();
+  await page.getByRole("button", { name: "A 同学发言" }).click();
+  await expect(page.getByRole("button", { name: "录音" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Agent 起草" }).click();
+  await expect(page.locator(".student-draft")).toContainText("舵机");
+  await page.getByRole("button", { name: "确认发送" }).click();
+  await page.getByRole("button", { name: "发言记录 ☰" }).click();
+  await expect(page.locator(".records article")).toHaveCount(before + 1);
   assert.deepEqual(api, [], "No backend requests in the static demo");
   assert.deepEqual(errors, [], "No uncaught browser errors");
   assert.deepEqual(failedResources, [], "All page and model resources loaded");

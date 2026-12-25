@@ -8,6 +8,7 @@ import {
   createFabricTexture,
 } from "./textures";
 import { mulberry32, clamp, lerp } from "./noise";
+import { DISCUSSION_STAGE_DATA, DOME_SCALE } from "./stage";
 
 export const DIMS = {
   DOME_R: 8.6,
@@ -245,14 +246,72 @@ function buildDome(m: Materials) {
   baseCoping.castShadow = true;
   group.add(baseCoping);
 
-  // 室内地面石盘
-  const slab = new THREE.Mesh(
-    new THREE.CylinderGeometry(baseR + 0.05, baseR + 0.12, 0.12, RING_SEGS),
+  // 室内地面石盘：中心岛（桌/人物区，世界半径约 4.3m）保持地面高度，
+  // 外围两圈下沉台阶（世界深度 0.15/0.29m），找回参考项目的环形层次。
+  // 本组整体被 domeWrap 缩放 DOME_SCALE，以下均为局部单位（除以 DOME_SCALE）。
+  const islandR = 4.3 / DOME_SCALE;
+  const midR = 5.55 / DOME_SCALE;
+  const pitR = 6.8 / DOME_SCALE;
+  const slabTopY = -0.01;
+  const step1Y = -0.15 / DOME_SCALE;
+  const step2Y = -0.29 / DOME_SCALE;
+
+  const wallMat = m.stone.clone();
+  wallMat.side = THREE.DoubleSide;
+  // 台阶沿用原舞台材质：石台阶（stone）+ 室内地坪（deck）
+  const floorRing = (inner: number, outer: number, y: number, mat: THREE.Material) => {
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(inner, outer, 72),
+      mat,
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = y;
+    ring.receiveShadow = true;
+    return ring;
+  };
+  const pitWall = (r: number, top: number, bottom: number) => {
+    const wall = new THREE.Mesh(
+      new THREE.CylinderGeometry(r, r, top - bottom, 72, 1, true),
+      wallMat,
+    );
+    wall.position.y = (top + bottom) / 2;
+    wall.receiveShadow = true;
+    wall.castShadow = true;
+    return wall;
+  };
+
+  // 外围地面环（与原石盘顶面同高，室内地坪材质）
+  group.add(floorRing(pitR, baseR + 0.12, slabTopY, m.deck));
+  // 由中心岛向外逐级下沉：内环 -0.15，外环（坑底）-0.29，台阶面用石材
+  group.add(floorRing(islandR, midR, step1Y, m.stone));
+  group.add(pitWall(midR, step1Y, step2Y));
+  group.add(floorRing(midR, pitR, step2Y, m.stone));
+  group.add(pitWall(pitR, slabTopY, step2Y));
+  // 中心岛：柱体顶面即地面高度（室内地坪材质），侧壁为最内圈台阶立面
+  const island = new THREE.Mesh(
+    new THREE.CylinderGeometry(islandR, islandR, slabTopY - step2Y + 0.04, 72),
     m.deck,
   );
-  slab.position.y = -0.055;
-  slab.receiveShadow = true;
-  group.add(slab);
+  island.position.y = slabTopY - (slabTopY - step2Y + 0.04) / 2;
+  island.receiveShadow = true;
+  island.castShadow = true;
+  group.add(island);
+
+  // 恢复原舞台的 8 个坐垫小圆饼，摆在第一级下沉台阶上（世界半径约 4.9）
+  const cushionGeo = new THREE.SphereGeometry(0.46, 20, 12);
+  cushionGeo.scale(1, 0.34, 1);
+  for (let i = 0; i < 8; i += 1) {
+    const a = (i / 8) * Math.PI * 2 + 0.4;
+    const cushion = new THREE.Mesh(
+      cushionGeo,
+      i % 3 === 0 ? m.fabricDark : m.fabric,
+    );
+    cushion.position.set(Math.cos(a) * 4.9, step1Y + 0.025, Math.sin(a) * 4.9);
+    cushion.rotation.y = -a + Math.PI / 2;
+    cushion.castShadow = true;
+    cushion.receiveShadow = true;
+    group.add(cushion);
+  }
 
   // 经纬网格结构：经线肋 + 纬线环 + 节点球
   const SUB_MERIDIANS = 8;
@@ -526,106 +585,40 @@ function updateBand(
 }
 
 // ────────────────────────────────────────────────────────────
-// 讨论区：同心石台阶平台 + 椭圆桌 + 坐垫
+// 讨论区：与教室一致的矩形桌（世界尺度，不随穹顶缩放）
 // ────────────────────────────────────────────────────────────
 function buildDiscussion(m: Materials) {
   const group = new THREE.Group();
   group.name = "discussion";
 
-  const step1 = new THREE.Mesh(
-    new THREE.CylinderGeometry(4.6, 4.75, 0.14, 64),
-    m.stone,
-  );
-  step1.position.y = 0.07;
-  step1.receiveShadow = true;
-  step1.castShadow = true;
-  group.add(step1);
-
-  const step2 = new THREE.Mesh(
-    new THREE.CylinderGeometry(3.9, 4.0, 0.14, 64),
-    m.stone,
-  );
-  step2.position.y = 0.21;
-  step2.receiveShadow = true;
-  step2.castShadow = true;
-  group.add(step2);
-
-  const floor = new THREE.Mesh(
-    new THREE.CylinderGeometry(3.35, 3.35, 0.03, 64),
-    m.deck,
-  );
-  floor.position.y = 0.3;
-  floor.receiveShadow = true;
-  group.add(floor);
-
-  const tableGeo = new THREE.CylinderGeometry(1.5, 1.55, 0.07, 56);
-  tableGeo.scale(1, 1, 0.6);
-  tableGeo.computeVertexNormals();
-  const table = new THREE.Mesh(tableGeo, m.table);
-  table.position.y = 0.75;
+  const { top, legs } = DISCUSSION_STAGE_DATA.table;
+  const table = new THREE.Mesh(new THREE.BoxGeometry(...top.size), m.table);
+  table.position.set(...top.position);
   table.castShadow = true;
   table.receiveShadow = true;
   table.userData.summary = true;
   group.add(table);
 
-  const stem = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.08, 0.08, 0.34, 12),
-    m.steelWarm,
-  );
-  stem.position.y = 0.56;
-  group.add(stem);
+  for (const x of legs.xs)
+    for (const z of legs.zs) {
+      const leg = new THREE.Mesh(
+        new THREE.BoxGeometry(...legs.size),
+        m.steelWarm,
+      );
+      leg.position.set(x, legs.y, z);
+      leg.castShadow = true;
+      group.add(leg);
+    }
 
-  const foot = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.36, 0.44, 0.08, 24),
-    m.steelWarm,
-  );
-  foot.position.y = 0.42;
-  foot.castShadow = true;
-  group.add(foot);
-
-  const glowGeo = new THREE.TorusGeometry(1.5, 0.013, 6, 56);
-  glowGeo.rotateX(Math.PI / 2);
-  glowGeo.scale(1, 1, 0.6);
-  const glow = new THREE.Mesh(glowGeo, m.lamp);
-  glow.position.y = 0.715;
-  group.add(glow);
-
-  for (const [r, y] of [
-    [4.62, 0.145],
-    [3.95, 0.285],
-  ]) {
-    const strip = new THREE.Mesh(
-      new THREE.TorusGeometry(r, 0.011, 5, 64),
-      m.lamp,
-    );
-    strip.rotation.x = Math.PI / 2;
-    strip.position.y = y;
-    group.add(strip);
-  }
-
-  const cushionGeo = new THREE.SphereGeometry(0.46, 20, 12);
-  cushionGeo.scale(1, 0.34, 1);
-  for (let i = 0; i < 8; i += 1) {
-    const a = (i / 8) * Math.PI * 2 + 0.4;
-    const cushion = new THREE.Mesh(
-      cushionGeo,
-      i % 3 === 0 ? m.fabricDark : m.fabric,
-    );
-    cushion.position.set(Math.cos(a) * 2.95, 0.34, Math.sin(a) * 2.95);
-    cushion.rotation.y = -a + Math.PI / 2;
-    cushion.castShadow = true;
-    cushion.receiveShadow = true;
-    group.add(cushion);
-  }
-
+  // 落地灯移到下沉台阶外圈（r≈7），落在石盘外环顶面（世界 -0.0175）
   for (const [x, z] of [
-    [-4.1, 2.9],
-    [4.1, -2.8],
-    [-3.6, -3.4],
-    [-4.6, -0.4],
+    [-6.2, 4.4],
+    [6.2, -4.2],
+    [-5.6, -5.1],
+    [-7.2, -0.6],
   ]) {
     const lamp = buildLamp(m);
-    lamp.position.set(x, 0.02, z);
+    lamp.position.set(x, -0.005, z);
     group.add(lamp);
   }
 
@@ -743,14 +736,23 @@ export function createMarsArchitecture(
   root.name = "architecture";
 
   const m = makeMaterials();
+  // 穹顶壳体/基座/种植/室内灯整体放大 DOME_SCALE，适配教室尺度的舞台；
+  // 讨论区（矩形桌+落地灯）保持世界尺度，与教室模板数据一致。
+  const domeWrap = new THREE.Group();
+  domeWrap.name = "dome-shell-wrap";
+  domeWrap.scale.setScalar(DOME_SCALE);
   const dome = buildDome(m);
-  root.add(dome.group);
+  domeWrap.add(dome.group);
+  // 种植池随台地下沉（地形平整区在穹顶内约 -0.32m）
+  const planting = buildPlanting(m);
+  planting.position.y = -0.185;
+  domeWrap.add(planting);
+  root.add(domeWrap);
 
   const discussion = buildDiscussion(m);
   root.add(discussion.group);
-  root.add(buildPlanting(m));
 
-  // 室内暖光
+  // 室内暖光（世界尺度，与人物/桌子同尺度）
   const interiorLights: { light: THREE.PointLight; base: number }[] = [];
   for (const s of [
     { x: -3.4, y: 1.0, z: 2.6, i: 1.9 },

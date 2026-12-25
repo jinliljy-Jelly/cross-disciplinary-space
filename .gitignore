@@ -17,4 +17,19 @@ test-results/
 character/*.zip
 character/backups/
 character/delivery/
+
+# esbuild 用项目内临时目录绕过 Windows 权限问题，见 agent.md
+.tmp-esbuild/
+
+# demo 模拟器的验证截图是生成产物，不入库
+demo/shots/
+
+# 录音联调时的临时 WAV，属于本机测试数据
+.tmp-*.wav
+
+# Arduino 编译产物。固件源码入库，二进制不入库——
+# arduino-cli compile --output-dir out . 会生成十几 MB 的 .bin，
+# 而且完全可以从源码重新编出来。
+openapi-fw/out/
+openapi-fw/build/
 _dev.log

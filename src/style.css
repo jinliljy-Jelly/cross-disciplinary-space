@@ -633,6 +633,107 @@ footer {
   color: #a76842;
   max-width: 80vw;
 }
+.student-trigger {
+  pointer-events: auto;
+  margin-top: 5px;
+  padding: 4px 13px;
+  border-radius: 14px;
+  color: #644094;
+  background: #f0e9fa;
+  font-weight: 600;
+  font-size: 12px;
+}
+.student-trigger:hover,
+.student-trigger[aria-expanded="true"] {
+  background: #7147a9;
+  color: white;
+}
+.student-panel {
+  position: absolute;
+  right: 24px;
+  bottom: 110px;
+  z-index: 14;
+  width: min(344px, calc(100% - 32px));
+  max-height: calc(100% - 200px);
+  overflow: auto;
+  padding: 18px;
+  border-radius: 18px;
+  background: #fffefffa;
+  color: #383044;
+  border: 1px solid #ede4f5;
+  box-shadow: 0 12px 44px #38234729;
+  font-size: 14px;
+}
+.student-panel small {
+  font-weight: normal;
+  color: #77628d;
+  font-size: 12px;
+}
+.student-panel .panel-title {
+  margin-bottom: 12px;
+}
+.student-actions, .student-panel form, .record-time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.student-actions button {
+  flex: 1;
+  padding: 11px 6px;
+  font-size: 13px;
+}
+.student-actions button:not(.purple) {
+  background: #f4effa;
+  color: #65438b;
+}
+.student-panel form {
+  border-top: 1px solid #eee8f3;
+  padding-top: 12px;
+  margin-top: 12px;
+}
+.student-panel textarea {
+  flex: 1;
+  min-width: 0;
+  resize: vertical;
+  border: 1px solid #dfd5ec;
+  border-radius: 10px;
+  padding: 9px;
+  color: inherit;
+  background: white;
+}
+.student-panel form button {
+  color: #6f45a4;
+  font-weight: 600;
+}
+.student-panel p {
+  line-height: 1.65;
+  margin: 8px 0 15px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.student-panel [role="alert"], .record-time.warning {
+  color: #994e30;
+}
+.record-time {
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 16px;
+}
+.record-time progress {
+  flex: 1;
+  accent-color: #8661b3;
+}
+.record-time.warning progress {
+  accent-color: #c36034;
+}
+@media (max-width: 800px) {
+  .student-panel {
+    right: 16px;
+    bottom: 96px;
+  }
+  .student-trigger {
+    padding: 4px 8px;
+  }
+}
 .boot {
   display: grid;
   place-items: center;
