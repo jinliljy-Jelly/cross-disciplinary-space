@@ -128,5 +128,7 @@ export const PROFILE_VIEWS: Record<string, ProfileView> = {
     "庄院士为基于公开学术资料（官网、报道、已发表期刊文献全文）构建的 AI 模拟角色，非院士本人。",
   ),
 };
-/** 个人 Agent 的 member.id（L4 协作记忆的归属对象） */
-export const PERSONAL_IDS = ["chen", "lin"];
+/** 仅资料库中的学生可由真人接管，身份与当前座位无关。 */
+export function isStudent(memberId: string) {
+  return PROFILE_VIEWS[memberId]?.kind === "personal";
+}

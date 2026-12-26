@@ -596,7 +596,6 @@ function buildDiscussion(m: Materials) {
   table.position.set(...top.position);
   table.castShadow = true;
   table.receiveShadow = true;
-  table.userData.summary = true;
   group.add(table);
 
   for (const x of legs.xs)

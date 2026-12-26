@@ -23,7 +23,14 @@ export interface Message {
   text: string;
   kind: "statement" | "explanation";
   reference?: string;
+  response?: "solo" | "explain";
   autoMention?: boolean;
+  source?: "manual" | "voice" | "agent";
+  channel?: "web" | "device";
+  targetId?: string;
+  replyTo?: string;
+  turnId?: string;
+  roundId?: string;
   citations?: Citation[];
 }
 export interface MemoryPreview {
@@ -32,6 +39,7 @@ export interface MemoryPreview {
   members: Record<string, { task: string; tags: string[] }>;
 }
 export interface Summary {
+  disagreements?: string[];
   memory?: MemoryPreview;
   positions: string[];
   consensus: string;
@@ -61,7 +69,26 @@ export function libraryKey(
 ): string {
   return [projectId, topicId, [...memberIds].sort().join("+")].join("|");
 }
-export interface DiscussionTopic {
+export interface RoleDraft {
+  response?: "solo" | "explain";
+  text: string;
+  targetId?: string;
+  reference?: string;
+}
+export interface Turn {
+  id: string;
+  roundId: string;
+  memberId: string;
+  kind: "opening" | "group" | "direct" | "post" | "explain";
+  trigger?: string;
+  post?: Message;
+}
+interface DiscussionState {
+  drafts?: Record<string, RoleDraft>;
+  turns?: Turn[];
+  summarizedThrough?: string;
+}
+export interface DiscussionTopic extends DiscussionState {
   id: string;
   title: string;
   messages: Message[];
@@ -70,7 +97,7 @@ export interface DiscussionTopic {
   ideas?: Idea[];
   relations?: IdeaRelation[];
 }
-export interface Project {
+export interface Project extends DiscussionState {
   sceneSpec?: SceneSpec;
   coreModelUrl?: string;
   sceneDescription?: string;
@@ -150,14 +177,6 @@ export const roster: Member[] = [
     kind: "ai",
   },
   {
-    id: "me",
-    name: "我",
-    discipline: "建筑学",
-    model: "stu-character-c",
-    profile: "stu-character-c-profile",
-    kind: "user",
-  },
-  {
     id: "li",
     name: "庄院士",
     discipline: "建筑设计",
@@ -169,19 +188,29 @@ export const roster: Member[] = [
 // randomUUID requires a secure context; getRandomValues also works over HTTP.
 export function uid(): string {
   const cryptoAPI = globalThis.crypto;
-  if (typeof cryptoAPI?.randomUUID === "function") return cryptoAPI.randomUUID();
+  if (typeof cryptoAPI?.randomUUID === "function")
+    return cryptoAPI.randomUUID();
 
   const bytes = new Uint8Array(16);
   if (typeof cryptoAPI?.getRandomValues === "function") {
     cryptoAPI.getRandomValues(bytes);
   } else {
     // Legacy fallback for record IDs only, never authentication tokens.
-    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    for (let i = 0; i < bytes.length; i++)
+      bytes[i] = Math.floor(Math.random() * 256);
   }
   bytes[6] = (bytes[6] & 0x0f) | 0x40;
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
-  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+  const hex = Array.from(bytes, (value) =>
+    value.toString(16).padStart(2, "0"),
+  ).join("");
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join("-");
 }
 export function createProject(
   name: string,
@@ -189,7 +218,7 @@ export function createProject(
   showcase = false,
 ): Project {
   // 席位：新建项目默认两院士+两学生全部入座（最终演示形态）；
-  // showcase（机器人小狗演示）保留原三席位 + 空位供「个人分身」加入。
+  // 展示项目预留一个空位。
   return {
     id: uid(),
     name,
@@ -200,7 +229,7 @@ export function createProject(
           { ...roster[0] }, // zhou → 聂院士
           { ...roster[1] }, // chen → 学生 A
           { ...roster[2] }, // lin → 学生 B
-          { ...roster[4] }, // li → 庄院士
+          { ...roster[3] }, // li → 庄院士
         ],
     messages: [],
     summary: {
@@ -217,11 +246,57 @@ export function replaceMember(
   index: number,
   member: Member | null,
 ): Project {
+  if (member && !roster.some((m) => m.id === member.id && m.kind === member.kind))
+    throw Error("请选择现有成员");
   if (!member && p.slots.filter(Boolean).length <= 2)
     throw Error("至少保留两人，请选择替代成员");
   if (member && p.slots.some((m, i) => i !== index && m?.id === member.id))
     throw Error("该成员已在场");
-  return { ...p, slots: p.slots.map((m, i) => (i === index ? member : m)) };
+  const old = p.slots[index];
+  if (old?.id === member?.id) return p;
+  const slots = p.slots.map((m, i) => (i === index ? member : m));
+  if (!old) return { ...p, slots };
+  const topics = projectTopics(p).map((t) => {
+    const drafts = { ...t.drafts };
+    delete drafts[old.id];
+    for (const [id, draft] of Object.entries(drafts))
+      if (draft.targetId === old.id)
+        drafts[id] = { ...draft, targetId: undefined };
+    return {
+      ...t,
+      drafts,
+      turns: t.turns?.filter((turn) => turn.memberId !== old.id),
+    };
+  });
+  return {
+    ...p,
+    slots,
+    topics,
+    ...discussionFields(
+      topics.find((t) => t.id === (p.activeTopicId || "initial"))!,
+    ),
+  };
+}
+function discussionFields(t: DiscussionTopic) {
+  return { drafts: t.drafts, turns: t.turns };
+}
+
+// 不改历史消息作者快照，旧的全局草稿由操作者手动分配。
+export function publicProject(p: Project): Project {
+  const slots = p.slots.map((m) => {
+    if (!m || m.kind === "user" || m.id === "me") return null;
+    const profile = roster.find((r) => r.id === m.id);
+    return profile
+      ? { ...m, model: profile.model, profile: profile.profile }
+      : m;
+  });
+  const vacant = p.slots.findIndex((m) => m?.kind === "user" || m?.id === "me");
+  while (slots.filter(Boolean).length < 2) {
+    const i = vacant >= 0 && !slots[vacant] ? vacant : slots.indexOf(null);
+    if (i < 0) break;
+    slots[i] = { ...roster.find((r) => !slots.some((m) => m?.id === r.id))! };
+  }
+  return { ...p, slots, opened: p.opened || p.messages.length > 0 };
 }
 export function responders(p: Project, target?: string) {
   if (target) {
@@ -238,6 +313,9 @@ export function projectTopics(p: Project): DiscussionTopic[] {
     messages: p.messages,
     summary: p.summary,
     draft: p.draft,
+    drafts: p.drafts,
+    turns: p.turns,
+    summarizedThrough: p.summarizedThrough,
     ideas: p.ideas,
     relations: p.relations,
   };
@@ -257,6 +335,9 @@ export function selectTopic(p: Project, id: string): Project {
     messages: t.messages,
     summary: t.summary,
     draft: t.draft,
+    drafts: t.drafts,
+    turns: t.turns,
+    summarizedThrough: t.summarizedThrough,
     ideas: t.ideas,
     relations: t.relations,
   };
