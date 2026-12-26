@@ -4,6 +4,7 @@ import {
   createMarsDomePreset,
   MARS_DOME_STAGE,
   type MarsDomePreset,
+  type DomeConstructionState,
 } from "./scene/marsDome";
 import {
   DISCUSSION_STAGE_DATA,
@@ -23,6 +24,13 @@ import {
 } from "./avatar/character";
 import { BoneAvatar } from "./avatar/controller";
 import type { Member } from "./contracts";
+const constructionLabels: Record<DomeConstructionState, string> = {
+  empty: "建设穹顶",
+  building: "建设中…",
+  built: "拆除穹顶",
+  removing: "拆除中…",
+};
+
 export function Room({
   sceneSpec,
   preview = false,
@@ -62,12 +70,15 @@ export function Room({
         (!themeChoice && theme.preset === "mars-dome")));
   const stage: StageConfig = marsDome ? MARS_DOME_STAGE : LEGACY_STAGE;
   const [glassShaded, setGlassShaded] = useState(false);
+  const [construction, setConstruction] = useState<DomeConstructionState>("empty");
+  const buildToggle = useRef<() => void>(() => {});
   const glassToggle = useRef<() => void>(() => {});
   useEffect(() => {
     if (!marsDome) return;
     const key = (e: KeyboardEvent) => {
+      const shortcut = e.key.toLowerCase();
       if (
-        e.key.toLowerCase() !== "g" ||
+        (shortcut !== "g" && shortcut !== "b") ||
         e.repeat ||
         e.ctrlKey ||
         e.metaKey ||
@@ -81,7 +92,8 @@ export function Room({
       )
         return;
       if (document.querySelector(".scrim")) return;
-      glassToggle.current();
+      if (shortcut === "b") buildToggle.current();
+      else glassToggle.current();
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -107,6 +119,7 @@ export function Room({
     const container = host.current;
     const seats = stage.seats;
     const positions = seats.map((s) => s.position);
+    setConstruction("empty");
     setGlassShaded(false);
     glassToggle.current = () => {};
     const scene = new T.Scene();
@@ -180,14 +193,23 @@ export function Room({
     scene.add(legacyEnvironment);
     let presetEnv: MarsDomePreset | null = null;
     if (marsDome) {
-      presetEnv = createMarsDomePreset(renderer);
-      scene.add(presetEnv.root);
+      const dome = createMarsDomePreset(renderer);
+      presetEnv = dome;
+      scene.add(dome.root);
+      let shaded = false;
+      buildToggle.current = () => {
+        const current = dome.getConstructionState();
+        if (current !== "empty" && current !== "built") return;
+        dome.setDomeBuilt(current === "empty");
+        setConstruction(dome.getConstructionState());
+        shaded = false;
+        setGlassShaded(false);
+      };
       glassToggle.current = () => {
-        setGlassShaded((shaded) => {
-          const next = !shaded;
-          presetEnv?.setGlassMode(next ? "shade" : "normal", 1.5);
-          return next;
-        });
+        if (dome.getConstructionState() !== "built") return;
+        shaded = !shaded;
+        dome.setGlassMode(shaded ? "shade" : "normal", 1.5);
+        setGlassShaded(shaded);
       };
     } else {
       legacyEnvironment.add(new T.HemisphereLight(0xffffff, 0xaba1ba, 2.5));
@@ -843,7 +865,15 @@ export function Room({
       }
       layoutBubbles(panels,rect.width,rect.height,summaryBottom);
       summary?.style.setProperty("--summary-bottom", Math.floor(summaryBottom) + "px");
-      presetEnv?.update(dt, elapsed);
+      if (presetEnv) {
+        const before = presetEnv.getConstructionState();
+        presetEnv.update(dt, elapsed);
+        if (before === "building" || before === "removing") {
+          renderer.shadowMap.needsUpdate = true;
+          const after = presetEnv.getConstructionState();
+          if (before !== after) setConstruction(after);
+        }
+      }
       renderer.render(scene, camera);
     });
     return () => {
@@ -851,6 +881,7 @@ export function Room({
       observer.disconnect();
       controls.dispose();
       resetCamera.current = () => {};
+      buildToggle.current = () => {};
       glassToggle.current = () => {};
       renderer.setAnimationLoop(null);
       avatars.forEach((a) => a?.controller.dispose());
@@ -894,13 +925,24 @@ export function Room({
       <div className="camera-tools">
         <span>拖动旋转 · 滚轮缩放</span>
         {marsDome && (
-          <button
-            aria-label="穹顶智能调光"
-            aria-pressed={glassShaded}
-            onClick={() => glassToggle.current()}
-          >
-            {glassShaded ? "恢复透明玻璃" : "穹顶智能调光"}
-          </button>
+          <>
+            <button
+              aria-keyshortcuts="B"
+              disabled={construction === "building" || construction === "removing"}
+              onClick={() => buildToggle.current()}
+            >
+              {constructionLabels[construction]}
+            </button>
+            <button
+              aria-label="穹顶智能调光"
+              aria-keyshortcuts="G"
+              aria-pressed={glassShaded}
+              disabled={construction !== "built"}
+              onClick={() => glassToggle.current()}
+            >
+              {glassShaded ? "恢复透明玻璃" : "穹顶智能调光"}
+            </button>
+          </>
         )}
         <button aria-label="视角复位" onClick={() => resetCamera.current()}>
           ↺ 视角复位

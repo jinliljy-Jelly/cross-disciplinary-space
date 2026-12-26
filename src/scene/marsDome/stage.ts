@@ -107,7 +107,7 @@ export const MARS_DOME_STAGE: StageConfig = {
   floorY: DISCUSSION_STAGE_DATA.floorY,
   seats: DISCUSSION_STAGE_DATA.seats,
   camera: { ...DISCUSSION_STAGE_DATA.camera, far: 6000 },
-  controls: DISCUSSION_STAGE_DATA.controls,
+  controls: { ...DISCUSSION_STAGE_DATA.controls, maxDistance: 60 },
   exposure: 1.0,
   pixelRatioCap: 2,
 };

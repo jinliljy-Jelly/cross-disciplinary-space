@@ -7,7 +7,7 @@ import {
   createStoneTexture,
   createFabricTexture,
 } from "./textures";
-import { mulberry32, clamp, lerp } from "./noise";
+import { mulberry32, clamp, lerp, smoothstep } from "./noise";
 import { DISCUSSION_STAGE_DATA, DOME_SCALE } from "./stage";
 
 export const DIMS = {
@@ -79,12 +79,14 @@ function createGlass({
     specularIntensity: 1,
   });
   const uniforms = {
+    uReveal: { value: 0 },
     uBaseAlpha: { value: baseAlpha },
     uTint: { value: new THREE.Color(tint) },
     uTintK: { value: 0 },
   };
   mat.userData.uniforms = uniforms;
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uReveal = uniforms.uReveal;
     shader.uniforms.uBaseAlpha = uniforms.uBaseAlpha;
     shader.uniforms.uTint = uniforms.uTint;
     shader.uniforms.uTintK = uniforms.uTintK;
@@ -92,6 +94,7 @@ function createGlass({
       .replace(
         "#include <common>",
         `#include <common>
+         uniform float uReveal;
          uniform float uBaseAlpha;
          uniform vec3 uTint;
          uniform float uTintK;`,
@@ -99,7 +102,7 @@ function createGlass({
       .replace(
         "#include <opaque_fragment>",
         `float fres = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0);
-         diffuseColor.a = clamp(uBaseAlpha + fres * 0.78, 0.0, 0.96);
+         diffuseColor.a = uReveal * clamp(uBaseAlpha + fres * 0.78, 0.0, 0.96);
          diffuseColor.rgb = mix(diffuseColor.rgb, uTint, uTintK * 0.8);
          float fresMix = fres * (0.5 + 0.35 * uTintK);
          outgoingLight = mix(outgoingLight, uTint * 1.4, fresMix);
@@ -197,9 +200,77 @@ type Materials = ReturnType<typeof makeMaterials>;
 // ────────────────────────────────────────────────────────────
 // 穹顶壳：玻璃环带 + 基座石环 + 冠部采光口
 // ────────────────────────────────────────────────────────────
+// 按圆周顺序排列三角形，使 drawRange 能逐段画出完整截面的金属环。
+function ringSweep(mesh: THREE.Mesh<THREE.TorusGeometry>) {
+  const { radialSegments, tubularSegments } = mesh.geometry.parameters;
+  const index = mesh.geometry.getIndex()!;
+  const source = index.array.slice();
+  let offset = 0;
+  for (let i = 0; i < tubularSegments; i++) {
+    for (let j = 0; j < radialSegments; j++) {
+      const start = (j * tubularSegments + i) * 6;
+      index.array.set(source.subarray(start, start + 6), offset);
+      offset += 6;
+    }
+  }
+  return (fraction: number) => {
+    mesh.visible = fraction > 0;
+    mesh.geometry.setDrawRange(0, Math.ceil(tubularSegments * fraction) * radialSegments * 6);
+  };
+}
+
+// 从完整姿态计算每一帧，跳过未开工的实例，避免零长度构件和累计误差。
+function growthBatch(mesh: THREE.InstancedMesh, joints = false) {
+  const originals = Array.from({ length: mesh.count }, (_, i) => {
+    const matrix = new THREE.Matrix4();
+    mesh.getMatrixAt(i, matrix);
+    return matrix;
+  });
+  const local = new THREE.Matrix4();
+  const pose = new THREE.Matrix4();
+  const white = new THREE.Color(1, 1, 1);
+  const hot = new THREE.Color(3.5, 0.75, 0.12);
+  const color = new THREE.Color();
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.setColorAt(0, white);
+  mesh.instanceColor!.setUsage(THREE.DynamicDrawUsage);
+  return (time: number, start: (i: number) => number, duration: number) => {
+    let count = 0;
+    for (let i = 0; i < originals.length; i++) {
+      const age = time - start(i);
+      if (age <= 0) continue;
+      const k = Math.min(1, age / duration);
+      if (k === 1) {
+        mesh.setMatrixAt(count, originals[i]);
+      } else {
+        // 钢梁沿局部 Y 轴延伸，固定下端；节点球从中心长出。
+        if (joints) local.makeScale(k, k, k);
+        else local.makeScale(1, k, 1).setPosition(0, (k - 1) / 2, 0);
+        mesh.setMatrixAt(count, pose.multiplyMatrices(originals[i], local));
+      }
+      mesh.setColorAt(count++, color.copy(hot).lerp(white, smoothstep(0, 0.22, age)));
+    }
+    mesh.visible = count > 0;
+    mesh.count = count;
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.instanceColor!.needsUpdate = true;
+  };
+}
+
 function buildDome(m: Materials) {
   const group = new THREE.Group();
   group.name = "dome-shell";
+
+  // 生长前沿的实例颜色由橙色过渡到白色，完成时只保留原有调光发光量。
+  m.frameGlow.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <emissivemap_fragment>",
+      `#include <emissivemap_fragment>
+       #ifdef USE_COLOR
+         totalEmissiveRadiance += vec3(1.0, 0.45, 0.07) * (1.0 - vColor.b);
+       #endif`,
+    );
+  };
 
   const RING_SEGS = 72;
   const LOW = 3;
@@ -240,8 +311,9 @@ function buildDome(m: Materials) {
 
   const baseCoping = new THREE.Mesh(
     new THREE.TorusGeometry(baseR + 0.12, 0.07, 10, RING_SEGS),
-    m.steelWarm,
+    m.steelWarm.clone(),
   );
+  baseCoping.material.emissive.set(EDGE_GLOW_COLOR);
   baseCoping.rotation.x = Math.PI / 2;
   baseCoping.castShadow = true;
   group.add(baseCoping);
@@ -514,8 +586,50 @@ function buildDome(m: Materials) {
   }
   eaves.instanceMatrix.needsUpdate = true;
 
-  void bandDefs;
-  return { group, crownMat };
+  const base = ringSweep(baseCoping);
+  const crown = ringSweep(crownRing);
+  const tension = ringSweep(tensionRing);
+  const growRibs = growthBatch(ribs);
+  const growRings = growthBatch(ringBars);
+  const growNodes = growthBatch(nodes, true);
+  const growEaves = growthBatch(eaves);
+  // 以五秒为时间轴，按肋条的弧段定位每层环梁，反向播放即拆除。
+  const step = 3.4 / RIB_SEGS;
+  const arrival = RINGS.map(deg => 0.4 + 3.4 * (deg - LOW) / (MAX_THETA - LOW));
+  const ribStart = (i: number) => 0.4 + (i % RIB_SEGS) * step;
+  const ringStart = (i: number) =>
+    arrival[Math.floor(i / RING_SEGS)] + (i % RING_SEGS) * 0.42 / RING_SEGS;
+  const nodeStart = (i: number) =>
+    (arrival[Math.floor(i / MERIDIANS)] ?? 3.8) + (i % MERIDIANS) * 0.42 / MERIDIANS;
+  // 前八根为向心支撑，其余为沿冠环周向连接的短梁。
+  const eaveStart = (i: number) =>
+    i < 8 ? 4.08 : 3.8 + (i - 8) * 0.28 / RING_SEGS;
+
+  function setProgress(progress: number) {
+    const time = progress * 5;
+    base(smoothstep(0, 0.4, time));
+    baseCoping.material.emissiveIntensity = 0.65 * (1 - smoothstep(0.4, 0.8, time));
+    growRibs(time, ribStart, step);
+    growRings(time, ringStart, 0.42 / RING_SEGS);
+    growNodes(time, nodeStart, 0.1);
+    crown(smoothstep(3.8, 4.08, time));
+    growEaves(time, eaveStart, 0.22);
+    tension(smoothstep(4.28, 4.5, time));
+    const k = smoothstep(4.08, 4.48, time);
+    for (const beam of crownBeams) {
+      beam.visible = k > 0;
+      beam.scale.x = k;
+      beam.position.set(0, topY + 0.22, 0);
+      beam.translateX((k - 1) * OCULUS_R);
+    }
+    const reveal = smoothstep(4.5, 5, time);
+    for (const band of bandDefs) band.mesh.visible = reveal > 0;
+    crownGlass.visible = reveal > 0;
+    m.glass.userData.uniforms.uReveal.value = reveal;
+    crownMat.userData.uniforms.uReveal.value = reveal;
+  }
+  setProgress(0);
+  return { group, crownMat, setProgress };
 }
 
 function makeBand(
@@ -720,7 +834,11 @@ function makeBush(m: Materials, rand: () => number, radius: number) {
 // ────────────────────────────────────────────────────────────
 // 建筑主体
 // ────────────────────────────────────────────────────────────
+export type DomeConstructionState = "empty" | "building" | "built" | "removing";
+
 export interface MarsArchitecture {
+  setDomeBuilt(built: boolean, duration?: number): void;
+  getConstructionState(): DomeConstructionState;
   root: THREE.Group;
   table: THREE.Mesh;
   setGlassMode(mode: "normal" | "shade", duration?: number): void;
@@ -792,12 +910,28 @@ export function createMarsArchitecture(
     onDim?.(k);
   }
   applyGlass(0, 0);
+  let construction: DomeConstructionState = "empty";
+  let progress = 0;
+  let durationSeconds = 5;
 
   let disposed = false;
   return {
     root,
     table: discussion.table,
+    getConstructionState: () => construction,
+    setDomeBuilt(built, duration = built ? 5 : 3.5) {
+      if (construction !== (built ? "empty" : "built")) return;
+      construction = built ? "building" : "removing";
+      durationSeconds = Math.max(0.01, duration);
+      if (!built) {
+        glassState.from = glassState.k;
+        glassState.to = 0;
+        glassState.t = 0;
+        glassState.dur = durationSeconds * 0.1;
+      }
+    },
     setGlassMode(mode, duration = 1.5) {
+      if (construction !== "built") return;
       const target = mode === "shade" ? 1 : 0;
       glassState.from = glassState.k;
       glassState.to = target;
@@ -805,6 +939,13 @@ export function createMarsArchitecture(
       glassState.dur = Math.max(0.01, duration);
     },
     update(dt: number) {
+      if (dt > 0 && (construction === "building" || construction === "removing")) {
+        const delta = dt / durationSeconds;
+        progress = clamp(progress + (construction === "building" ? delta : -delta), 0, 1);
+        dome.setProgress(progress);
+        if (progress === 1) construction = "built";
+        else if (progress === 0) construction = "empty";
+      }
       if (glassState.t < 1) {
         glassState.t = Math.min(1, glassState.t + dt / glassState.dur);
         const e =
@@ -824,6 +965,7 @@ export function createMarsArchitecture(
       const textures = new Set<THREE.Texture>();
       root.traverse((o) => {
         const mesh = o as THREE.Mesh;
+        if (mesh instanceof THREE.InstancedMesh) mesh.dispose();
         if (mesh.geometry) geometries.add(mesh.geometry);
         if (mesh.material) {
           for (const mat of Array.isArray(mesh.material)

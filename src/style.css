@@ -664,6 +664,18 @@ header {
   border: 1px solid #fff;
   box-shadow: 0 4px 16px #51356f12;
 }
+@media (max-width: 650px) {
+  .camera-tools:has([aria-keyshortcuts="B"]) {
+    right: 12px;
+    max-width: calc(100% - 24px);
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .camera-tools:has([aria-keyshortcuts="B"]) > span {
+    display: none;
+  }
+}
 .room canvas {
   touch-action: none;
   cursor: grab;

@@ -1,14 +1,16 @@
 // 火星科研穹顶预设工厂：组装参考环境与建筑，提供统一生命周期接口。
 import * as THREE from "three";
 import { createMarsEnvironment } from "./environment";
-import { createMarsArchitecture } from "./architecture";
+import { createMarsArchitecture, type MarsArchitecture } from "./architecture";
 
 export { MARS_DOME_STAGE } from "./stage";
 export { marsDomeProfile } from "./profiles";
 export { DIMS as MARS_DOME_DIMS } from "./architecture";
 export { PAD_RADIUS, DOME_RING } from "./environment";
 
-export interface MarsDomePreset {
+export type { DomeConstructionState } from "./architecture";
+
+export interface MarsDomePreset extends Pick<MarsArchitecture, "setDomeBuilt" | "getConstructionState"> {
   root: THREE.Group;
   table: THREE.Mesh;
   setGlassMode(mode: "normal" | "shade", duration?: number): void;
@@ -34,6 +36,8 @@ export function createMarsDomePreset(
   return {
     root,
     table: architecture.table,
+    setDomeBuilt: architecture.setDomeBuilt,
+    getConstructionState: architecture.getConstructionState,
     setGlassMode(mode, duration) {
       architecture.setGlassMode(mode, duration);
     },

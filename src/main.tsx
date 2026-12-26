@@ -189,6 +189,7 @@ function App() {
           ui.reading.close();
       }}>
       <Room
+        key={marsDomeBase || p.themeChoice === "mars-dome" ? p.id : undefined}
         theme={p.themeConfig || presets.classroom}
         themeChoice={p.themeChoice}
         sceneSpec={p.sceneSpec}
