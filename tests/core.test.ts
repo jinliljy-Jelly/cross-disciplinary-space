@@ -36,7 +36,7 @@ test("routing and discipline boundaries", () => {
 test("explanation does not imply consensus", () => {
   assert.match(
     offlineReply({
-      member: roster[3],
+      member: roster[1],
       text: "??",
       topic: "??",
       messages: [],

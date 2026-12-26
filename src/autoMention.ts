@@ -1,15 +1,4 @@
-import type { Message } from "./contracts";
-
-export function allowAutoMention(messages: Message[], opening = false): boolean {
-  let round = 0;
-  let last: number | undefined;
-  for (const message of messages) {
-    if (message.author.kind === "user" && message.kind === "statement") round++;
-    if (message.autoMention) last = round;
-  }
-  return !opening && round > 0 && (last === undefined || round - last >= 10);
-}
-
-export function filterAutoMention(text: string, allowed: boolean): string {
-  return allowed ? text : text.replace(/@我/g, "").trim();
+// 历史上下文可能使模型沿用旧称呼。仅清理新生成的文本，保留发言原文。
+export function filterAutoMention(text: string): string {
+  return text.replace(/@我/g, "").trim();
 }

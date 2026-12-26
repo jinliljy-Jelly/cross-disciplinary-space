@@ -1,7 +1,9 @@
 import { create } from "zustand";
+import { isStudent } from "./memberLibrary";
 import Dexie, { type Table } from "dexie";
 import {
   createProject,
+  publicProject,
   libraryKey,
   type LibraryRecord,
   type Project,
@@ -22,6 +24,93 @@ class Database extends Dexie {
 const db = new Database();
 let saving = Promise.resolve();
 const deleted = new Set<string>();
+// 刷新可能打断最后一次 IndexedDB 事务。仅为仍在排队的写入保留同一标签页的快照。
+type Snapshot = Project & { savedAtMs?: number };
+const pending = new Map<string, Snapshot>();
+const recoveryKey = "spatial:pending-projects";
+if (typeof window !== "undefined")
+  window.addEventListener("pagehide", () => {
+    try {
+      const entries = [...pending.values()].filter((p) => !deleted.has(p.id));
+      if (entries.length)
+        sessionStorage.setItem(recoveryKey, JSON.stringify(entries));
+      else sessionStorage.removeItem(recoveryKey);
+    } catch {
+      /* 浏览器禁用会话存储时仍走 IndexedDB */
+    }
+  });
+
+function persist(project: Project, onError: () => void) {
+  const snapshot = { ...project, savedAtMs: Date.now() };
+  pending.set(project.id, snapshot);
+  saving = saving
+    .then(async () => {
+      if (deleted.has(snapshot.id) || pending.get(snapshot.id) !== snapshot)
+        return;
+      await db.projects.put(snapshot);
+      if (pending.get(snapshot.id) === snapshot) pending.delete(snapshot.id);
+    })
+    .catch(onError);
+}
+async function restorePending(projects: Snapshot[]) {
+  let cached: Snapshot[];
+  try {
+    cached = JSON.parse(sessionStorage.getItem(recoveryKey) ?? "[]");
+  } catch {
+    return;
+  }
+  if (!Array.isArray(cached) || !cached.length) return;
+  const recovered = projects
+    .filter((p) =>
+      cached.some(
+        (q) => q?.id === p.id && (q.savedAtMs ?? 0) > (p.savedAtMs ?? 0),
+      ),
+    )
+    .map((p) => cached.find((q) => q?.id === p.id)!);
+  if (recovered.length) {
+    await db.projects.bulkPut(recovered);
+    for (const p of recovered)
+      projects[projects.findIndex((q) => q.id === p.id)] = p;
+  }
+  try {
+    sessionStorage.removeItem(recoveryKey);
+  } catch {
+    /* 可选缓存 */
+  }
+}
+// 旧版允许代专家手写和录音。保留未发表的文字供学生认领，避免刷新后代专家发出。
+function recoverDrafts<T extends Pick<Project, "draft" | "drafts" | "turns">>(topic: T): T {
+  // 迁移主分支学生面板的分话题草稿，已存在的公共屏草稿优先。
+  const { studentDrafts, ...rest } = topic as T & {
+    studentDrafts?: Record<string, { text: string; target: string; reference?: string }>;
+  };
+  if (studentDrafts) {
+    const drafts = { ...topic.drafts };
+    for (const [id, old] of Object.entries(studentDrafts)) {
+      if (!isStudent(id) || drafts[id]) continue;
+      const mode = old.target === "solo" || old.target === "explain" ? old.target : undefined;
+      drafts[id] = { text: old.text, reference: old.reference, response: mode,
+        targetId: mode ? undefined : old.target || undefined };
+    }
+    topic = { ...rest, drafts } as T;
+  }
+  const pending = [topic.draft];
+  const turns = topic.turns?.filter(({ memberId, post }) => {
+    if (!post || post.source === "agent" || isStudent(memberId)) return true;
+    pending.push(post.text);
+    return false;
+  });
+  const drafts = { ...topic.drafts };
+  for (const [id, draft] of Object.entries(drafts)) {
+    if (isStudent(id)) continue;
+    pending.push(draft.text);
+    delete drafts[id];
+  }
+  return pending.length === 1
+    ? topic
+    : { ...topic, turns, drafts, draft: pending.filter(Boolean).join("\n") };
+}
+
 interface State {
   projects: Project[];
   active: string;
@@ -45,14 +134,15 @@ export const useStore = create<State>((set, get) => ({
   library: [],
   init: async () => {
     try {
-      let projects = await db.projects.toArray();
+      const stored = await db.projects.toArray();
+      await restorePending(stored);
+      let projects: Project[] = stored.map((p) => ({
+        ...recoverDrafts(publicProject(p)),
+        topics: p.topics?.map(recoverDrafts),
+      }));
       if (!projects.length) {
         projects = [
-          createProject(
-            "一起制作一个机器人小狗",
-            "小狗怎样回应摸头才自然？",
-            true,
-          ),
+          createProject("制作机器狗", "小狗怎样回应摸头才自然？", true),
         ];
         await db.projects.bulkPut(projects);
       }
@@ -67,11 +157,7 @@ export const useStore = create<State>((set, get) => ({
     } catch {
       set({
         projects: [
-          createProject(
-            "一起制作一个机器人小狗",
-            "小狗怎样回应摸头才自然？",
-            true,
-          ),
+          createProject("制作机器狗", "小狗怎样回应摸头才自然？", true),
         ],
         ready: true,
         error: "本地保存不可用，请保持页面开启",
@@ -84,11 +170,7 @@ export const useStore = create<State>((set, get) => ({
     const projects = get().projects.map((p) => (p.id === id ? fn(p) : p));
     set({ projects });
     const p = projects.find((p) => p.id === id);
-    if (p)
-      saving = saving
-        .then(() => db.projects.put(p))
-        .then(() => {})
-        .catch(() => set({ error: "保存失败，请检查浏览器存储空间" }));
+    if (p) persist(p, () => set({ error: "保存失败，请检查浏览器存储空间" }));
   },
   switchTo: (id) => {
     localStorage.setItem("activeProject", id);
@@ -103,6 +185,7 @@ export const useStore = create<State>((set, get) => ({
     if (replacement) projects = [replacement];
     const active = get().active === id ? projects[0].id : get().active;
     deleted.add(id);
+    pending.delete(id);
     saving = saving
       .then(async () => {
         await db.transaction("rw", db.projects, async () => {

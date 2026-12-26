@@ -5,7 +5,7 @@ try{
 await p.goto(process.env.TEST_URL||'http://127.0.0.1:5174');
 const open=async()=>{if(!await p.locator('.project-menu').isVisible())await p.getByRole('button',{name:'切换项目⌄'}).click()};
 const right=async(name)=>{await open();await p.locator('.project-menu button').filter({hasText:name}).click({button:'right'})};
-await right('一起制作一个机器人小狗');
+await right('制作机器狗');
 await p.getByRole('menuitem',{name:'编辑项目',exact:true}).click();
 await expect(p.locator('.modal h2')).toHaveText('编辑项目');
 await expect(p.locator('.theme-options')).toContainText('讨论教室');

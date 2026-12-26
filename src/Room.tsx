@@ -34,8 +34,10 @@ export function Room({
   speaker,
   thinking,
   onHover,
+  onSummary,
   onClick,
   onLoad,
+  retryModels = 0,
 }: {
   theme?: ThemeConfig;
   sceneSpec?: SceneSpec;
@@ -47,7 +49,9 @@ export function Room({
   speaker: string;
   thinking: boolean;
   onHover: (id: string | null) => void;
+  onSummary?: () => void;
   onClick: (i: number) => void;
+  retryModels?: number;
   onLoad: (s: string) => void;
 }) {
   // 主题预设或 AI 场景以火星穹顶为 basePreset 时，都使用穹顶舞台与预设环境。
@@ -95,8 +99,8 @@ export function Room({
     position: T.Vector3;
     target: T.Vector3;
   } | null>(null);
-  const state = useRef({ speaker, thinking, onHover, onClick, paused });
-  state.current = { speaker, thinking, onHover, onClick, paused };
+  const state = useRef({ speaker, thinking, onHover, onSummary, onClick, paused });
+  state.current = { speaker, thinking, onHover, onSummary, onClick, paused };
   useEffect(() => {
     if (!host.current) return;
     let dead = false;
@@ -258,6 +262,9 @@ export function Room({
       for (const x of table.legs.xs)
         for (const z of table.legs.zs)
           box(table.legs.size[0], table.legs.size[1], table.legs.size[2], "#b6afc0", x, table.legs.y, z);
+    }
+    environmentMode = false;
+    {
       dog = new T.Group();
       dog.position.set(0, 1.18, 0.75);
       scene.add(dog);
@@ -560,6 +567,8 @@ export function Room({
       last: string;
       controller: BoneAvatar;
     }[] = [];
+    const failures:string[]=[];
+    if(!preview)onLoad("正在加载人物…");
     Promise.all(
       slots.map(async (m, i) => {
         if (!m) return;
@@ -613,7 +622,7 @@ export function Room({
           avatars[i] = {
             handle: h,
             base: h.root.position.clone(),
-            phase: i * 1.7,
+            phase: elapsed,
             head,
             rest: head?.quaternion.clone(),
             last: "entering",
@@ -623,15 +632,17 @@ export function Room({
             }),
           };
           h.play("nod");
-        } catch {
-          onLoad("人物加载失败，请刷新重试");
+        } catch (error) {
+          if(dead)return;
+          failures.push(m.name);
+          console.warn("人物加载失败",m.id,m.model,error);
         }
       }),
     ).then(() => {
       if (!dead) {
         renderer.shadowMap.autoUpdate = false;
         renderer.shadowMap.needsUpdate = true;
-        onLoad("");
+        onLoad(failures.length ? failures.join("、")+" 人物加载失败，可从姓名卡发言。" : "");
       }
     });
     for (let i = 0; i < 4; i++) {
@@ -668,7 +679,9 @@ export function Room({
         }
         if (!visible) continue;
         if (h.object.userData.generated) return "dog";
-        if (h.object.userData.summary) return "dog";
+        if (composed) {
+          for(let o:T.Object3D|null=h.object;o;o=o.parent) if(o===composed.core)return "dog";
+        }
         if (
           h.object.userData.dog &&
           (theme.centralObject !== "dog"
@@ -683,13 +696,13 @@ export function Room({
             o = o.parent;
           }
         }
-        if (h.object.userData.slot !== undefined)
+        if (h.object.userData.slot !== undefined && !slots[h.object.userData.slot])
           return String(h.object.userData.slot);
       }
       return null;
     }
     const move = (e: PointerEvent) => {
-      if (!e.buttons) state.current.onHover(pick(e));
+      if (!e.buttons && e.pointerType !== "touch") state.current.onHover(pick(e));
     };
     const click = (e: PointerEvent) => {
       pointerStart = null;
@@ -698,7 +711,8 @@ export function Room({
         return;
       }
       const id = pick(e);
-      if (id !== null && id !== "dog") state.current.onClick(Number(id));
+      if (id === "dog") state.current.onSummary?.();
+      else state.current.onClick(id === null ? -1 : Number(id));
     };
     const leave = () => state.current.onHover(null);
     renderer.domElement.addEventListener("pointermove", move);
@@ -761,7 +775,7 @@ export function Room({
           : state.current.speaker
             ? "listening"
             : "idle";
-        const next = elapsed < 0.6 ? "entering" : status;
+        const next = elapsed - a.phase < 0.5 ? "entering" : status;
         if (next !== a.last) {
           a.controller.setState(next);
           a.last = next;
@@ -797,6 +811,7 @@ export function Room({
       const ui = container.parentElement;
       const summary = ui?.querySelector<HTMLElement>(".summary");
       let summaryBottom = rect.height;
+      const panels: {el:HTMLElement;x:number;y:number;priority:number}[]=[];
       for (let i = 0; i < 4; i++) {
         const label = new T.Vector3(
           positions[i][0],
@@ -810,7 +825,7 @@ export function Room({
           anchor.style.visibility = label.z > 1 ? "hidden" : "visible";
         }
         const bubbles = ui?.querySelectorAll<HTMLElement>(".speech-" + i);
-        if ((summary && slots[i]) || bubbles?.length) {
+        if (slots[i]) {
           const seat = seats[i];
           const point = new T.Vector3(...seat.position);
           point.y += seat.targetHeight * seat.scale;
@@ -822,11 +837,11 @@ export function Room({
             summaryBottom = Math.min(summaryBottom, base);
           }
           bubbles?.forEach((bubble) => {
-            bubble.style.setProperty("--speech-base", base + "px");
-            bubble.style.setProperty("--speech-x", ((point.x + 1) * rect.width) / 2 + "px");
+            panels.push({el:bubble,x:((point.x+1)*rect.width)/2,y:base,priority:Number(bubble.dataset.priority)});
           });
         }
       }
+      layoutBubbles(panels,rect.width,rect.height,summaryBottom);
       summary?.style.setProperty("--summary-bottom", Math.floor(summaryBottom) + "px");
       presetEnv?.update(dt, elapsed);
       renderer.render(scene, camera);
@@ -866,7 +881,8 @@ export function Room({
       renderer.domElement.remove();
     };
   }, [
-    slots.map((m) => m?.id).join(","),
+    slots.map((m) => [m?.id,m?.model,m?.profile].join("/")).join(","),
+    retryModels,
     JSON.stringify(theme),
     modelUrl,
     themeChoice,
@@ -892,4 +908,34 @@ export function Room({
       </div>
     </>
   );
+}
+
+function layoutBubbles(panels:{el:HTMLElement;x:number;y:number;priority:number}[], width:number,height:number,headLimit:number) {
+  if(!panels.length)return;
+  const occupied:{left:number;right:number}[]=[];
+  const gap=8;
+  const size=Math.min(320, Math.floor((width-gap)/panels.length)-gap);
+  const clamp=(x:number,lo:number,hi:number)=>Math.max(lo,Math.min(x,hi));
+  // 按优先级选距锚点最近的空区间。可同时容纳多张卡时给其余卡片留位。
+  const ordered=[...panels].sort((a,b)=>a.x-b.x);
+  for(const panel of panels.sort((a,b)=>b.priority-a.priority)){
+    const {el,x,y,priority}=panel;
+    const rank=ordered.indexOf(panel);
+    const w=Math.min(width-2*gap,Math.max(228,size));
+    const target=x-w/2;
+    const min=gap+rank*(w+gap), max=width-(panels.length-rank)*(w+gap);
+    const candidates=[clamp(target,min,max),clamp(target,gap,width-w-gap),...occupied.flatMap(r=>[r.left-w-gap,r.right+gap])];
+    const left=candidates.find(n=>n>=gap&&n+w<=width-gap&&!occupied.some(r=>n<r.right+gap&&n+w+gap>r.left));
+    const hidden=left===undefined&&priority===1;
+    el.style.visibility=hidden?"hidden":"visible";
+    if(hidden) continue;
+    const actual=left??clamp(target,gap,width-w-gap);
+    occupied.push({left:actual,right:actual+w});
+    const bottom=Math.max(150,Math.min(y,headLimit,height-12));
+    el.style.left=actual+"px";
+    el.style.width=w+"px";
+    el.style.bottom=height-bottom+"px";
+    el.style.setProperty("--tip",clamp(x-actual,16,w-16)+"px");
+    el.style.setProperty("--available",Math.max(126,bottom-88)+"px");
+  }
 }
