@@ -32,6 +32,7 @@ const constructionLabels: Record<DomeConstructionState, string> = {
 };
 
 export function Room({
+  showScene,
   sceneSpec,
   preview = false,
   paused = false,
@@ -47,6 +48,7 @@ export function Room({
   onLoad,
   retryModels = 0,
 }: {
+  showScene?:number;
   theme?: ThemeConfig;
   sceneSpec?: SceneSpec;
   preview?: boolean;
@@ -930,6 +932,16 @@ export function Room({
     themeChoice,
     sceneSpec?.environment.basePreset,
   ]);
+  // One-shot cues; manual B/G remain available after each change.
+  const pendingScene=useRef<number|undefined>(undefined);
+  useEffect(()=>{ pendingScene.current=showScene; },[showScene]);
+  useEffect(()=>{
+    const target=pendingScene.current;
+    if(target===undefined || !marsDome || construction==="building" || construction==="removing")return;
+    if((target>0)!==(construction==="built")){buildToggle.current();return}
+    if(target>0 && glassShaded!==(target===2))glassToggle.current();
+    pendingScene.current=undefined;
+  },[showScene,construction,glassShaded,marsDome]);
   return (
     <>
       <div className="room" ref={host} />

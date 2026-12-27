@@ -37,3 +37,6 @@ _dev.log
 /dist-demo/
 /debug.log
 __pycache__/
+
+/show.log
+/show-error.log

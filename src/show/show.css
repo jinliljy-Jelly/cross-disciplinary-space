@@ -1,0 +1,11 @@
+.showlabel{color:#fff;background:#7450a6;padding:8px 12px;border-radius:9px;font-size:12px}
+.cuebar{position:absolute;left:28px;bottom:19px;display:flex;align-items:center;gap:5px;padding:6px;background:#fffefef2;box-shadow:0 5px 30px #361c651a;border-radius:14px;font-size:12px;z-index:19}
+.cuebar button{padding:8px 10px;font-size:12px}
+.cueinfo{padding:0 6px;max-width:195px;color:#604b78}
+.cuepanel{position:absolute;background:#fffeff;bottom:calc(100% + 9px);left:0;padding:18px;border:1px solid #eee7f7;border-radius:16px;width:min(405px,92vw);line-height:1.65;box-shadow:0 6px 30px #37204530}
+.cuepanel strong{font-size:15px;color:#6b4799}
+.cuepanel p{margin:10px 0}
+.cuepanel select{max-width:100%;padding:8px;border:1px solid #dbcce9;border-radius:8px;color:#4a335b}
+.cuepanel small{color:#7d6a89}
+.brand{bottom:81px}
+@media(max-width:1100px){.camera-tools{bottom:86px}.camera-tools>span{display:none}.cuebar{left:10px;max-width:96vw;flex-wrap:wrap}}

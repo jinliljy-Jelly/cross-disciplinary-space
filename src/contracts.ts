@@ -18,6 +18,7 @@ export interface Citation {
   confidence: string;
 }
 export interface Message {
+  scriptCue?:number;
   id: string;
   author: Member;
   text: string;
@@ -98,6 +99,8 @@ export interface DiscussionTopic extends DiscussionState {
   relations?: IdeaRelation[];
 }
 export interface Project extends DiscussionState {
+  showStep?: number;
+  offCue?: boolean;
   sceneSpec?: SceneSpec;
   coreModelUrl?: string;
   sceneDescription?: string;
