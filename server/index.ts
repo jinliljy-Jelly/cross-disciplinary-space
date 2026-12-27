@@ -1,3 +1,4 @@
+import { registerTeaching } from "./teachingRoutes";
 import { registerSceneCompose } from "./sceneCompose";
 import { registerTripo } from "./tripo";
 import { registerAccessGate } from "./access";
@@ -64,10 +65,10 @@ const body = z.object({
     .optional(),
 });
 app.get("/api/v1/health", async () => ({
-  ok: true,
-  configured: !!process.env.AI_API_KEY,
+  ok: true, configured: !!process.env.AI_API_KEY, dialogue: "P9.4", publicScreen: "0.7",
 }));
 const counts = new Map<string, { n: number; t: number }>();
+registerTeaching(app, counts);
 app.post("/api/v1/ai/:task", async (req, res) => {
   const key = req.ip;
   const now = Date.now();

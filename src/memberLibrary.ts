@@ -132,3 +132,5 @@ export const PROFILE_VIEWS: Record<string, ProfileView> = {
 export function isStudent(memberId: string) {
   return PROFILE_VIEWS[memberId]?.kind === "personal";
 }
+
+export const PERSONAL_IDS = Object.keys(PROFILE_VIEWS).filter(isStudent);

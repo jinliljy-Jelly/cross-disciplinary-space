@@ -337,7 +337,8 @@ function App() {
       )}
       {menu && (
         <section className="project-menu">
-          <small>我的项目</small>
+          <small>公共屏 · 我的项目</small>
+          {!DEMO_ONLY && <button onClick={() => location.assign(location.pathname)}>切换至教学讨论（独立记录）</button>}
           <button
             onClick={() => {
               setSceneDescription(null);

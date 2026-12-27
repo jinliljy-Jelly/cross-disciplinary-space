@@ -54,7 +54,7 @@ function trace(
   return { ideas: [...ideas.values()], relations };
 }
 
-export function useMeeting(p: Project | undefined, mode: Mode) {
+export function useMeeting(p: Project | undefined, mode: Mode, scripted?: (messages: Message[]) => Summary) {
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const last = p?.messages.at(-1);
@@ -73,7 +73,7 @@ export function useMeeting(p: Project | undefined, mode: Mode) {
                 requestAI("summary", input, signal.signal),
                 requestAI("ideas", input, signal.signal),
               ])
-            : [localSummary(statements(messages)), undefined];
+            : [scripted ? scripted(messages) : localSummary(statements(messages)), undefined];
         if (signal.signal.aborted) return;
         const analysis = trace(messages, result?.ideas);
         useStore.getState().patch(p!.id, (now) =>
@@ -95,7 +95,7 @@ export function useMeeting(p: Project | undefined, mode: Mode) {
       clearTimeout(timer);
       signal.abort();
     };
-  }, [p?.id, p?.activeTopicId, p?.messages, pending, mode, retry]);
+  }, [p?.id, p?.activeTopicId, p?.messages, pending, mode, retry, scripted]);
   return {
     updating: pending && !error,
     error,

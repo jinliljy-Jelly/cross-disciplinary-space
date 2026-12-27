@@ -4,7 +4,7 @@ export function CoreModel({
   project,
   onReady,
 }: {
-  project: Project;
+  project: Pick<Project, "id" | "name" | "topic" | "themeChoice" | "sceneDescription"> & {topics?: {title:string}[]};
   onReady: (url: string) => void;
 }) {
   const [job, setJob] = useState<any>({ status: "loading" }),
