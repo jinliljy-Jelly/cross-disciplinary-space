@@ -33,3 +33,7 @@ demo/shots/
 openapi-fw/out/
 openapi-fw/build/
 _dev.log
+
+/dist-demo/
+/debug.log
+__pycache__/

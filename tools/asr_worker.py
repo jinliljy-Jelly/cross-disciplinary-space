@@ -49,6 +49,56 @@ def die(msg: str) -> None:
     sys.exit(0)
 
 
+def punctuate(segments):
+    """保留识别原文，按词间停顿和中文语气补标点。"""
+    import re
+
+    def ending(text):
+        clause = re.split(r"[，。！？,!?；;]", text)[-1].strip()
+        question = re.search(
+            r"(吗|呢|怎么样|好不好|对不对|行不行|可不可以|是谁|在哪里|多少钱|怎么办)$"
+            r"|^(请问|为什么|怎么|如何|谁|能否|是否|能不能|有没有|你觉得怎么样)", clause)
+        return "？" if question else "。"
+
+    pieces = []
+    for seg in segments:
+        words = seg.words or []
+        if words and "".join(w.word for w in words).strip() == seg.text.strip():
+            pieces.extend((w.start, w.end, w.word) for w in words)
+        else:
+            pieces.append((seg.start, seg.end, seg.text))
+
+    text = ""
+    previous = None
+    for start, end, raw in pieces:
+        left, right = text.rstrip(), raw.lstrip()
+        if not right:
+            text += raw
+            continue
+        if left and previous is not None and re.search(r"[\u3400-\u9fff]$", left) and re.match(r"[\u3400-\u9fff]", right):
+            gap = start - previous
+            spaced = left != text or right != raw
+            if (gap >= 0.4 or spaced) and not left.endswith(("的", "和", "把", "在", "因为", "所以", "如果", "但是")) and not right.startswith(("吗", "呢", "吧", "的", "了")):
+                mark = ending(left)
+                text = left + (mark if mark == "？" or gap >= 0.9 else "，")
+                raw = right
+        text += raw
+        previous = end
+
+    text = text.strip()
+    if not re.search(r"[\u3400-\u9fff]", text):
+        return text
+    # 连读时，仅在较明确的转折、提问位置补断句。
+    text = re.sub(r"([\u3400-\u9fff]{5,}?)(?=但是|不过我|所以我|然后我们|另外我)", r"\1，", text)
+    text = re.sub(r"([\u3400-\u9fff]{5,}?)(?=大家觉得|你们觉得|请问)", r"\1。", text)
+    if text[-1] not in "，。！？；：、,.!?;:…":
+        closing = re.search(r'[”’」』）】"]*$', text).group()
+        body = text[:len(text)-len(closing)]
+        if body and body[-1] not in "。！？.!?…":
+            text = body + ending(body) + closing
+    return text
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="small")
@@ -133,6 +183,7 @@ def main() -> None:
             samples,
             language=args.language,
             beam_size=5,
+            word_timestamps=True,
             # VAD 打开：学生说话前后常有半秒静音，
             # 不裁掉的话 whisper 容易在开头幻想出一句无关的话。
             vad_filter=True,
@@ -153,7 +204,7 @@ def main() -> None:
             # 换成这两个字的短提示后，三段测试音频的输全部正确。
             initial_prompt="简体中文",
         )
-        text = "".join(seg.text for seg in segments).strip()
+        text = punctuate(segments)
     except Exception as e:
         die(f"识别失败: {e}")
 

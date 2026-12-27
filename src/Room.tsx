@@ -859,6 +859,17 @@ export function Room({
             summaryBottom = Math.min(summaryBottom, base);
           }
           bubbles?.forEach((bubble) => {
+            if (ui?.classList.contains("teaching-trial")) {
+              const priority = bubble.classList.contains("member-summary") ? 1 :
+                bubble.classList.contains("student-panel") ? 2 : 3;
+              panels.push({el:bubble,x:((point.x+1)*rect.width)/2,y:base,priority});
+              return;
+            }
+            if (!bubble.hasAttribute("data-priority")) {
+              bubble.style.setProperty("--speech-base", base + "px");
+              bubble.style.setProperty("--speech-x", ((point.x + 1) * rect.width) / 2 + "px");
+              return;
+            }
             panels.push({el:bubble,x:((point.x+1)*rect.width)/2,y:base,priority:Number(bubble.dataset.priority)});
           });
         }
@@ -968,6 +979,15 @@ function layoutBubbles(panels:{el:HTMLElement;x:number;y:number;priority:number}
     const min=gap+rank*(w+gap), max=width-(panels.length-rank)*(w+gap);
     const candidates=[clamp(target,min,max),clamp(target,gap,width-w-gap),...occupied.flatMap(r=>[r.left-w-gap,r.right+gap])];
     const left=candidates.find(n=>n>=gap&&n+w<=width-gap&&!occupied.some(r=>n<r.right+gap&&n+w+gap>r.left));
+    const trial = !!el.closest(".teaching-trial");
+    if (trial) {
+      el.style.setProperty("--panel-x", (left ?? clamp(target,gap,width-w-gap))+"px");
+      el.style.setProperty("--panel-width", w+"px");
+      el.style.setProperty("--panel-y", Math.max(175,Math.min(y,headLimit,height-12))+"px");
+      el.style.setProperty("--panel-visibility", left===undefined && priority===1 ? "hidden":"visible");
+      if (left!==undefined) occupied.push({left,right:left+w});
+      continue;
+    }
     const hidden=left===undefined&&priority===1;
     el.style.visibility=hidden?"hidden":"visible";
     if(hidden) continue;

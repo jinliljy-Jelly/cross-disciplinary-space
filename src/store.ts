@@ -12,7 +12,7 @@ class Database extends Dexie {
   projects!: Table<Project, string>;
   library!: Table<LibraryRecord, string>;
   constructor() {
-    super("spatial-collaboration");
+    super("spatial-collaboration-public-v07");
     this.version(1).stores({ projects: "id" });
     // P6：协作记忆表（增量新表，旧 projects 数据不动）
     this.version(2).stores({
@@ -147,7 +147,7 @@ export const useStore = create<State>((set, get) => ({
         await db.projects.bulkPut(projects);
       }
       const library = await db.library.toArray();
-      const last = localStorage.getItem("activeProject");
+      const last = localStorage.getItem("publicActiveProject");
       set({
         projects,
         library,
@@ -173,7 +173,7 @@ export const useStore = create<State>((set, get) => ({
     if (p) persist(p, () => set({ error: "保存失败，请检查浏览器存储空间" }));
   },
   switchTo: (id) => {
-    localStorage.setItem("activeProject", id);
+    localStorage.setItem("publicActiveProject", id);
     set({ active: id });
   },
   remove: async (id) => {
@@ -205,11 +205,11 @@ export const useStore = create<State>((set, get) => ({
       return;
     }
     set({ projects, active });
-    localStorage.setItem("activeProject", active);
+    localStorage.setItem("publicActiveProject", active);
   },
   add: (p) => {
     set({ projects: [...get().projects, p], active: p.id });
-    localStorage.setItem("activeProject", p.id);
+    localStorage.setItem("publicActiveProject", p.id);
     saving = saving
       .then(() => db.projects.put(p))
       .then(() => {})
