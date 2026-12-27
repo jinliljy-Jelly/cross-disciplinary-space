@@ -159,6 +159,7 @@ export async function prepareReply(
           : undefined,
     },
     signal,
+    p.themeChoice === "mars-dome",
   );
   const text = filterAutoMention(result.text ?? "");
   if (!text || Array.from(text).length > 120)

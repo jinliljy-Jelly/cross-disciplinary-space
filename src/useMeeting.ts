@@ -63,7 +63,7 @@ export function useMeeting(p: Project | undefined, mode: Mode) {
     setError("");
     if (!p || !pending || !last) return;
     const signal = new AbortController();
-    const { messages, topic } = p;
+    const { messages, topic, themeChoice } = p;
     const input = { messages: messages.slice(-300), topic };
     async function update() {
       try {
@@ -73,7 +73,7 @@ export function useMeeting(p: Project | undefined, mode: Mode) {
                 requestAI("summary", input, signal.signal),
                 requestAI("ideas", input, signal.signal),
               ])
-            : [localSummary(statements(messages)), undefined];
+            : [localSummary(statements(messages), themeChoice === "mars-dome"), undefined];
         if (signal.signal.aborted) return;
         const analysis = trace(messages, result?.ideas);
         useStore.getState().patch(p!.id, (now) =>
@@ -95,7 +95,7 @@ export function useMeeting(p: Project | undefined, mode: Mode) {
       clearTimeout(timer);
       signal.abort();
     };
-  }, [p?.id, p?.activeTopicId, p?.messages, pending, mode, retry]);
+  }, [p?.id, p?.activeTopicId, p?.messages, p?.themeChoice, pending, mode, retry]);
   return {
     updating: pending && !error,
     error,

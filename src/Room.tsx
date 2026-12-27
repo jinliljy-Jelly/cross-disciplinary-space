@@ -24,6 +24,8 @@ import {
 } from "./avatar/character";
 import { BoneAvatar } from "./avatar/controller";
 import type { Member } from "./contracts";
+import { createBrainstormLayer } from "./brainstorm/layer";
+import type { Brainstorm } from "./brainstorm/useBrainstorm";
 const constructionLabels: Record<DomeConstructionState, string> = {
   empty: "建设穹顶",
   building: "建设中…",
@@ -39,6 +41,7 @@ export function Room({
   theme = presets.classroom,
   themeChoice,
   slots,
+  brainstorm,
   speaker,
   thinking,
   onHover,
@@ -54,6 +57,7 @@ export function Room({
   modelUrl?: string;
   themeChoice?: ThemeChoice;
   slots: (Member | null)[];
+  brainstorm?: Brainstorm;
   speaker: string;
   thinking: boolean;
   onHover: (id: string | null) => void;
@@ -99,6 +103,7 @@ export function Room({
     return () => window.removeEventListener("keydown", key);
   }, [marsDome]);
   const host = useRef<HTMLDivElement>(null);
+  const ideaTitle = useRef<HTMLDivElement>(null);
   const latestSpec = useRef(sceneSpec);
   latestSpec.current = sceneSpec;
   const swapEnvironment = useRef<(spec?: SceneSpec) => void>(() => {});
@@ -111,8 +116,8 @@ export function Room({
     position: T.Vector3;
     target: T.Vector3;
   } | null>(null);
-  const state = useRef({ speaker, thinking, onHover, onSummary, onClick, paused });
-  state.current = { speaker, thinking, onHover, onSummary, onClick, paused };
+  const state = useRef({ speaker, thinking, onHover, onSummary, onClick, paused, brainstorm });
+  state.current = { speaker, thinking, onHover, onSummary, onClick, paused, brainstorm };
   useEffect(() => {
     if (!host.current) return;
     let dead = false;
@@ -123,6 +128,7 @@ export function Room({
     setGlassShaded(false);
     glassToggle.current = () => {};
     const scene = new T.Scene();
+    let ideas: ReturnType<typeof createBrainstormLayer> | undefined;
     if (!marsDome) {
       scene.background = new T.Color(theme.sky);
       scene.fog = new T.Fog(theme.sky, 24, 45);
@@ -168,6 +174,7 @@ export function Room({
     }
     resetCamera.current = () => {
       controls.reset();
+      ideas?.hover();
       state.current.onHover(null);
     };
     let pointerStart: T.Vector2 | null = null;
@@ -183,6 +190,7 @@ export function Room({
         pointerStart.distanceTo(new T.Vector2(e.clientX, e.clientY)) > 5
       ) {
         dragged = true;
+        ideas?.hover();
         state.current.onHover(null);
       }
     };
@@ -689,6 +697,7 @@ export function Room({
       );
       ray.setFromCamera(mouse, camera);
       const hit = ray.intersectObjects(scene.children, true);
+      let obscured = false;
       for (const h of hit) {
         let visible = true;
         let ancestor: T.Object3D | null = h.object;
@@ -700,6 +709,16 @@ export function Room({
           ancestor = ancestor.parent;
         }
         if (!visible) continue;
+        if (h.object.userData.ideaId) {
+          if (!obscured && state.current.brainstorm?.enabled) return ideas?.get(h.object.userData.ideaId) ?? null;
+          continue;
+        }
+        // 桌面和场景实体后的纸片不可点，玻璃与装饰光点不拦截射线。
+        if (h.object instanceof T.Mesh) {
+          const material = Array.isArray(h.object.material)
+            ? h.object.material[h.face?.materialIndex ?? 0] : h.object.material;
+          if (material?.visible && material.depthWrite && material.opacity >= 0.95) obscured = true;
+        }
         if (h.object.userData.generated) return "dog";
         if (composed) {
           for(let o:T.Object3D|null=h.object;o;o=o.parent) if(o===composed.core)return "dog";
@@ -724,7 +743,11 @@ export function Room({
       return null;
     }
     const move = (e: PointerEvent) => {
-      if (!e.buttons && e.pointerType !== "touch") state.current.onHover(pick(e));
+      if (e.buttons || e.pointerType === "touch") return;
+      const hit = pick(e);
+      const idea = hit && typeof hit === "object" ? hit : null;
+      ideas?.hover(idea?.id);
+      state.current.onHover(typeof hit === "string" ? hit : null);
     };
     const click = (e: PointerEvent) => {
       pointerStart = null;
@@ -733,10 +756,17 @@ export function Room({
         return;
       }
       const id = pick(e);
-      if (id === "dog") state.current.onSummary?.();
+      if (id && typeof id === "object") {
+        ideas?.hover();
+        state.current.brainstorm?.open(id);
+      } else if (id === "dog") state.current.onSummary?.();
       else state.current.onClick(id === null ? -1 : Number(id));
     };
-    const leave = () => state.current.onHover(null);
+    const leave = () => {
+      ideas?.hover();
+      state.current.onHover(null);
+    };
+    renderer.domElement.addEventListener("wheel", leave, { passive: true });
     renderer.domElement.addEventListener("pointermove", move);
     renderer.domElement.addEventListener("click", click);
     renderer.domElement.addEventListener("pointerleave", leave);
@@ -874,6 +904,20 @@ export function Room({
           if (before !== after) setConstruction(after);
         }
       }
+      const brainstorm = state.current.brainstorm;
+      if (brainstorm?.enabled && !ideas && ideaTitle.current) {
+        ideas = createBrainstormLayer(scene, camera, seats, slots, renderer.domElement, ideaTitle.current);
+      }
+      if (ideas) {
+        const phase = presetEnv?.getConstructionState();
+        const bubbles = panels.filter(({ el }) => el.style.visibility !== "hidden")
+          .map(({ el }) => el.getBoundingClientRect());
+        if (!brainstorm || !ideas.update(brainstorm, dt, rect, bubbles,
+          phase === "building" || phase === "removing", container.dataset.quality === "reduced")) {
+          ideas.dispose();
+          ideas = undefined;
+        }
+      }
       renderer.render(scene, camera);
     });
     return () => {
@@ -884,6 +928,7 @@ export function Room({
       buildToggle.current = () => {};
       glassToggle.current = () => {};
       renderer.setAnimationLoop(null);
+      ideas?.dispose();
       avatars.forEach((a) => a?.controller.dispose());
       composed?.dispose();
       swapEnvironment.current = () => {};
@@ -922,8 +967,16 @@ export function Room({
   return (
     <>
       <div className="room" ref={host} />
+      {brainstorm && <div ref={ideaTitle} className="idea-tooltip" role="tooltip" hidden />}
       <div className="camera-tools">
         <span>拖动旋转 · 滚轮缩放</span>
+        {brainstorm && (
+          <button type="button" className="brainstorm-toggle" aria-label="头脑风暴"
+            aria-pressed={brainstorm.enabled} onClick={brainstorm.toggle}
+            title={brainstorm.enabled ? "悬停查看标题，点击阅读灵感。再次点击关闭" : "在讨论空间中展开灵感"}>
+            ✧ 头脑风暴{brainstorm.ideas.some((idea) => idea.demo) && " · 演示"}
+          </button>
+        )}
         {marsDome && (
           <>
             <button
@@ -940,7 +993,7 @@ export function Room({
               disabled={construction !== "built"}
               onClick={() => glassToggle.current()}
             >
-              {glassShaded ? "恢复透明玻璃" : "穹顶智能调光"}
+              {glassShaded ? "关闭调光" : "穹顶智能调光"}
             </button>
           </>
         )}
@@ -973,7 +1026,7 @@ function layoutBubbles(panels:{el:HTMLElement;x:number;y:number;priority:number}
     if(hidden) continue;
     const actual=left??clamp(target,gap,width-w-gap);
     occupied.push({left:actual,right:actual+w});
-    const bottom=Math.max(150,Math.min(y,headLimit,height-12));
+    const bottom=Math.max(150,Math.min(Math.min(y,headLimit) - 12,height-12));
     el.style.left=actual+"px";
     el.style.width=w+"px";
     el.style.bottom=height-bottom+"px";

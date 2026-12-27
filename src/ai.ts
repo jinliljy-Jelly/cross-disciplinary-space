@@ -20,7 +20,18 @@ export interface ReplyInput {
   participants?: { id: string; name: string }[];
   context?: { trigger?: string; reference?: string; targetId?: string };
 }
-export function offlineReply(i: ReplyInput): string {
+export function offlineReply(i: ReplyInput, marsDome = false): string {
+  if (marsDome) {
+    if (i.explain)
+      return "网壳是由杆件连成的曲面结构。想象把三角形拼成半球，交点是节点，杆件之间的空隙可以安装透光面板。";
+    if (i.member.id === "chen")
+      return "我想先做两种疏密不同的三角网格模型，比较杆件用量和节点受力，再看哪些位置能留出更大的采光面。";
+    if (i.member.id === "lin")
+      return "我建议在实验台上方用调光玻璃，把观察区留在视野开阔的一侧。我们可以切换玻璃状态，看看哪里容易出现眩光。";
+    if (i.member.id === "zhou")
+      return "（离线示例）先画出网壳到基础的传力路径，再检查开口周边和底部环梁的连接。比较网格方案时要保持跨度和荷载条件一致。";
+    return "（离线示例）把科研、观察和休息区标在平面图上，沿着研究人员的日常路线检查采光、遮挡和通行空间。";
+  }
   if (i.explain)
     return i.discipline === "建筑学"
       ? "可以把舵机理解为能准确控制开启角度的电动百叶。小狗耳朵由舵机驱动，小幅转动后回正。自由度就是可以独立运动的方向数量。"
@@ -44,14 +55,16 @@ export function offlineReply(i: ReplyInput): string {
     return "（离线示例，非真实模型生成）先定功能需求和使用底线，再做空间组织；讨论舱的宜居性与使用体验要和使用效率一起评，建成后还应留使用后评估的数据口子。";
   return "先做一次轻触、耳朵转动、回正的完整反馈，再看大家能否理解。把机械安全和表达亲近感分开验证，暂时保留不同方案。";
 }
-export function localSummary(messages: Message[]): Summary {
+export function localSummary(messages: Message[], marsDome = false): Summary {
   return {
     positions: messages
       .filter((m) => m.kind === "statement")
       .slice(-5)
       .map((m) => m.author.name + "：" + m.text),
     consensus: "尚未达成共识",
-    next: "比较耳朵摆动方案，验证机械安全与用户感受",
+    next: marsDome
+      ? "对比不同网格的受力表现，检查实验台采光和眩光"
+      : "比较耳朵摆动方案，验证机械安全与用户感受",
   };
 }
 export async function requestAI(
@@ -86,8 +99,9 @@ export async function reply(
   mode: Mode,
   i: ReplyInput,
   signal?: AbortSignal,
+  marsDome = false,
 ): Promise<ReplyResult> {
-  if (DEMO_ONLY || mode === "offline") return { text: offlineReply(i) };
+  if (DEMO_ONLY || mode === "offline") return { text: offlineReply(i, marsDome) };
   const d = await requestAI(i.explain ? "explain" : "reply", i, signal);
   return {
     text: d.text,

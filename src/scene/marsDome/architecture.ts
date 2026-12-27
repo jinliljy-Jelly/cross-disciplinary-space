@@ -163,11 +163,6 @@ function makeMaterials() {
       metalness: 0.02,
       envMapIntensity: 0.3,
     }),
-    glass: createGlass({
-      color: "#f6fbfd",
-      baseAlpha: GLASS_MODES.normal.alpha,
-      tint: GLASS_MODES.normal.tint,
-    }),
     fabric: new THREE.MeshStandardMaterial({
       map: createFabricTexture("#d8c2a4"),
       color: "#d8c2a4",
@@ -274,22 +269,6 @@ function buildDome(m: Materials) {
 
   const RING_SEGS = 72;
   const LOW = 3;
-
-  const bandDefs: {
-    geo: THREE.BufferGeometry;
-    mesh: THREE.Mesh;
-    theta0: number;
-    theta1: number;
-    segs: number;
-    vSegs: number;
-  }[] = [];
-  const edges = [LOW, ...RINGS, MAX_THETA];
-  for (let i = 0; i < edges.length - 1; i += 1) {
-    const bd = makeBand(edges[i], edges[i + 1], RING_SEGS, 4, m.glass);
-    updateBand(bd, CROWN_Y, 1);
-    bandDefs.push(bd);
-    group.add(bd.mesh);
-  }
 
   // 基座石环
   const baseR = domeProfile(LOW, CROWN_Y, 1).r;
@@ -426,19 +405,6 @@ function buildDome(m: Materials) {
   crownRing.castShadow = true;
   group.add(crownRing);
 
-  const crownMat = createGlass({
-    color: "#eaf6fb",
-    baseAlpha: GLASS_MODES.normal.alpha,
-    tint: GLASS_MODES.normal.tint,
-  });
-  const crownGlass = new THREE.Mesh(
-    new THREE.CircleGeometry(OCULUS_R, 48),
-    crownMat,
-  );
-  crownGlass.rotation.x = -Math.PI / 2;
-  crownGlass.renderOrder = 12;
-  group.add(crownGlass);
-
   const crownBeams: THREE.Mesh[] = [];
   for (let i = 0; i < 4; i += 1) {
     const beam = new THREE.Mesh(
@@ -564,7 +530,6 @@ function buildDome(m: Materials) {
   // 冠部构件
   const topY = domeProfile(90, crownY, curvature).y;
   crownRing.position.y = domeProfile(MAX_THETA, crownY, curvature).y;
-  crownGlass.position.y = topY + 0.2;
   tensionRing.position.y = topY + 0.26;
   for (const beam of crownBeams) beam.position.y = topY + 0.22;
 
@@ -593,7 +558,7 @@ function buildDome(m: Materials) {
   const growRings = growthBatch(ringBars);
   const growNodes = growthBatch(nodes, true);
   const growEaves = growthBatch(eaves);
-  // 以五秒为时间轴，按肋条的弧段定位每层环梁，反向播放即拆除。
+  // 按肋条的弧段定位每层环梁，反向播放即拆除。
   const step = 3.4 / RIB_SEGS;
   const arrival = RINGS.map(deg => 0.4 + 3.4 * (deg - LOW) / (MAX_THETA - LOW));
   const ribStart = (i: number) => 0.4 + (i % RIB_SEGS) * step;
@@ -606,7 +571,7 @@ function buildDome(m: Materials) {
     i < 8 ? 4.08 : 3.8 + (i - 8) * 0.28 / RING_SEGS;
 
   function setProgress(progress: number) {
-    const time = progress * 5;
+    const time = progress * 4.5;
     base(smoothstep(0, 0.4, time));
     baseCoping.material.emissiveIntensity = 0.65 * (1 - smoothstep(0.4, 0.8, time));
     growRibs(time, ribStart, step);
@@ -622,14 +587,35 @@ function buildDome(m: Materials) {
       beam.position.set(0, topY + 0.22, 0);
       beam.translateX((k - 1) * OCULUS_R);
     }
-    const reveal = smoothstep(4.5, 5, time);
-    for (const band of bandDefs) band.mesh.visible = reveal > 0;
-    crownGlass.visible = reveal > 0;
-    m.glass.userData.uniforms.uReveal.value = reveal;
-    crownMat.userData.uniforms.uReveal.value = reveal;
   }
   setProgress(0);
-  return { group, crownMat, setProgress };
+
+  // 建设只生成钢架。首次主动调光时才创建围护层，后续切换复用。
+  function createGlazing() {
+    const layer = new THREE.Group();
+    layer.visible = false;
+    const defaults = {
+      baseAlpha: GLASS_MODES.normal.alpha,
+      tint: GLASS_MODES.normal.tint,
+    };
+    const bandMat = createGlass({ color: "#f6fbfd", ...defaults });
+    const crownMat = createGlass({ color: "#eaf6fb", ...defaults });
+    const edges = [LOW, ...RINGS, MAX_THETA];
+    for (let i = 0; i < edges.length - 1; i++) {
+      const band = makeBand(edges[i], edges[i + 1], RING_SEGS, 4, bandMat);
+      updateBand(band, CROWN_Y, 1);
+      layer.add(band.mesh);
+    }
+    const cap = new THREE.Mesh(new THREE.CircleGeometry(OCULUS_R, 48), crownMat);
+    cap.rotation.x = -Math.PI / 2;
+    cap.position.y = topY + 0.2;
+    cap.renderOrder = 12;
+    layer.add(cap);
+    group.add(layer);
+    return { layer, materials: [bandMat, crownMat] };
+  }
+
+  return { group, createGlazing, setProgress };
 }
 
 function makeBand(
@@ -885,17 +871,20 @@ export function createMarsArchitecture(
   root.add(fill);
   interiorLights.push({ light: fill, base: 1.5 });
 
-  const glassMats = [m.glass, dome.crownMat];
+  let glazing: ReturnType<typeof dome.createGlazing> | undefined;
   const glassState = { k: 0, from: 0, to: 0, t: 1, dur: 2 };
 
   function applyGlass(k: number, pulse = 0) {
     const alpha = lerp(GLASS_MODES.normal.alpha, GLASS_MODES.shade.alpha, k);
-    for (const mat of glassMats) {
+    if (glazing) glazing.layer.visible = k > 0;
+    for (const mat of glazing?.materials ?? []) {
       const uniforms = mat.userData.uniforms as {
+        uReveal: { value: number };
         uBaseAlpha: { value: number };
         uTint: { value: THREE.Color };
         uTintK: { value: number };
       };
+      uniforms.uReveal.value = k;
       uniforms.uBaseAlpha.value = alpha;
       mat.opacity = Math.min(0.9, alpha);
       uniforms.uTint.value
@@ -923,15 +912,15 @@ export function createMarsArchitecture(
       if (construction !== (built ? "empty" : "built")) return;
       construction = built ? "building" : "removing";
       durationSeconds = Math.max(0.01, duration);
-      if (!built) {
-        glassState.from = glassState.k;
-        glassState.to = 0;
-        glassState.t = 0;
-        glassState.dur = durationSeconds * 0.1;
+      if (!built && glazing) {
+        glassState.t = 1;
+        glassState.k = 0;
+        applyGlass(0);
       }
     },
     setGlassMode(mode, duration = 1.5) {
       if (construction !== "built") return;
+      if (mode === "shade") glazing ??= dome.createGlazing();
       const target = mode === "shade" ? 1 : 0;
       glassState.from = glassState.k;
       glassState.to = target;

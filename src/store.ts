@@ -8,6 +8,26 @@ import {
   type LibraryRecord,
   type Project,
 } from "./contracts";
+import { presets } from "./themes";
+
+function marsProject(): Project {
+  const themeConfig = presets["mars-dome"];
+  const project = createProject(themeConfig.name, "火星科研穹顶如何兼顾结构安全和自然采光？", true);
+  return {
+    ...project,
+    themeChoice: "mars-dome",
+    themeConfig,
+    summary: { ...project.summary, next: "比较穹顶网格密度对结构和采光的影响" },
+  };
+}
+
+function defaultProjects() {
+  return [
+    createProject("制作机器狗", "小狗怎样回应摸头才自然？", true),
+    marsProject(),
+  ];
+}
+
 class Database extends Dexie {
   projects!: Table<Project, string>;
   library!: Table<LibraryRecord, string>;
@@ -18,6 +38,13 @@ class Database extends Dexie {
     this.version(2).stores({
       projects: "id",
       library: "id, *memberIds, projectId, topicId",
+    });
+    // 仅升级旧库时补齐示例，用户之后改名或删除都不会重新添加。
+    this.version(3).stores({}).upgrade(async (tx) => {
+      const projects = tx.table<Project, string>("projects");
+      const existing = await projects.toArray();
+      if (existing.length && !existing.some((p) => p.name === presets["mars-dome"].name))
+        await projects.add(marsProject());
     });
   }
 }
@@ -141,9 +168,7 @@ export const useStore = create<State>((set, get) => ({
         topics: p.topics?.map(recoverDrafts),
       }));
       if (!projects.length) {
-        projects = [
-          createProject("制作机器狗", "小狗怎样回应摸头才自然？", true),
-        ];
+        projects = defaultProjects();
         await db.projects.bulkPut(projects);
       }
       const library = await db.library.toArray();
@@ -151,14 +176,13 @@ export const useStore = create<State>((set, get) => ({
       set({
         projects,
         library,
-        active: projects.some((p) => p.id === last) ? last! : projects[0].id,
+        active: projects.find((p) => p.id === last)?.id ??
+          projects.find((p) => p.name === "制作机器狗")?.id ?? projects[0].id,
         ready: true,
       });
     } catch {
       set({
-        projects: [
-          createProject("制作机器狗", "小狗怎样回应摸头才自然？", true),
-        ],
+        projects: defaultProjects(),
         ready: true,
         error: "本地保存不可用，请保持页面开启",
       });

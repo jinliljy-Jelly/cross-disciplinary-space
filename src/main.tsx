@@ -14,6 +14,8 @@ import {
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Room } from "./Room";
+import { IdeaPanel } from "./brainstorm/IdeaPanel";
+import { useBrainstorm } from "./brainstorm/useBrainstorm";
 import { useStore } from "./store";
 import {
   createProject,
@@ -89,7 +91,7 @@ function App() {
     [topic, setTopic] = useState(""),
     [manage, setManage] = useState<number | null>(null),
     [saveState, setSaveState] = useState<"" | "saved" | "dup" | "fail">(""),
-    [mode, setMode] = useState<Mode>(DEMO_ONLY ? "offline" : "live"),
+    [mode, setMode] = useState<Mode>("offline"),
     [error, setError] = useState(""),
     [loading, setLoading] = useState("正在布置讨论空间…"),
     [retryModels, setRetryModels] = useState(0);
@@ -106,6 +108,7 @@ function App() {
   const ui = useStageUI(p, p?.slots.findIndex((m) => m?.id === activeId) ?? -1,
     !!(create || composing || newTopic || projectAction || manage !== null || menu || topicMenu || projectMenu));
   const records = ui.reading.drawer === "records";
+  const brainstorm = useBrainstorm(p, s.library, ui.reading, d.paused);
   const meeting = useMeeting(p, mode);
   useEffect(() => {
     void s.init();
@@ -185,7 +188,11 @@ function App() {
       "--reading-out": readingTimes.fadeOut + "ms",
     } as React.CSSProperties}
       onClickCapture={(e) => {
-        if ((records || ui.card) && !(e.target as Element).closest(".records,.role-profile,.name-tag,[data-drawer],canvas"))
+        const target = e.target as Element;
+        if (brainstorm.selected) {
+          // 场景点击交给 Room 拾取，拖动相机时保留详情。
+          if (!target.closest(".idea-panel,.room canvas")) ui.reading.close();
+        } else if ((records || ui.card) && !target.closest(".records,.role-profile,.name-tag,[data-drawer],canvas"))
           ui.reading.close();
       }}>
       <Room
@@ -200,6 +207,7 @@ function App() {
             : p.coreModelUrl
         }
         slots={p.slots}
+        brainstorm={brainstorm}
         speaker={speaker}
         thinking={thinking}
         onHover={ui.hovering}
@@ -477,6 +485,9 @@ function App() {
         </div>
       )}
       <Roles p={p} d={d} ui={ui} manage={setManage} />
+      {ui.reading.card?.idea && (
+        <IdeaPanel key={ui.reading.card.idea.id} panelRef={brainstorm.panelRef} idea={ui.reading.card.idea} onClose={ui.reading.close} />
+      )}
       {ui.hover === "dog" && (
         <section
           className="summary"

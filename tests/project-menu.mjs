@@ -25,6 +25,7 @@ await p.locator('.modal input').fill('第二个项目');await p.locator('.modal 
 await p.getByRole('button',{name:'创建并进入 ↗'}).click();
 await right('新的小狗项目');await p.getByRole('menuitem',{name:'删除项目',exact:true}).click();await p.getByRole('button',{name:'确认删除'}).click();
 await expect(p.locator('.project-menu')).not.toContainText('新的小狗项目');await expect(p.locator('.project-control')).toContainText('第二个项目');
+await right('火星科研穹顶');await p.getByRole('menuitem',{name:'删除项目',exact:true}).click();await p.getByRole('button',{name:'确认删除'}).click();
 await right('第二个项目');await p.getByRole('menuitem',{name:'删除项目',exact:true}).click();await p.getByRole('button',{name:'确认删除'}).click();
 await expect(p.locator('.project-control')).toContainText('未命名项目');
 await p.reload();await expect(p.locator('.project-control')).toContainText('未命名项目');

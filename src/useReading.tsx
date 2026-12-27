@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { Inspiration } from "./brainstorm/content";
 
 export const readingTimes = {
   open: 300, close: 1500, resume: 500, fadeIn: 160, fadeOut: 180,
 };
 
 type Drawer = "records";
-type Card = { id: string; pinned: boolean };
+type Card = { id: string; pinned: boolean; idea?: Inspiration };
 
 export function useReading(
   context: string,
@@ -90,14 +91,14 @@ export function useReading(
     hover(id: string | null) {
       if (!blocked && !drawer && !studentPanel && !card?.pinned) setTarget(id);
     },
-    pin(id: string) {
+    pin(id: string, idea?: Inspiration) {
       if (blocked || studentPanel) return;
-      if (card?.id === id) {
+      if (card?.id === id && !idea) {
         setCard({ ...card, pinned: true });
         setLeaving(false);
       } else {
         close();
-        openCard(id, true);
+        setCard({ id, pinned: true, idea });
       }
     },
     togglePin() {
