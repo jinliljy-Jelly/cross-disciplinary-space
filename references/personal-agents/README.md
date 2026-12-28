@@ -23,7 +23,7 @@ schema（memberIds / topic / positions / consensus / next），保存方案不�
 ### 内容来源区分（不编造）
 
 - **L2 `basis`**：`experience`＝真实项目/实践验证的技能；`interest`＝兴趣领域，
-  **不是**已验证的熟练技能（Pluto 的计算机/AI、游戏、地气交为兴趣标签）。
+  **不是**已验证的熟练技能（B同学 的计算机/AI、游戏、地气交为兴趣标签）。
 - **L3 `transferable`**：AI 归纳的可迁移经验（源自真实项目经历，非成员原话）。
 - 项目六字段：`name`（脱敏名称）/ `intro` / `type` / `content` / `myRole` /
   `transferable`；每张卡合计 80–120 字。
@@ -33,7 +33,7 @@ schema（memberIds / topic / positions / consensus / next），保存方案不�
 | 文件 | 真实身份 | `member.id` | roster 槽位 |
 |---|---|---|---|
 | `chen.json` | 学生 A（本人，建筑学硕士；城市研究、智慧校园） | `chen`（不变） | `chen` |
-| `lin.json` | 学生 B（Pluto，建筑学硕士；VR 眼动、数字化复原） | `lin`（不变） | `lin` |
+| `lin.json` | 学生 B（B同学，建筑学硕士；VR 眼动、数字化复原） | `lin`（不变） | `lin` |
 
 - `member.id` 与 roster 槽位映射保持稳定；roster 占位名「陈同学 · 精密仪器 /
   林同学 · 工业设计」与真实专业（均为建筑学）不一致，**改名待组内确认**后统一调整

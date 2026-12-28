@@ -40,28 +40,28 @@ test("非院士成员无知识注入", () => {
   assert.equal(buildKnowledgePrompt("me"), null);
 });
 
-test("P5 学生映射：chen→学生 A、lin→Pluto", () => {
+test("P5 学生映射：chen→学生 A、lin→B同学", () => {
   assert.equal(PERSONAL_BY_MEMBER.chen.member.name, "A 同学");
-  assert.equal(PERSONAL_BY_MEMBER.lin.member.name, "Pluto");
-  assert.equal(PERSONAL_BY_MEMBER.chen.member.discipline, "建筑学");
+  assert.equal(PERSONAL_BY_MEMBER.lin.member.name, "B同学");
+  assert.equal(PERSONAL_BY_MEMBER.chen.member.discipline, "航空航天工程");
 });
 
 test("P5 学生注入：chen 提示词含自己项目、不含他人内容", () => {
   const p = buildKnowledgePrompt("chen");
   assert.ok(p, "chen 应有个人注入");
   assert.ok(p.includes("A 同学"));
-  assert.ok(p.includes("校园共享交通优化研究"));
-  assert.ok(p.includes("住宅空间适老化评价研究"));
+  assert.ok(p.includes("微纳卫星太阳翼展开机构设计"));
+  assert.ok(p.includes("座舱人机交互课程设计"));
   assert.ok(!p.includes("工业遗产"));
   assert.ok(!p.includes("栓钉"));
   assert.ok(!p.includes("建筑策划"));
-  assert.ok(!p.includes("Pluto"));
+  assert.ok(!p.includes("B同学"));
 });
 
 test("P5 学生注入：lin 提示词含项目与兴趣标注、不含他人内容", () => {
   const p = buildKnowledgePrompt("lin");
   assert.ok(p, "lin 应有个人注入");
-  assert.ok(p.includes("Pluto"));
+  assert.ok(p.includes("B同学"));
   assert.ok(p.includes("工业遗产场景偏好测量研究"));
   assert.ok(p.includes("VR 眼动"));
   assert.ok(p.includes("（兴趣，非熟练技能）"), "兴趣条目应标注非熟练技能");
@@ -88,7 +88,7 @@ test("P5 院士提示词不含学生项目内容", () => {
   const zhou = buildKnowledgePrompt("zhou") as string;
   const li = buildKnowledgePrompt("li") as string;
   assert.ok(!zhou.includes("校园共享交通"));
-  assert.ok(!zhou.includes("Pluto"));
+  assert.ok(!zhou.includes("B同学"));
   assert.ok(!li.includes("工业遗产"));
   assert.ok(!li.includes("A 同学"));
 });

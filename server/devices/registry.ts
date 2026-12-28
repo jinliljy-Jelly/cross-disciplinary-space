@@ -28,6 +28,8 @@ export interface DeviceRecord {
   lastSeenAt: number;
   /** 在线判定：有最近心跳。离线设备不接受命令，但保留记录以便恢复 */
   online: boolean;
+  joined?: boolean;
+  probeFailures?: number;
 }
 
 /** 设备上报的原始事件（已经从 HTTP body 解析、校验过的最小形状） */
@@ -65,7 +67,7 @@ export class DeviceRegistry {
   private recordingDeviceId: string | null = null;
 
   /** 注册或更新一台设备的静态信息（不改变运行时状态） */
-  register(input: { id: string; baseUrl: string; memberId: string }): DeviceRecord {
+  register(input: { id: string; baseUrl: string; memberId: string }, seen = true): DeviceRecord {
     const existing = this.devices.get(input.id);
     if (existing) {
       existing.baseUrl = input.baseUrl;
@@ -80,8 +82,9 @@ export class DeviceRegistry {
       uiMode: "idle",
       emotion: "neutral",
       recording: false,
-      lastSeenAt: Date.now(),
-      online: true,
+      lastSeenAt: seen ? Date.now() : 0,
+      online: seen,
+      ...(!seen ? {probeFailures:0} : {}),
     };
     this.devices.set(record.id, record);
     this.emit({ kind: "device.state", device: { ...record } });
@@ -137,6 +140,18 @@ export class DeviceRegistry {
     return true;
   }
 
+  setJoined(id: string, joined: boolean) {
+    const d = this.devices.get(id);
+    if (!d || d.joined === joined) return;
+    d.joined = joined;
+    if (!joined) {
+      d.uiMode = "idle";
+      d.recording = false;
+      this.releaseLock(id);
+    }
+    this.emit({ kind: "device.state", device: { ...d } });
+  }
+
   /** 记录一次心跳（设备定时上报，或任何来自设备的消息都算） */
   heartbeat(deviceId: string): boolean {
     const d = this.devices.get(deviceId);
@@ -145,12 +160,21 @@ export class DeviceRegistry {
     return true;
   }
 
+  probeFailed(id:string, since:number) {
+    const d=this.devices.get(id);
+    if(!d || d.probeFailures===undefined || d.lastSeenAt!==since)return;
+    d.probeFailures=Math.min(3,d.probeFailures+1);
+    if(d.probeFailures===3)this.sweep();
+  }
+
   /** 标记设备离线（由定时清理调用） */
   sweep(): void {
     const now = Date.now();
     let changed = false;
     for (const d of this.devices.values()) {
-      const online = now - d.lastSeenAt < OFFLINE_AFTER_MS;
+      const online = d.probeFailures===undefined
+        ? now - d.lastSeenAt < OFFLINE_AFTER_MS
+        : d.online && d.probeFailures<3;
       if (online !== d.online) {
         d.online = online;
         changed = true;
@@ -223,6 +247,7 @@ export class DeviceRegistry {
   }
 
   private touch(d: DeviceRecord): void {
+    if(d.probeFailures!==undefined)d.probeFailures=0;
     d.lastSeenAt = Date.now();
     if (!d.online) {
       d.online = true;
@@ -232,6 +257,10 @@ export class DeviceRegistry {
 
   private applyEvent(d: DeviceRecord, e: IncomingEvent): void {
     switch (e.event) {
+      case "session.join":
+      case "session.leave":
+        this.setJoined(d.id, e.event === "session.join");
+        break;
       case "record.start": {
         d.uiMode = "recording";
         d.recording = true;

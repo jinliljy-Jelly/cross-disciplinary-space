@@ -55,8 +55,8 @@ IP 在固件 `config.h` 的 `STATIC_IP` 里。第二台烧录时改成 `.111` �
 电脑要开**移动热点**，机器人连这个热点：
 
 ```
-热点名    StackChan-AP
-密码      stackchan2024
+热点名    <YOUR_WIFI_SSID>
+密码      <YOUR_WIFI_PASSWORD>
 频段      2.4GHz，channel 6（强制，5GHz 连不上）
 电脑 IP   192.168.137.1
 ```

@@ -157,3 +157,11 @@
   color: #704b9f;
   text-underline-offset: 3px;
 }
+
+.role-profile.idea-panel.window-preview {
+  width: min(390px, 92vw);
+  max-height: min(720px, 90dvh);
+  background: white;
+  border-radius: 18px;
+  box-shadow: 0 14px 60px #25144436;
+}

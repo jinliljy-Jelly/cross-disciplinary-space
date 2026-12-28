@@ -1,18 +1,18 @@
 {
   "version": 2,
-  "disclaimer": "真实成员脱敏资料（学生 B，昵称 Pluto，来自《个人 Agent 身份信息采集（已填写）》）。L2 技能条目以 basis 区分来源：experience=真实项目/实践验证的技能；interest=兴趣领域（非已验证的熟练技能，不得在讨论中表述为熟练掌握）。L3 项目为真实经历，transferable 为 AI 归纳的可迁移经验。L4 协作记忆初始为空，讨论结束后新增。真实私人信息不入库。",
+  "disclaimer": "真实成员脱敏资料（学生 B，昵称 B同学，来自《个人 Agent 身份信息采集（已填写）》）。L2 技能条目以 basis 区分来源：experience=真实项目/实践验证的技能；interest=兴趣领域（非已验证的熟练技能，不得在讨论中表述为熟练掌握）。L3 项目为真实经历，transferable 为 AI 归纳的可迁移经验。L4 协作记忆初始为空，讨论结束后新增。真实私人信息不入库。",
   "member": {
     "id": "lin",
-    "name": "Pluto",
+    "name": "B同学",
     "discipline": "建筑学",
     "kind": "ai",
-    "identityNote": "真实成员，公开昵称 Pluto。member.id 保持 lin 与 roster 槽位映射稳定；roster 占位名「林同学 · 工业设计」的改名待组内确认"
+    "identityNote": "公开显示为 B同学。member.id 保持 lin 与 roster 槽位映射稳定。"
   },
   "levels": {
     "l1_identity": {
       "education": ["硕士研究生 · 建筑学"],
       "major": "建筑学",
-      "nickname": "Pluto",
+      "nickname": "B同学",
       "interests": []
     },
     "l2_skills": {

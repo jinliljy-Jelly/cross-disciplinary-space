@@ -1,3 +1,5 @@
+首次编译前，复制 `config.example.h` 为同目录的 `config.h`，在本机填写热点名与密码。请勿提交真实配置。
+
 # 固件（StackChan / M5Stack CoreS3）
 
 两台实体机器人运行同一份固件。**不需要为每台改配置再分别编译**——固件启动时会自己探测身份。
@@ -56,8 +58,8 @@
 
 | 要求 | 值 | `config.h` 里对应 |
 |---|---|---|
-| SSID | `StackChan-AP` | `WIFI_SSID` |
-| 密码 | `stackchan2024` | `WIFI_PASSWORD` |
+| SSID | `<YOUR_WIFI_SSID>` | `WIFI_SSID` |
+| 密码 | `<YOUR_WIFI_PASSWORD>` | `WIFI_PASSWORD` |
 | 频段 | **2.4GHz** | 无宏，ESP32-S3 硬件限制，不支持 5GHz |
 | 机器人 IP 段 | `192.168.137.x` | `STATIC_IP` / `GATEWAY_IP` / `DNS_IP` |
 | 电脑 IP | `192.168.137.1` | `CALLBACK_HOST` |

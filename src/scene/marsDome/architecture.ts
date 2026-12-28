@@ -9,6 +9,7 @@ import {
 } from "./textures";
 import { mulberry32, clamp, lerp, smoothstep } from "./noise";
 import { DISCUSSION_STAGE_DATA, DOME_SCALE } from "./stage";
+import { createMarsMiniature } from "./miniature";
 
 export const DIMS = {
   DOME_R: 8.6,
@@ -339,11 +340,12 @@ function buildDome(m: Materials) {
   group.add(floorRing(midR, pitR, step2Y, m.stone));
   group.add(pitWall(pitR, slabTopY, step2Y));
   // 中心岛：柱体顶面即地面高度（室内地坪材质），侧壁为最内圈台阶立面
+  const bottomY = step2Y - 0.04;
   const island = new THREE.Mesh(
-    new THREE.CylinderGeometry(islandR, islandR, slabTopY - step2Y + 0.04, 72),
+    new THREE.CylinderGeometry(islandR, islandR, slabTopY - bottomY, 72),
     m.deck,
   );
-  island.position.y = slabTopY - (slabTopY - step2Y + 0.04) / 2;
+  island.position.y = (slabTopY + bottomY) / 2;
   island.receiveShadow = true;
   island.castShadow = true;
   group.add(island);
@@ -587,8 +589,10 @@ function buildDome(m: Materials) {
       beam.position.set(0, topY + 0.22, 0);
       beam.translateX((k - 1) * OCULUS_R);
     }
+    // 当前施工前沿，也是桌面缩尺模型的可拾取高度。
+    const theta = lerp(LOW, MAX_THETA, clamp((time - ribStart(0)) / (step * RIB_SEGS), 0, 1));
+    return lerp(domeProfile(theta).y, topY + 0.26, k);
   }
-  setProgress(0);
 
   // 建设只生成钢架。首次主动调光时才创建围护层，后续切换复用。
   function createGlazing() {
@@ -615,7 +619,7 @@ function buildDome(m: Materials) {
     return { layer, materials: [bandMat, crownMat] };
   }
 
-  return { group, createGlazing, setProgress };
+  return { group, baseWall, bottomY, createGlazing, setProgress };
 }
 
 function makeBand(
@@ -825,8 +829,11 @@ export type DomeConstructionState = "empty" | "building" | "built" | "removing";
 export interface MarsArchitecture {
   setDomeBuilt(built: boolean, duration?: number): void;
   getConstructionState(): DomeConstructionState;
+  restoreStage(stage: 0 | 1 | 2): void;
+  isTransitioning(): boolean;
   root: THREE.Group;
   table: THREE.Mesh;
+  miniature: THREE.Group;
   setGlassMode(mode: "normal" | "shade", duration?: number): void;
   update(dt: number): void;
   dispose(): void;
@@ -854,6 +861,16 @@ export function createMarsArchitecture(
 
   const discussion = buildDiscussion(m);
   root.add(discussion.group);
+  const miniature = createMarsMiniature(dome);
+  root.add(miniature.root);
+
+  // 自动演示、手动操作和定位恢复共用同一帧，沙盘不单独计时。
+  let progress = 0;
+  function setProgress(value: number) {
+    progress = value;
+    miniature.syncFrame(dome.setProgress(value));
+  }
+  setProgress(0);
 
   // 室内暖光（世界尺度，与人物/桌子同尺度）
   const interiorLights: { light: THREE.PointLight; base: number }[] = [];
@@ -876,7 +893,10 @@ export function createMarsArchitecture(
 
   function applyGlass(k: number, pulse = 0) {
     const alpha = lerp(GLASS_MODES.normal.alpha, GLASS_MODES.shade.alpha, k);
-    if (glazing) glazing.layer.visible = k > 0;
+    if (glazing) {
+      glazing.layer.visible = k > 0;
+      miniature.syncGlass(glazing.layer);
+    }
     for (const mat of glazing?.materials ?? []) {
       const uniforms = mat.userData.uniforms as {
         uReveal: { value: number };
@@ -900,14 +920,24 @@ export function createMarsArchitecture(
   }
   applyGlass(0, 0);
   let construction: DomeConstructionState = "empty";
-  let progress = 0;
   let durationSeconds = 5;
 
   let disposed = false;
   return {
     root,
     table: discussion.table,
+    miniature: miniature.root,
     getConstructionState: () => construction,
+    isTransitioning: () => construction === "building" || construction === "removing" || glassState.t < 1,
+    // 场控定位或刷新直接落到目标帧，也会终止上个镜头未结束的动画。
+    restoreStage(stage) {
+      setProgress(stage ? 1 : 0);
+      construction = stage ? "built" : "empty";
+      if (stage === 2) glazing ??= dome.createGlazing();
+      glassState.t = 1;
+      glassState.k = stage === 2 ? 1 : 0;
+      applyGlass(glassState.k);
+    },
     setDomeBuilt(built, duration = built ? 5 : 3.5) {
       if (construction !== (built ? "empty" : "built")) return;
       construction = built ? "building" : "removing";
@@ -930,8 +960,7 @@ export function createMarsArchitecture(
     update(dt: number) {
       if (dt > 0 && (construction === "building" || construction === "removing")) {
         const delta = dt / durationSeconds;
-        progress = clamp(progress + (construction === "building" ? delta : -delta), 0, 1);
-        dome.setProgress(progress);
+        setProgress(clamp(progress + (construction === "building" ? delta : -delta), 0, 1));
         if (progress === 1) construction = "built";
         else if (progress === 0) construction = "empty";
       }

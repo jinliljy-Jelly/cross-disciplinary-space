@@ -1,3 +1,5 @@
+import {queryRecordingState} from "./devices/client";
+import { registerTeaching } from "./teachingRoutes";
 import { registerSceneCompose } from "./sceneCompose";
 import { registerTripo } from "./tripo";
 import { registerAccessGate } from "./access";
@@ -64,10 +66,10 @@ const body = z.object({
     .optional(),
 });
 app.get("/api/v1/health", async () => ({
-  ok: true,
-  configured: !!process.env.AI_API_KEY,
+  ok: true, configured: !!process.env.AI_API_KEY, dialogue: "P9.4", publicScreen: "0.7",
 }));
 const counts = new Map<string, { n: number; t: number }>();
+registerTeaching(app, counts);
 app.post("/api/v1/ai/:task", async (req, res) => {
   const key = req.ip;
   const now = Date.now();
@@ -324,7 +326,25 @@ await registerTripo(app);
         id,
         baseUrl: `http://${ip}`,
         memberId: id === "stu-a" ? "chen" : "lin",
-      });
+      }, false);
+      // 只探测本机配置的固定设备。静默听讲也保持在线，录音期间不占用设备连接。
+      const check = async () => {
+        const device=registry.get(id);
+        if (!device || (device.recording && Date.now()-device.lastSeenAt<60000) || device.baseUrl!==`http://${ip}`) return;
+        const status=await queryRecordingState(device.baseUrl);
+        if(registry.get(id)?.baseUrl!==device.baseUrl)return;
+        if (status) {
+          if (status.joined !== undefined && registry.get(id)?.lastSeenAt === device.lastSeenAt)
+            registry.setJoined(id, status.joined);
+          registry.heartbeat(id);
+        }
+        else registry.probeFailed(id,device.lastSeenAt);
+      };
+      void check();
+      const timer=setInterval(check,10000);
+      timer.unref();
+      app.addHook("onClose",async()=>{clearInterval(timer)});
+
     }
     app.log.info(
       `设备已自动登记：${Object.keys(byIp).join("、")}（按 IP，mDNS 不可用时的默认路径）`,

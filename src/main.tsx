@@ -1,6 +1,11 @@
+import {OpenSource,SourceLinks,SourcePanel} from "./show/SourceLinks";
+import type {Inspiration} from "./brainstorm/content";
+import {teacherLabel} from "./teacherLabel";
+import {materials,frames} from "./show/ideas";
 import { Composer } from "./scene/Composer";
 import type { SceneSpec } from "./scene/spec";
-import { DEMO_ONLY } from "./config";
+import { clearDiscussion } from "./teaching/mars";
+import { DEMO_ONLY, LIVE } from "./config";
 import { CoreModel } from "./CoreModel";
 import { presets, type ThemeChoice } from "./themes";
 import { buildMemory } from "./memory";
@@ -91,7 +96,7 @@ function App() {
     [topic, setTopic] = useState(""),
     [manage, setManage] = useState<number | null>(null),
     [saveState, setSaveState] = useState<"" | "saved" | "dup" | "fail">(""),
-    [mode, setMode] = useState<Mode>("offline"),
+    [mode] = useState<Mode>(LIVE?"live":"offline"),
     [error, setError] = useState(""),
     [loading, setLoading] = useState("正在布置讨论空间…"),
     [retryModels, setRetryModels] = useState(0);
@@ -103,17 +108,49 @@ function App() {
     "”，突出相关的核心展示物、环境氛围与配色。"
   ).slice(0, 600);
   const descriptionText = sceneDescription ?? suggestedDescription;
-  const d = useDiscussion(p, mode, loading.startsWith("正在"));
+  const [source,setSource]=useState<Inspiration|null>(null);
+  const d = useDiscussion(p, mode, loading.startsWith("正在") || !!source,!!source);
+  const hiddenSeats=p?.slots.map(m=>!!m && !d.present(m.id))??[];
   const activeId = d.playing?.author.id ?? d.turn?.memberId;
   const ui = useStageUI(p, p?.slots.findIndex((m) => m?.id === activeId) ?? -1,
     !!(create || composing || newTopic || projectAction || manage !== null || menu || topicMenu || projectMenu));
+  useEffect(()=>{
+    if(!d.notice)return;
+    if(d.notice.includes("未轮到")||d.notice.includes("已结束")){
+      ui.setOpened("");ui.setEditing("");
+    }
+    const timer=setTimeout(d.clearNotice,2800);
+    return ()=>clearTimeout(timer);
+  },[d.notice]);
   const records = ui.reading.drawer === "records";
-  const brainstorm = useBrainstorm(p, s.library, ui.reading, d.paused);
+  const step=p?.showStep;
+  const [showIdeas,setShowIdeas]=useState(true);
+  const ideas=React.useMemo(()=>p && step!==undefined?materials(p,step):[],[p?.messages,step,p?.slots]);
+  const brainstorm = useBrainstorm(p, s.library, ui.reading, d.paused,step===undefined?undefined:{
+    enabled:showIdeas,ideas,toggle:()=>setShowIdeas(v=>!v)
+  });
+  // 发言是自动卡片唯一的时钟。暂停时保留，手动关闭只对本条消息生效。
+  const [dismissedMessage,setDismissedMessage]=useState<string>();
+  const playing=d.playing;
+  const frame=playing?.scriptCue && playing.id!==dismissedMessage && showIdeas
+    ? frames.find(f=>f.feature && f.at===playing.scriptCue) : undefined;
+  const feature=frame && !ui.reading.card && !records && !source
+    ? ideas.find(i=>i.id===frame.id) : undefined;
+  const dismissFeature=()=>setDismissedMessage(playing?.id);
+  // 自动展开舷窗时复用手动详情的投影定位，不固定阅读状态。
+  const windowPreview=feature?.id==="card/window" ? feature : undefined;
+  const panelIdea=ui.reading.card?.idea ?? windowPreview;
+  const lastCue=useRef<number|undefined>(undefined);
+  useEffect(()=>{
+    if(!d.playing && lastCue.current===14 && step===14)ui.reading.pin("dog");
+    lastCue.current=d.playing?.scriptCue;
+  },[d.playing?.id,step]);
   const meeting = useMeeting(p, mode);
   useEffect(() => {
     void s.init();
   }, []);
   useEffect(() => {
+    setShowIdeas(true);
     setTopicMenu(false);
     setNewTopic(false);
     setManage(null);
@@ -128,8 +165,7 @@ function App() {
     ["countdown", "thinking", "generating", "waiting"].includes(
       currentJob.phase,
     );
-  const speaker =
-    d.playing?.author.id || (thinking ? d.turn?.memberId : "") || "";
+  const speaker = activeId && d.present(activeId) && (d.playing || thinking) ? activeId : "";
   function assign(member: Member, reference?: string) {
     if (!p || !isStudent(member.id)) return;
     const job = d.jobs.get(member.id);
@@ -165,8 +201,8 @@ function App() {
     );
   }
   // P6：在场个人 Agent 与当前讨论的协作记忆保存状态（实时，随话题切换自动复位）
-  const students = p.slots.filter((m): m is Member => !!m && isStudent(m.id));
-  const personalIds = students.map((m) => m.id);
+  const students = p.slots.filter((m): m is Member => !!m && isStudent(m.id) && d.present(m.id));
+  const personalIds = p.slots.flatMap(m=>m && isStudent(m.id)?[m.id]:[]);
   const librarySaved = s.library.some(
     (x) =>
       libraryKey(x.projectId, x.topicId, x.memberIds) ===
@@ -183,12 +219,14 @@ function App() {
   }
   const marsDomeBase = p.sceneSpec?.environment.basePreset === "mars-dome";
   return (
+    <OpenSource.Provider value={setSource}>
     <main style={{
       "--reading-in": readingTimes.fadeIn + "ms",
       "--reading-out": readingTimes.fadeOut + "ms",
     } as React.CSSProperties}
       onClickCapture={(e) => {
         const target = e.target as Element;
+        if (target.closest(".source-tags")) return;
         if (brainstorm.selected) {
           // 场景点击交给 Room 拾取，拖动相机时保留详情。
           if (!target.closest(".idea-panel,.room canvas")) ui.reading.close();
@@ -196,7 +234,7 @@ function App() {
           ui.reading.close();
       }}>
       <Room
-        key={marsDomeBase || p.themeChoice === "mars-dome" ? p.id : undefined}
+        key={marsDomeBase || p.themeChoice === "mars-dome" ? p.id+":"+(p.activeTopicId||"initial") : undefined}
         theme={p.themeConfig || presets.classroom}
         themeChoice={p.themeChoice}
         sceneSpec={p.sceneSpec}
@@ -207,8 +245,12 @@ function App() {
             : p.coreModelUrl
         }
         slots={p.slots}
-        brainstorm={brainstorm}
+        hiddenSeats={hiddenSeats}
+        brainstorm={windowPreview ? {...brainstorm,selected:windowPreview} : brainstorm}
         speaker={speaker}
+        messageId={d.playing?.id}
+        readingPaused={d.paused}
+        showScene={step===undefined?undefined:step>=12?2:step>=8?1:0}
         thinking={thinking}
         onHover={ui.hovering}
         onSummary={() => ui.reading.pin("dog")}
@@ -239,11 +281,12 @@ function App() {
         <div className="header-right">
           <span className="status-dot" />
           公共屏
-          <span>{p.slots.filter(Boolean).length} / 4</span>
+          <span>{p.slots.filter(m=>m && d.present(m.id)).length} / 4</span>
+          <button data-drawer onClick={()=>ui.reading.pin("dog")}>会议纪要</button>
           <button data-drawer aria-expanded={!!ui.card} onClick={() => {
             setMenu(false);
             if (ui.card && ui.reading.card?.pinned) ui.closeCard();
-            else ui.showCard(ui.card || students[0]?.id || "chen");
+            else ui.showCard(ui.card || students[0]?.id || p.slots.find(m=>m && d.present(m.id))?.id || "zhou");
           }}>资料库 ▤</button>
           <button data-drawer aria-expanded={records} onClick={() => {
             setMenu(false);
@@ -262,6 +305,7 @@ function App() {
           aria-label="切换讨论问题"
           aria-expanded={topicMenu}
           onClick={() => {
+            if(p.showStep!==undefined)return setError("预设对话使用固定议题，请切换项目开展其他讨论。");
             setTopicMenu(!topicMenu);
             setMenu(false);
           }}
@@ -365,6 +409,7 @@ function App() {
               key={x.id}
               onContextMenu={(e) => {
                 e.preventDefault();
+                if(x.showStep!==undefined)return;
                 setProjectMenu({
                   id: x.id,
                   x: Math.max(8, Math.min(e.clientX, window.innerWidth - 180)),
@@ -468,13 +513,18 @@ function App() {
         <select
           aria-label="AI 模式"
           value={mode}
-          onChange={(e) => setMode(e.target.value as Mode)}
-          disabled={DEMO_ONLY}
+          onChange={(e) => {
+            const url=new URL(location.href);
+            if(e.target.value==="live")url.searchParams.set("mode","live");
+            else url.searchParams.delete("mode");
+            location.assign(url.href);
+          }}
+          disabled={DEMO_ONLY || [...d.jobs.values()].some(j=>["recording","transcribing"].includes(j.phase))}
         >
           {!DEMO_ONLY && <option value="live">真实 AI</option>}
           <option value="offline">离线演示</option>
         </select>
-        <span>跨学科协作空间</span>
+        <span>{p.showStep!==undefined?(d.draftHint||"火星预设对话"):"跨学科协作空间"}</span>
       </div>
       {loading && (
         <div className="loading">
@@ -484,9 +534,15 @@ function App() {
           )}
         </div>
       )}
-      <Roles p={p} d={d} ui={ui} manage={setManage} />
-      {ui.reading.card?.idea && (
-        <IdeaPanel key={ui.reading.card.idea.id} panelRef={brainstorm.panelRef} idea={ui.reading.card.idea} onClose={ui.reading.close} />
+      <Roles p={p} d={d} ui={ui} manage={p.showStep===undefined?setManage:()=>setError("预设对话使用固定成员。")} />
+      {feature && !windowPreview && (
+        <div className="source-dialog show-feature" data-left={p.slots.findIndex(m=>m?.id===feature.memberId)>=2}>
+          <IdeaPanel key={feature.id} panelRef={null} idea={feature} onClose={dismissFeature} />
+        </div>
+      )}
+      {panelIdea && (
+        <IdeaPanel key={panelIdea.id} panelRef={brainstorm.panelRef} idea={panelIdea}
+          onClose={windowPreview ? dismissFeature : ui.reading.close} />
       )}
       {ui.hover === "dog" && (
         <section
@@ -569,6 +625,19 @@ function App() {
         <aside className="records">
           <div className="panel-title">
             <h3>发言记录</h3>
+            <button disabled={!p.messages.length} onClick={()=>{
+              const lines=p.messages.map(m=>m.author.name+(m.scriptCue&&m.source==="agent"?"（预设）":"")+"　"+m.text);
+              const url=URL.createObjectURL(new Blob(["\uFEFF",p.name,"\n",...lines.map(line=>"\n"+line)],{type:"text/plain;charset=utf-8"}));
+              const a=document.createElement("a");
+              a.href=url;a.download=p.name+"-发言记录.txt";a.click();
+              setTimeout(()=>URL.revokeObjectURL(url),1000);
+            }}>导出</button>
+            <button onClick={()=>{
+              if(confirm("清空当前议题的发言记录和讨论上下文，并重置场景？")){
+                s.patch(p.id,clearDiscussion);
+                ui.reading.close();
+              }
+            }}>清空</button>
             <button onClick={ui.reading.close}>收起 ×</button>
           </div>
           <p className="muted">保留每位参与者的原话</p>
@@ -576,11 +645,11 @@ function App() {
           {p.messages.map((m) => (
             <article key={m.id}>
               <small>
-                {m.author.name} · {m.author.discipline}·{" "}
+                {teacherLabel(m.author.name)} · {m.author.discipline}·{" "}
                 {m.source
                   ? {
                       manual: "手动输入",
-                      agent: "Agent 生成",
+                      agent: m.scriptCue?"预设发言":"Agent 生成",
                       voice: "语音输入",
                     }[m.source]
                   : "历史记录"}
@@ -606,6 +675,8 @@ function App() {
                 </blockquote>
               )}
               <p>{m.text}</p>
+              <SourceLinks message={m}/>
+              {m.rawTranscript && <details><summary>识别原文</summary>{m.rawTranscript}</details>}
               {m.citations?.length ? (
                 <div className="speech-citations">
                   {m.citations.slice(0, 2).map((c) =>
@@ -616,10 +687,10 @@ function App() {
                         target="_blank"
                         rel="noreferrer"
                       >
-                        📎 {c.displayTitle}
+                        📎 {teacherLabel(c.displayTitle)}
                       </a>
                     ) : (
-                      <span key={c.id}>📎 {c.displayTitle}</span>
+                      <span key={c.id}>📎 {teacherLabel(c.displayTitle)}</span>
                     ),
                   )}
                 </div>
@@ -655,10 +726,10 @@ function App() {
           ))}
         </aside>
       )}
-      {(error || s.error) && (
+      {(error || s.error || d.notice) && (
         <div className="error" role="alert">
-          {error || s.error}
-          <button onClick={() => setError("")}>×</button>
+          {error || s.error || d.notice}
+          <button onClick={() => {setError("");d.clearNotice();}}>×</button>
         </div>
       )}
       {create && !composing && (
@@ -923,6 +994,8 @@ function App() {
         </div>
       )}
     </main>
+    {source && <SourcePanel item={source} close={()=>setSource(null)}/>}
+    </OpenSource.Provider>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

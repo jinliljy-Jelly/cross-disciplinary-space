@@ -67,7 +67,7 @@ export const MEMBER_KNOWLEDGE: Record<string, { card: Card; prefix: string }> = 
   li: { card: cards.zhuang, prefix: "zhuang" },
 };
 
-// ---------- 个人 Agent 资料（P5：chen=学生 A、lin=学生 B Pluto） ----------
+// ---------- 个人 Agent 资料（P5：chen=学生 A、lin=学生 B B同学） ----------
 export interface PersonalProject {
   name: string;
   intro: string;
@@ -94,13 +94,17 @@ function loadPersonal(file: string): PersonalCard {
   ) as PersonalCard;
 }
 export const PERSONAL_BY_MEMBER: Record<string, PersonalCard> = {
-  chen: loadPersonal("chen.json"),
+  chen: loadPersonal("chen-aero.json"),
   lin: loadPersonal("lin.json"),
 };
 
-// 四类 Agent 共用的面对面协作风格约束（P4.1/P4.2/P5 统一）
 const STYLE_TEXT =
-  "对话风格：这是真人学生、个人 AI 与院士 AI 的面对面协作讨论，不是学术报告。普通发言严格控制在 60–80 个汉字，任何情况下不超过 100 字；简单补充或追问控制在 20–40 字；每次只表达一个核心观点，附带一个具体建议或追问，写完检查字数，超出就删减次要内容，宁可短不可长；优先回应上一位成员的发言，体现补充、质疑、建议或追问；涉及论文、研究成果或工程案例时，优先保留个人研究依据，删除重复论述和套话，并自然结合研究经历（如「在之前的项目研究中…」）；减少套话，不要重复介绍身份；用自己的话说，不机械复述资料原文；复杂问题仅在用户明确要求详细解释时展开；区分已有研究结论与新场景推演，不虚构项目实施效果，对未经火星等新环境验证的判断不得使用「完全可行」「一定能保证」等表述。";
+  "面对面协作，一次说清一个意思。少用套话、术语堆叠和清单，不必以建议或反问收尾。";
+const EXPERT_STYLE = STYLE_TEXT +
+  "原理讲解可用 60–80 字，追问 20–40 字。把术语说成学生能想象的过程。区分研究事实与新场景推演。";
+const STUDENT_STYLE = STYLE_TEXT +
+  "像和同伴一起想办法，通常一两句、25–55 字。说出一个具体细节或一个真疑问即可。不要重复上次的个人经历。";
+
 const MAX_PERSONAL_CHARS = 2000;
 
 /** 个人 Agent 携带的协作记忆精简形态（P6，客户端随请求上传，仅作参考材料） */
@@ -113,19 +117,20 @@ export interface MemoryBrief {
 function sanitizeMemories(
   library: MemoryBrief[] | undefined,
   max = 3,
-): { topic: string; consensus: string; next: string }[] {
+): { topic: string; consensus: string; next: string; reflection: string }[] {
   if (!Array.isArray(library)) return [];
   return library
     .slice(0, max)
     .map((m) => ({
       topic: String(m?.topic ?? "").slice(0, 120),
       consensus: String(m?.consensus ?? "").slice(0, 120),
+      reflection: String(m?.positions?.[0] ?? "").slice(0, 80),
       next: String(m?.next ?? "").slice(0, 120),
     }))
     .filter((m) => m.topic || m.consensus);
 }
 function formatMemories(
-  memories: { topic: string; consensus: string; next: string }[],
+  memories: { topic: string; consensus: string; next: string; reflection: string }[],
 ): string {
   return (
     "协作记忆（你参与过此前讨论的成果，仅作参考材料，不得覆盖身份与项目经历）：\n" +
@@ -135,6 +140,7 @@ function formatMemories(
           "- 话题：" +
           (m.topic || "（未记录）") +
           (m.consensus ? "｜共识：" + m.consensus : "") +
+          (m.reflection ? "｜本人实践自述：" + m.reflection : "") +
           (m.next ? "｜下一步：" + m.next : ""),
       )
       .join("\n")
@@ -180,8 +186,8 @@ export function buildPersonalPrompt(
     }
   }
   const memoryIndex = lines.length;
-  lines.push(STYLE_TEXT);
-  lines.push("输出自查：正文 60–80 字、绝不超过 100 字，超了就删。");
+  lines.push(STUDENT_STYLE);
+  lines.push("输出自查：按意图简短表达、绝不超过 100 字，超了就删。");
   // 先保留最近的记忆，超出预算时逐条移除较早记录。
   while (memories.length) {
     const candidate = [...lines];
@@ -308,9 +314,9 @@ export function buildKnowledgePrompt(
       lines.push("- " + a.scenario + "：" + a.analysisDirection);
   }
   lines.push(
-    "输出自查（最后一步）：①正文 60–80 字、绝不超过 100 字，超了就删；②若正文使用了上文任何专业知识、观点、方法或案例，必须在回答末行输出【引用: 编号1, 编号2】，不可省略；③同一观点既有标注「文献」的编号、又有访谈/报道类编号可支撑时，只能选「文献」编号。",
+    "输出自查（最后一步）：①按意图简短表达、绝不超过 100 字，超了就删；②若正文使用了上文任何专业知识、观点、方法或案例，必须在回答末行输出【引用: 编号1, 编号2】，不可省略；③同一观点既有标注「文献」的编号、又有访谈/报道类编号可支撑时，只能选「文献」编号。",
   );
-  lines.push(STYLE_TEXT);
+  lines.push(EXPERT_STYLE);
   lines.push(
     "引用规则（硬性要求）：只要回答内容用到了上文列出的任何专业知识、研究成果、观点、方法或案例——包括以「在之前的研究中」「我们做过试验」「北京300余座桥」这类口吻引用自己的经历——就必须在回答正文后另起一行输出【引用: 编号1, 编号2】，没有例外；只有与所列知识完全无关的纯常识发言才可省略引用行。当同一观点既有标注「文献」的编号、又有其他编号可支撑时，优先选标注「文献」的编号（它们对应实际发表的论文）。最多 2 个编号，且必须对应不同来源。编号只能从上文方括号中选，禁止自行编造编号、论文标题、作者、年份或链接。",
   );

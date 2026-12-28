@@ -88,6 +88,13 @@ export class StudentSessions {
     });
   }
 
+  leave(deviceId: string) {
+    const device = this.registry.get(deviceId);
+    const job = device && this.jobs.get(device.memberId);
+    if (job?.deviceId === deviceId) this.finish(job, "cancelled", undefined, false);
+    this.resetPending.delete(deviceId);
+  }
+
   connectivity(deviceId: string, online: boolean) {
     if (!online) {
       this.offline.add(deviceId);

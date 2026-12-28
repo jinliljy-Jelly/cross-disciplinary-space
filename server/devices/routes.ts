@@ -230,7 +230,14 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
 
   // 广播：registry 的任何状态变化都推给所有网页连接
   registry.subscribe((message) => {
-    if (message.kind === "device.state") sessions.connectivity(message.device.id, message.device.online);
+    if (message.kind === "device.state") {
+      const {id, joined, online} = message.device;
+      if (joined === false) {
+        latestDrafts.delete(id);
+        sessions.leave(id);
+      }
+      sessions.connectivity(id, online && joined !== false);
+    }
     if (message.kind === "device.event") {
       if (message.event === "record.start" || message.event === "agent.request")
         latestDrafts.delete(message.deviceId);

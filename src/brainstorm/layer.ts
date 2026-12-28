@@ -8,7 +8,7 @@ import type { Brainstorm } from "./useBrainstorm";
 
 // 候选位置多于展示上限。落位后保持世界坐标，转动视角时能看见纸页之间的纵深。
 const highRear = [-3.12, 4.63, -1.85, 1.78, 0.21, 0.11];
-const places = [
+const sharedPlaces = [
   // x, y, z, 宽度, 横向转角, 纸页倾角
   // 前排人物身侧与斜后方
   [-4.08, 1.21,  2.66, 1.24,  0.69, -0.19],
@@ -63,6 +63,9 @@ export function createBrainstormLayer(scene: T.Scene, camera: T.PerspectiveCamer
     head.y += seat.targetHeight * seat.scale;
     return head;
   });
+  // 剧本舷窗的候选点跟随发言人座位，落位后仍使用世界坐标。
+  const places = [...sharedPlaces, ...heads.flatMap(head => [1, -1].map(side =>
+    [head.x + side * 1.05, head.y - 0.78, head.z + 0.95, 1.04, -side * 0.12, side * 0.06]))];
   const faces = heads.map(() => new T.Vector3());
   const faceSizes = new Float32Array(heads.length);
   const projected = new T.Vector3(), front = new T.Vector3(), normal = new T.Vector3();
@@ -105,7 +108,7 @@ export function createBrainstormLayer(scene: T.Scene, camera: T.PerspectiveCamer
     });
   }
 
-  function choosePlace(head: T.Vector3, memberId: string, fixedHeight: number, bounds: DOMRect, panels: DOMRect[]) {
+  function choosePlace(head: T.Vector3, memberId: string, fixedHeight: number, bounds: DOMRect, panels: DOMRect[], nearSeat: number) {
     // 使用最终落点而非飞入中的位置，避免同一批灵感落在相同的视线上。
     const occupied = Array.from(fragments.values(), (f) => ({
       place: f.place, end: f.end, memberId: f.idea.memberId, point: f.end.clone().project(camera),
@@ -114,6 +117,7 @@ export function createBrainstormLayer(scene: T.Scene, camera: T.PerspectiveCamer
     }));
     let best = 0, cost = Infinity;
     for (let i = 0; i < places.length; i++) {
+      if (i >= sharedPlaces.length && Math.floor((i - sharedPlaces.length) / 2) !== nearSeat) continue;
       if (occupied.some((f) => f.place === i)) continue;
       const [x, baseY, z, width] = places[i];
       const y = fixedHeight || baseY;
@@ -129,13 +133,17 @@ export function createBrainstormLayer(scene: T.Scene, camera: T.PerspectiveCamer
           projected.y > 1 - (150 + radius) / bounds.height ||
           projected.y < -1 + (112 + radius) / bounds.height || Math.abs(projected.z) > 1 ? 18 : 0);
       // 优先填补左后方的高处空白，仍让位于人物、气泡和屏幕边界。
-      if (places[i] === highRear) score -= 7;
+      if (nearSeat >= 0) {
+        const face = faces[nearSeat];
+        score += Math.hypot((projected.x - face.x) * camera.aspect, projected.y - face.y) * 8;
+      } else if (places[i] === highRear) score -= 7;
       else if (z < -1 && y > head.y + 0.25) score -= 2.8;
       for (const other of occupied) {
         const dx = (other.point.x - projected.x) * camera.aspect;
         const dy = (other.point.y - projected.y) / 0.68;
         const gap = Math.hypot(dx, dy) - r - other.radius;
         score += Math.max(0, 0.07 - gap) * 26;
+        if (nearSeat >= 0) continue; // 保留遮挡检查，不把舷窗推离发言人。
         // 即使高度错开，也优先让纸页在桌面所在的水平面上分散。
         const spacing = Math.hypot(x - other.end.x, z - other.end.z);
         score += Math.max(0, 2.5 - spacing) * 1.15;
@@ -183,11 +191,12 @@ export function createBrainstormLayer(scene: T.Scene, camera: T.PerspectiveCamer
       }
       const index = slots.findIndex((m) => m?.id === idea.memberId);
       const head = heads[index] ?? heads[0];
-      // 舷窗与圆桌插图共用悬浮基准，圆桌尚未落位时采用后排高位。
-      const fixedHeight = idea.art === "window"
+      const nearSeat = state.scripted && idea.id === "card/window" ? index : -1;
+      // 自由讨论仍让舷窗与圆桌插图共用悬浮基准。
+      const fixedHeight = nearSeat < 0 && idea.art === "window"
         ? Array.from(fragments.values()).find((f) => f.idea.art === "people")?.end.y ?? highRear[1]
         : 0;
-      const place = choosePlace(head, idea.memberId, fixedHeight, bounds, panels);
+      const place = choosePlace(head, idea.memberId, fixedHeight, bounds, panels, nearSeat);
       const [x, y, z] = places[place];
       const start = head.clone();
       start.x += x < start.x ? -0.67 : 0.67;
@@ -221,7 +230,8 @@ export function createBrainstormLayer(scene: T.Scene, camera: T.PerspectiveCamer
   function update(state: Brainstorm, dt: number, bounds: DOMRect, panels: DOMRect[],
     constructing: boolean, reducedQuality: boolean) {
     const still = reducedMotion.matches;
-    const max = reducedQuality || bounds.width < 650 ? 6 : 12;
+    // 剧本分批追加 12 片。画质降级时仍保留已经入场的纸片，仅关闭粒子效果。
+    const max = !state.scripted && (reducedQuality || bounds.width < 650) ? 6 : 12;
     const scale = camera.projectionMatrix.elements[5];
     for (let i = 0; i < faces.length; i++) {
       faces[i].copy(heads[i]);
@@ -280,10 +290,28 @@ export function createBrainstormLayer(scene: T.Scene, camera: T.PerspectiveCamer
       if (panel) {
         // 详情替代原碎片，跟随相机投影。内容展开时重新约束窗口边界。
         mesh.visible = false;
+        // 舷窗与发言气泡共用上边缘，气泡收起后靠发言人右肩。
+        const seat = state.scripted && f.idea.id === "card/window"
+          ? slots.findIndex(m => m?.id === f.idea.memberId) : -1;
+        panel.classList.toggle("window-preview", seat >= 0);
         const w = panel.offsetWidth, h = panel.offsetHeight;
-        const x = clamp((1 + projected.x) * bounds.width / 2 - w / 2, 12, bounds.width - w - 12);
-        const y = clamp((1 - projected.y) * bounds.height / 2 - h / 2, 12, bounds.height - h - 12);
-        panel.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+        let left = (1 + projected.x) * bounds.width / 2 - w / 2;
+        let top = (1 - projected.y) * bounds.height / 2 - h / 2;
+        if (seat >= 0) {
+          f.age = Math.max(f.age, 1.72); // 收起时直接回到肩旁，避免再次飞入。
+          const face = faces[seat];
+          const cx = (1 + face.x) * bounds.width / 2;
+          const gap = faceSizes[seat] * bounds.height / 2 + 4;
+          const bubble = panel.parentElement?.querySelector<HTMLElement>(".speech-" + seat);
+          const box = bubble && bubble.style.visibility !== "hidden" ? bubble.getBoundingClientRect() : null;
+          // 气泡矩形是视口坐标，详情位移相对场景容器。
+          left = box ? box.right - bounds.left + 12 : cx + gap;
+          top = box ? box.top - bounds.top : (1 - face.y) * bounds.height / 2 - gap - 12;
+        }
+        const x = clamp(left, 12, bounds.width - w - 12);
+        const y = clamp(top, 12, bounds.height - h - 12);
+        panel.style.transform = seat >= 0 ? `translate(${x}px, ${y}px)`
+          : `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
         panel.style.visibility = "visible";
         continue;
       }

@@ -1,3 +1,5 @@
+import {SourceLinks} from "./show/SourceLinks";
+import {teacherLabel} from "./teacherLabel";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Member, Project } from "./contracts";
 import { isStudent, PROFILE_VIEWS } from "./memberLibrary";
@@ -65,7 +67,7 @@ function Recording({ job }: { job: Job }) {
   );
   return (
     <span className={time >= RECORD.warnMs ? "warn" : ""}>
-      {job.browserMic ? "录音中" : "机器人录音中"} · {Math.floor(time / 1000)} /{" "}
+      语音输入中 · {Math.floor(time / 1000)} /{" "}
       {RECORD.maxMs / 1000} 秒
     </span>
   );
@@ -86,6 +88,8 @@ function Bubble({ p, member: m, index, d, ui }: BubbleProps) {
   const text = draft?.text ?? "";
   const active = d.turn?.memberId === id;
   const playing = d.playing?.author.id === id;
+  // 真人发言提交后让剧本继续，避免停在气泡上的指针一直阻塞导师接话。
+  const pauseOnHover = playing && (!d.playing?.scriptCue || d.playing.source === "agent");
   const explaining = active && d.turn?.kind === "explain";
   const micBusy = [...d.jobs.values()].some((j) => j.browserMic && j.phase === "recording");
   const mic = (label: string) => student && !DEMO_ONLY && !explaining && (
@@ -99,7 +103,7 @@ function Bubble({ p, member: m, index, d, ui }: BubbleProps) {
     ? p.messages.find((x) => x.id === d.turn?.trigger)
     : undefined;
   const reference = p.messages.find((x) => x.id === draft?.reference);
-  const peers = p.slots.filter((x): x is Member => !!x && x.id !== id);
+  const peers = p.slots.filter((x): x is Member => !!x && d.present(x.id) && x.id !== id);
   const [choosing, choose] = useState(false);
   const field = useRef<HTMLInputElement>(null);
   const close = () => {
@@ -114,7 +118,12 @@ function Bubble({ p, member: m, index, d, ui }: BubbleProps) {
     field.current?.blur();
     close();
   };
-  const status = playing
+  const queued = !playing && p.turns?.some(t=>t.post?.author.id===id);
+  const pending = job?.phase==="transcribing" ? "识别中…"
+    : job?.phase==="generating" || job?.phase==="waiting" ? "思考中…"
+    : job?.phase==="draft" && job.deviceDraft ? "思考中…"
+    : !job && queued ? "等待发言…" : "";
+  const status = job?.phase==="draft" && job.deviceDraft ? "思考中" : playing && !job
     ? "发言中"
     : job
       ? {
@@ -125,7 +134,7 @@ function Bubble({ p, member: m, index, d, ui }: BubbleProps) {
           draft: "Agent 草稿",
           generating: "正在起草",
           waiting: "准备起草",
-          recording: "录音中",
+          recording: "语音输入中",
           transcribing: "正在识别",
         }[job.phase]
       : p.turns?.some((t) => t.post?.author.id === id)
@@ -145,11 +154,11 @@ function Bubble({ p, member: m, index, d, ui }: BubbleProps) {
       data-reading={ui.hover === String(index) && priority === 1 ? ui.reading.cardProps["data-reading"] : undefined}
       onPointerEnter={(e) => {
         if (ui.hover === String(index)) ui.reading.cardProps.onPointerEnter();
-        if (playing && e.pointerType !== "touch") d.pause();
+        if (pauseOnHover && e.pointerType !== "touch") d.pause();
       }}
       onPointerLeave={() => {
         ui.reading.cardProps.onPointerLeave();
-        if (playing) d.resume();
+        if (pauseOnHover) d.resume();
       }}
       onFocus={(e) => {
         if (
@@ -185,7 +194,9 @@ function Bubble({ p, member: m, index, d, ui }: BubbleProps) {
             {job.error}
           </div>
         )}
-        {job?.phase === "recording" ? (
+        {pending ? <span role="status">{pending}</span>
+        : job?.phase==="error" ? null
+        : job?.phase === "recording" ? (
           job.browserMic && !job.stop ? "请允许使用麦克风" : <Recording job={job} />
         ) : job?.phase === "draft" ? (
           <div className="student-draft">{job.result?.text}</div>
@@ -194,7 +205,7 @@ function Bubble({ p, member: m, index, d, ui }: BubbleProps) {
             {prompt && (
               <div className="prompt">
                 {d.turn?.kind === "direct" ? "回应" : "接续"}{" "}
-                {prompt.author.name} · {prompt.text}
+                {teacherLabel(prompt.author.name)} · {prompt.text}
               </div>
             )}
             {last?.targetId && (
@@ -206,13 +217,14 @@ function Bubble({ p, member: m, index, d, ui }: BubbleProps) {
             )}
             {last?.kind === "explanation" && <b>AI 辅助解释 · </b>}
             {last?.text || (!prompt && "暂无发言")}
+            <SourceLinks message={last}/>
             {last?.citations?.map((c) =>
               c.url ? (
                 <a key={c.id} href={c.url} target="_blank" rel="noreferrer">
-                  {c.displayTitle}
+                  {teacherLabel(c.displayTitle)}
                 </a>
               ) : (
-                <small key={c.id}>{c.displayTitle}</small>
+                <small key={c.id}>{teacherLabel(c.displayTitle)}</small>
               ),
             )}
           </>
@@ -349,7 +361,8 @@ function Bubble({ p, member: m, index, d, ui }: BubbleProps) {
             </button>
             {job.phase === "recording" && job.stop && <button onClick={job.stop}>说完了</button>}
             {job.phase === "draft" && mic("自己说")}
-            {job.phase === "draft" && (
+
+              {job.phase === "draft" && !job.deviceDraft && (
               <button
                 className="purple"
                 onClick={() => {
@@ -380,7 +393,7 @@ export function Roles({
 }) {
   return (
     <>
-      {p.slots.map((m, i) => (
+      {p.slots.map((m, i) => m && !d.present(m.id) ? null : (
         <div key={i} className={"anchor slot-" + i}>
           {!m ? (
             <button className="empty" onClick={() => manage(i)}>
@@ -436,7 +449,7 @@ export function Roles({
         </div>
       ))}
       {p.slots.map((m, i) =>
-        m &&
+        m && d.present(m.id) &&
         (ui.hover === String(i) ||
           ui.editing === m.id ||
           ui.opened === m.id ||
