@@ -33,3 +33,4 @@ demo/shots/
 openapi-fw/out/
 openapi-fw/build/
 _dev.log
+show-error.log

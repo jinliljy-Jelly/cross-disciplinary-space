@@ -1280,3 +1280,20 @@ header {
   .name-tag .identity{padding:4px;font-size:12px}
   .name-tag .identity small{font-size:10px}
 }
+
+.project-control:has(.show-entry) {
+  gap: 8px;
+}
+.project-control:has(.show-entry) > span {
+  padding-right: 0;
+}
+.project-control .show-entry {
+  white-space: nowrap;
+  flex: none;
+  color: #684393;
+  background: #f3ecff;
+  font-weight: 600;
+}
+.project-control .show-entry:hover {
+  background: #e9ddfc;
+}

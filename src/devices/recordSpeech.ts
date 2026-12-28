@@ -39,14 +39,15 @@ export async function recordSpeech(
     throw Error("请通过 HTTPS 或本机地址使用麦克风，也可以输入文字。");
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
   let timer: number | undefined;
+  let recorder: MediaRecorder | undefined;
+  const stop = () => {
+    if (recorder && recorder.state !== "inactive") recorder.stop();
+  };
   const chunks: Blob[] = [];
   try {
     signal.throwIfAborted();
-    const recorder = new MediaRecorder(stream);
-    const stop = () => {
-      if (recorder.state !== "inactive") recorder.stop();
-    };
     await new Promise<void>((resolve, reject) => {
+      recorder = new MediaRecorder(stream);
       recorder.ondataavailable = (event) => chunks.push(event.data);
       recorder.onstop = () => resolve();
       recorder.onerror = () => reject(Error("录音失败，请重试"));
@@ -55,8 +56,8 @@ export async function recordSpeech(
       timer = window.setTimeout(stop, RECORD.maxMs);
       started(stop);
     });
-    signal.removeEventListener("abort", stop);
   } finally {
+    signal.removeEventListener("abort", stop);
     clearTimeout(timer);
     stream.getTracks().forEach((track) => track.stop());
   }

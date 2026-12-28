@@ -22,7 +22,7 @@ export type Inspiration = {
   credit?: string;
 };
 
-type Material = Omit<Inspiration, "author" | "memberId">;
+export type Material = Omit<Inspiration, "author" | "memberId">;
 type Card = Omit<Material, "id"> & { keywords: string };
 
 // 联想问题与资料正文分开，不把教学类比当成角色原话。
@@ -165,7 +165,7 @@ const cards: Record<string, Card> = {
   },
 };
 
-function card(id: string): Material {
+export function card(id: string): Material {
   const { keywords, ...data } = cards[id];
   return { id: "card/" + id, ...data };
 }

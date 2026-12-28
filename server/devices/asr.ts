@@ -8,8 +8,7 @@
  *   2. 将来换成云端或 GPU 实现，只要满足接口即可，路由层不用改；
  *   3. faster-whisper 是 Python 包，Node 侧只能走子进程，接口化能把这层隔离开。
  *
- * 默认实现见 `fasterWhisperEngine()`，通过 `python3 -m` 调用外部脚本。
- * 该脚本不在本仓库内（依赖 Python 环境），因此默认实现是**可选的**：
+ * 默认实现通过 Python 调用 tools/asr_worker.py，依赖本机独立的 Python 环境。
  * 未配置时自动降级为"不可用"，由调用方给出友好提示，而不是让服务起不来。
  */
 
@@ -186,8 +185,64 @@ export function echoEngine(): AsrEngine {
   };
 }
 
+// 仅在服务端显式选用 api 才把真人录音发送到指定转写地址。
+// 设备录音和网页录音共用同一份 WAV 校验及识别结果，不提交讨论内容。
+function transcriptionApi(env: NodeJS.ProcessEnv): AsrEngine {
+  const key = env.ASR_API_KEY?.trim();
+  const model = env.ASR_API_MODEL?.trim();
+  const endpoint = env.ASR_API_URL?.trim();
+  if (!key || !model || !endpoint || !URL.canParse(endpoint))
+    return nullEngine("请配置语音转写地址、模型和密钥");
+  const url = new URL(endpoint);
+  if (url.protocol !== "https:" || url.username || url.password)
+    return nullEngine("语音转写需要 HTTPS 地址");
+
+  let running = false;
+  const recent: number[] = [];
+  return {
+    name: "api",
+    available: () => true,
+    async transcribe(wav, opts = {}) {
+      const started = Date.now();
+      while (recent.length && started - recent[0] >= 60000) recent.shift();
+      if (running || recent.length >= 12)
+        return { ok: false, error: "failed", message: "语音转写繁忙，请稍后再试或输入文字" };
+      running = true;
+      recent.push(started);
+      try {
+        const language = opts.language || "zh";
+        const data = new FormData();
+        data.set("model", model);
+        data.set("language", language);
+        data.set("file", new Blob([new Uint8Array(wav)], { type: "audio/wav" }), "speech.wav");
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { Authorization: "Bearer " + key },
+          body: data,
+          redirect: "error",
+          signal: AbortSignal.timeout(20000),
+        });
+        if (!response.ok) {
+          await response.body?.cancel();
+          throw Error();
+        }
+        const result = await response.json() as { text?: unknown };
+        const text = typeof result.text === "string" ? result.text.trim() : "";
+        if (!text) return { ok: false, error: "no_speech", message: "没听清，请重新录音" };
+        if (text.length > 2000) throw Error();
+        return { ok: true, transcript: { text, language, elapsedMs: Date.now() - started } };
+      } catch {
+        return { ok: false, error: "failed", message: "语音转写失败，请重新录音或输入文字" };
+      } finally {
+        running = false;
+      }
+    },
+  };
+}
+
 /**
  * 按环境变量选择引擎。
+ * - ASR_ENGINE=api 使用独立配置的音频转写服务。
  *
  * - `ASR_ENGINE=faster-whisper` 且 `ASR_PYTHON` / `ASR_SCRIPT` 都有值 → 用 faster-whisper
  * - `ASR_ENGINE=mock` → 回声引擎，验证链路用
@@ -197,6 +252,7 @@ export function echoEngine(): AsrEngine {
  * （点屏幕、表情、转头、agent 草稿）不该因为没装 Python 而全部瘫痪。
  */
 export function engineFromEnv(env: NodeJS.ProcessEnv = process.env): AsrEngine {
+  if (env.ASR_ENGINE === "api") return transcriptionApi(env);
   if (env.ASR_ENGINE === "mock") {
     return echoEngine();
   }

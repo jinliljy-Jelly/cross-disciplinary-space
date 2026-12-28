@@ -324,7 +324,7 @@ await registerTripo(app);
         id,
         baseUrl: `http://${ip}`,
         memberId: id === "stu-a" ? "chen" : "lin",
-      });
+      }, process.env.DEVICE_AUTOREGISTER !== "standby");
     }
     app.log.info(
       `设备已自动登记：${Object.keys(byIp).join("、")}（按 IP，mDNS 不可用时的默认路径）`,

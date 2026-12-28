@@ -116,16 +116,96 @@ export class PoseController {
     const found = this.root.getObjectByName(this.config[role].bone);
     return (found as Bone | undefined)?.isBone ? (found as Bone) : undefined;
   }
+  // 在人物就座后、入场动作前，把场景方向转换到各骨骼的静止局部坐标。
+  createSpeechPose(tableYaw: number) {
+    const find = (name: string) =>
+      [...this.originals.keys()].find((b) => normalized(b.name) === name);
+    const upper = this.joint("rightUpperArm");
+    const fore = this.joint("rightForeArm");
+    const hand = find("righthand");
+    const add = (bone: Bone, offset: Quaternion) => {
+      const rest = this.originals.get(bone)!;
+      const end = rest.clone().multiply(offset);
+      const target = new Quaternion();
+      const apply = (amount: number, alpha: number) => {
+        target.slerpQuaternions(rest, end, amount);
+        bone.quaternion.slerp(target, alpha);
+        if (amount === 0 && bone.quaternion.angleTo(rest) < 0.0001)
+          bone.quaternion.copy(rest);
+      };
+      return apply;
+    };
+    const pitch = (bone: Bone | undefined, radians: number) => {
+      if (!bone) return;
+      const localX = axes.x
+        .clone()
+        .applyQuaternion(bone.getWorldQuaternion(new Quaternion()).invert());
+      return add(bone, new Quaternion().setFromAxisAngle(localX, radians));
+    };
+    const lean = pitch(find("spine1") ?? find("spine"), 0.045);
+    const neck = pitch(this.joint("neck"), 0.035);
+    const head = pitch(this.joint("head"), 0.095);
+
+    function aim(bone: Bone, child: Bone, direction: Vector3) {
+      const inverse = bone.getWorldQuaternion(new Quaternion()).invert();
+      const from = child
+        .getWorldPosition(new Vector3())
+        .sub(bone.getWorldPosition(new Vector3()))
+        .normalize();
+      return new Quaternion().setFromUnitVectors(
+        from.applyQuaternion(inverse),
+        direction.normalize().applyQuaternion(inverse),
+      );
+    }
+    const prepareArm = () => {
+      if (!upper || !fore || !hand) return;
+      const shoulder = pitch(this.joint("rightShoulder"), -0.04);
+      // 先确定肘的位置，再在已抬起的上臂坐标系中求前臂方向。
+      const lift = add(upper, aim(upper, fore, new Vector3(-0.16, -1, 0.4)));
+      lift(1, 1);
+      const yaw = Math.max(-0.55, Math.min(0.65, tableYaw));
+      const bend = add(
+        fore,
+        aim(fore, hand, new Vector3(Math.sin(yaw), 0.34, Math.cos(yaw))),
+      );
+      lift(0, 1);
+      return { shoulder, lift, bend };
+    };
+    const right = prepareArm();
+    return (reach: number, elbow: number, nod: number, alpha: number) => {
+      lean?.(reach + nod * 0.25, alpha);
+      neck?.(nod, alpha);
+      head?.(nod, alpha);
+      right?.shoulder?.(reach, alpha);
+      right?.lift(reach, alpha);
+      right?.bend(elbow, alpha);
+    };
+  }
+
+  startSpeech() {
+    this.stage = null;
+    this.next = null;
+    this.raised = false;
+  }
+
+  finishSpeech() {
+    this.next = null;
+    this.begin("reset", 0.35);
+  }
+
   private capture() {
     return new Map(
       [...this.originals.keys()].map((b) => [b, b.quaternion.clone()]),
     );
   }
-  private begin(kind: "reset" | "nod" | "raise") {
+  private begin(
+    kind: "reset" | "nod" | "raise",
+    duration = kind === "reset" ? 0.5 : kind === "nod" ? 1.2 : 0.8,
+  ) {
     this.stage = {
       kind,
       elapsed: 0,
-      duration: kind === "reset" ? 0.5 : kind === "nod" ? 1.2 : 0.8,
+      duration,
       from: this.capture(),
     };
   }
