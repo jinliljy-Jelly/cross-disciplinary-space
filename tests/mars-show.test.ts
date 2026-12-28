@@ -66,16 +66,21 @@ test("离线火星按成员推进，清空后重新开始",()=>{
 
 import {correctMarsTerms} from "../src/teaching/mars";
 import {frames,materials} from "../src/show/ideas";
-test("火星资料只来自已发言的成员，8 张卡片对应新版 14 句",()=>{
+test("火星资料只来自已发言的成员，9 张卡片对应新版 14 句",()=>{
  let p=newMars();
  assert.equal(materials(p,0).length,0);
  for(const [i,c] of rows.entries()){
    const author=p.slots.find(m=>m?.id===c.id)!;
    p=appendSpeech(p,{author,id:String(i),kind:"statement",source:c.human?"voice":"agent",text:c.text},rows);
-   assert.equal(materials(p,i+1).length,[0,0,2,2,3,4,5,6,6,7,7,8,8,8][i]);
+   assert.equal(materials(p,i+1).length,[0,0,2,2,3,4,5,6,6,7,8,9,9,9][i]);
  }
- assert.deepEqual(frames.filter(f=>f.feature).map(f=>f.at),[5]);
- assert.equal(new Set(frames.map(f=>f.id)).size,8);
+ assert.deepEqual(frames.filter(f=>f.feature).map(f=>[f.at,f.id]),[[5,"card/station"],[6,"card/lounge"],[11,"card/window"]]);
+ assert.equal(new Set(frames.map(f=>f.id)).size,9);
+ const windowIdea=materials(p,11)[0];
+ assert.equal(windowIdea.art,"window");
+ assert.equal(windowIdea.memberId,"chen");
+ assert.match(windowIdea.quote!,/电致变色舷窗/);
+ assert.equal(materials(p,6)[0].author,"B同学 个人 Agent");
  assert.ok(materials(p,14).every(f=>f.quote && f.title));
 });
 test("火星语音纠正术语并保留原文，文字输入不改",()=>{
@@ -98,8 +103,8 @@ test("火星剧本只允许四句导师自动发言，代笔轮次必须等待�
 });
 
 import {sources} from "../src/show/sources";
-test("八张灵感卡片和七个引用轮次独立配置",()=>{
- assert.deepEqual(frames.map(f=>f.at),[3,3,5,6,7,8,10,12]);
+test("九张灵感卡片和七个引用轮次独立配置",()=>{
+ assert.deepEqual(frames.map(f=>f.at),[3,3,5,6,7,8,10,11,12]);
  assert.equal(frames[2].title,"南极长城站中的公共空间");
  assert.deepEqual(Object.keys(sources).map(Number),[3,5,6,8,10,11,12]);
  assert.deepEqual(sources[11].map(s=>s.kind),["项目与研究","专业知识"]);

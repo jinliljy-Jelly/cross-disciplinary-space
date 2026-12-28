@@ -67,7 +67,7 @@ export const MEMBER_KNOWLEDGE: Record<string, { card: Card; prefix: string }> = 
   li: { card: cards.zhuang, prefix: "zhuang" },
 };
 
-// ---------- 个人 Agent 资料（P5：chen=学生 A、lin=学生 B Pluto） ----------
+// ---------- 个人 Agent 资料（P5：chen=学生 A、lin=学生 B B同学） ----------
 export interface PersonalProject {
   name: string;
   intro: string;

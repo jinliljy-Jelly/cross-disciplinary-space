@@ -17,7 +17,7 @@ const m = (id: string, name: string, kind: "ai" | "user" = "ai"): Member => ({
 const zhou = m("zhou", "聂院士");
 const li = m("li", "庄院士");
 const chen = m("chen", "A 同学");
-const lin = m("lin", "Pluto");
+const lin = m("lin", "B同学");
 const me = m("me", "我", "user");
 const all = [zhou, chen, lin, li];
 

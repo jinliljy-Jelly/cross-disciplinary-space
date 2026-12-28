@@ -1302,5 +1302,8 @@ header {
 .source-tags button {display:inline-flex;align-items:center;gap:5px;color:#5b4089;background:#f3effc;border:1px solid #dfd5f4;border-radius:10px;font:500 12px/1.4 system-ui;padding:4px 8px;cursor:pointer;white-space:normal}
 .source-tags button:hover,.source-tags button:focus-visible{background:#e6dcfa;color:#442578}
 .source-dialog{position:fixed;overflow-wrap:anywhere;inset:0 20px 0 auto;margin:auto 0;width:min(390px,92vw);height:min(720px,90dvh);padding:0;border:0;background:transparent;overflow:visible}
+/* 自动展示不依赖三维选中状态，卡片外仍可操作场景。 */
+.show-feature{z-index:12;pointer-events:none;inset:0 min(4vw,20px) 0 auto}
+.show-feature[data-left="true"]{inset:0 auto 0 min(4vw,20px)}
 .source-dialog::backdrop{background:#20173335}
 .source-dialog .role-profile.idea-panel{visibility:visible;box-sizing:border-box;box-shadow:0 14px 60px #25144436;border-radius:18px;position:relative;inset:auto;transform:none;width:100%;max-height:100%;margin:0;pointer-events:auto;opacity:1}

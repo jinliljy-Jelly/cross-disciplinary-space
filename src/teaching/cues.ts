@@ -15,7 +15,7 @@ export function parseScript(raw:string) {
     const m=line.match(/^\*\*(.+?)\*\*\s+(.+)$/);
     if(!act || !m) continue;
     const [,label,text]=m;
-    const id=label.startsWith("Pluto")?"lin":label.startsWith("A ")?"chen":label.startsWith("庄")?"li":"zhou";
+    const id=label.startsWith("B同学")?"lin":label.startsWith("A ")?"chen":label.startsWith("庄")?"li":"zhou";
     const pattern=hints[cues.length+1];
     if(!!pattern!==label.includes("本人")) throw Error("请检查剧本发言顺序："+label);
     cues.push({id,label,text,human:!!pattern,pattern,act});

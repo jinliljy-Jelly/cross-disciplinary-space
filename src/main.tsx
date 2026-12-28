@@ -130,7 +130,10 @@ function App() {
     enabled:showIdeas,ideas,toggle:()=>setShowIdeas(v=>!v)
   });
   const [detail,setDetail]=useState("");
-  const feature=ideas.find(i=>i.id===detail);
+  const feature=!ui.reading.card && !records && !source ? ideas.find(i=>i.id===detail) : undefined;
+  // 自动展开舷窗时复用手动详情的投影定位，不固定阅读状态。
+  const windowPreview=feature?.id==="card/window" ? feature : undefined;
+  const panelIdea=ui.reading.card?.idea ?? windowPreview;
   useEffect(()=>{
     const cue=d.playing?.scriptCue;
     const frame=frames.find(f=>f.feature && f.at===cue);
@@ -245,7 +248,7 @@ function App() {
         }
         slots={p.slots}
         hiddenSeats={hiddenSeats}
-        brainstorm={brainstorm}
+        brainstorm={windowPreview ? {...brainstorm,selected:windowPreview} : brainstorm}
         speaker={speaker}
         messageId={d.playing?.id}
         readingPaused={d.paused}
@@ -534,9 +537,14 @@ function App() {
         </div>
       )}
       <Roles p={p} d={d} ui={ui} manage={p.showStep===undefined?setManage:()=>setError("预设对话使用固定成员。")} />
-      {feature && !ui.reading.card && !records && <IdeaPanel key={feature.id} panelRef={brainstorm.panelRef} idea={feature} onClose={()=>setDetail("")} />}
-      {ui.reading.card?.idea && (
-        <IdeaPanel key={ui.reading.card.idea.id} panelRef={brainstorm.panelRef} idea={ui.reading.card.idea} onClose={ui.reading.close} />
+      {feature && !windowPreview && (
+        <div className="source-dialog show-feature" data-left={p.slots.findIndex(m=>m?.id===feature.memberId)>=2}>
+          <IdeaPanel key={feature.id} panelRef={null} idea={feature} onClose={()=>setDetail("")} />
+        </div>
+      )}
+      {panelIdea && (
+        <IdeaPanel key={panelIdea.id} panelRef={brainstorm.panelRef} idea={panelIdea}
+          onClose={windowPreview ? ()=>setDetail("") : ui.reading.close} />
       )}
       {ui.hover === "dog" && (
         <section

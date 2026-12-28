@@ -5,7 +5,7 @@ import { buildDispatchPrompt, parseDispatch, type DispatchInput } from "../serve
 const candidates: DispatchInput["candidates"] = [
   { id: "zhou", name: "聂院士", discipline: "结构工程", role: "expert" },
   { id: "chen", name: "A 同学", discipline: "建筑学", role: "student" },
-  { id: "lin", name: "Pluto", discipline: "建筑学", role: "student" },
+  { id: "lin", name: "B同学", discipline: "建筑学", role: "student" },
   { id: "li", name: "庄院士", discipline: "建筑设计", role: "expert" },
 ];
 
@@ -165,7 +165,7 @@ test("刚提出的想法不被旧的评审焦点覆盖，保留可追溯的原�
   const idea = "用脚步声引导参观者";
   const r = parseDispatch({need:"explore", idea, speakers:["li","chen"], converged:true,
     moves:{li:{mode:"review",focus:"列成本"},chen:{mode:"challenge",focus:"否定声音"}}},
-    input({text:idea,messages:[{authorId:"lin",authorName:"Pluto",source:"human",text:idea}]}))!;
+    input({text:idea,messages:[{authorId:"lin",authorName:"B同学",source:"human",text:idea}]}))!;
   assert.equal(r.moves.li.mode,"explain");
   assert.equal(r.moves.chen.mode,"build");
   assert.equal(r.moves.chen.focus,"");
@@ -176,7 +176,7 @@ test("刚提出的想法不被旧的评审焦点覆盖，保留可追溯的原�
 test("直接求知优先讲解，代笔内容不能充当学生原话", () => {
   const r = parseDispatch({need:"understand",idea:"调整间距",speakers:["zhou"],
     moves:{zhou:{mode:"inquiry",focus:"猜数字"}}},
-    input({messages:[{authorId:"lin",authorName:"Pluto",source:"agent",text:"调整间距"}]}))!;
+    input({messages:[{authorId:"lin",authorName:"B同学",source:"agent",text:"调整间距"}]}))!;
   assert.equal(r.moves.zhou.mode,"explain");
   assert.equal(r.moves.zhou.idea,undefined);
   assert.equal(r.waitForHuman,false);

@@ -157,7 +157,7 @@ export const roster: Member[] = [
   },
   {
     id: "lin",
-    name: "Pluto",
+    name: "B同学",
     discipline: "建筑学",
     model: "stu-character-a",
     profile: "stu-character-a-profile",

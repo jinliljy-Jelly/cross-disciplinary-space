@@ -23,7 +23,7 @@ export function minutes(messages:Message[]):Summary {
   const agreed=messages.filter(m=>/一致同意|大家同意|达成共识/.test(m.text)&&!/[？?]|尚未|没有|未能|没有达成/.test(m.text));
   const action=[...messages].reverse().find(m=>m.scriptCue===14);
   if(action)positions.push("方案选择与分工 · "+action.author.name+"："+action.text);
-  const next=action? (/分区|模拟|推演|模型/.test(action.text)?"Pluto 提供空间布局，A 同学建立光照数字模型，共同对比整体与分区调光。":action.text) :
+  const next=action? (/分区|模拟|推演|模型/.test(action.text)?"B同学 提供空间布局，A 同学建立光照数字模型，共同对比整体与分区调光。":action.text) :
     shown.has(13)?"评估按日照方向分区调光的效果。":
     shown.has(12)?"观察调暗后山脊是否清晰。":
     shown.has(10)?"兼顾外部视野和强光下的舒适度。":

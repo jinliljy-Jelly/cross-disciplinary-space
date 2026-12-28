@@ -615,7 +615,7 @@ export function useDiscussion(
   return {
     draftHint: scripted && !activeMessage && !first && !receiving &&
       cues[project!.showStep!] && !cues[project!.showStep!].human && !automaticCue(cues[project!.showStep!])
-        ? (cues[project!.showStep!].id==="chen"?"A 同学":"Pluto")+" · 请在机器人上点击 Agent" : "",
+        ? (cues[project!.showStep!].id==="chen"?"A 同学":"B同学")+" · 请在机器人上点击 Agent" : "",
     jobs,present,notice,clearNotice:()=>notify(""),
     playing: playing.current,
     paused: !!playing.current && !!playback.current?.paused,
