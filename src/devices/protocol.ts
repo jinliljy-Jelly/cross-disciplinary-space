@@ -33,6 +33,8 @@ export type DeviceEventType =
   | "draft.send" // 学生点"✓ 发送"，payload.text 为最终文本
   | "draft.edit" // 学生点"✎ 修改"
   | "draft.nextPage" // 翻页
+  | "session.join"
+  | "session.leave"
   | "agent.request" // 学生点"🤖 让 agent"，请主机生成草稿
   // —— 主机回推（设备侧订阅用） ——
   | "peer.recording" // 另一台正在录音（同场软锁提示）

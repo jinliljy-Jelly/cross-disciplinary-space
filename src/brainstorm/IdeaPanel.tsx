@@ -56,10 +56,10 @@ export function IdeaPanel({ idea, onClose, panelRef }: {
 }) {
   const href = sourceLink(idea.url);
   return (
-    <aside ref={panelRef} className="role-profile idea-panel" aria-label="灵感详情" data-reading="visible">
+    <aside ref={panelRef} className="role-profile idea-panel" aria-label={idea.title+"详情"} data-reading="visible">
       <div className="reading-header">
         <small>✧ {idea.kind} · {idea.author}{idea.demo && " · 演示"}</small>
-        <button type="button" aria-label="关闭灵感详情" onClick={onClose}>×</button>
+        <button type="button" aria-label="关闭详情" onClick={onClose}>×</button>
       </div>
       <div className="idea-content" key={idea.id}>
         <h2>{idea.title}</h2>

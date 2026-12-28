@@ -10,9 +10,10 @@ export { PAD_RADIUS, DOME_RING } from "./environment";
 
 export type { DomeConstructionState } from "./architecture";
 
-export interface MarsDomePreset extends Pick<MarsArchitecture, "setDomeBuilt" | "getConstructionState"> {
+export interface MarsDomePreset extends Pick<MarsArchitecture, "setDomeBuilt" | "getConstructionState" | "restoreStage" | "isTransitioning"> {
   root: THREE.Group;
   table: THREE.Mesh;
+  miniature: THREE.Group;
   setGlassMode(mode: "normal" | "shade", duration?: number): void;
   update(dt: number, elapsed: number): void;
   applyAtmosphere(scene: THREE.Scene, renderer: THREE.WebGLRenderer): void;
@@ -36,8 +37,11 @@ export function createMarsDomePreset(
   return {
     root,
     table: architecture.table,
+    miniature: architecture.miniature,
     setDomeBuilt: architecture.setDomeBuilt,
     getConstructionState: architecture.getConstructionState,
+    restoreStage: architecture.restoreStage,
+    isTransitioning: architecture.isTransitioning,
     setGlassMode(mode, duration) {
       architecture.setGlassMode(mode, duration);
     },

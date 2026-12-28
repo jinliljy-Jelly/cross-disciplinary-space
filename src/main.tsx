@@ -1,3 +1,7 @@
+import {OpenSource,SourceLinks,SourcePanel} from "./show/SourceLinks";
+import type {Inspiration} from "./brainstorm/content";
+import {teacherLabel} from "./teacherLabel";
+import {materials,frames} from "./show/ideas";
 import { Composer } from "./scene/Composer";
 import type { SceneSpec } from "./scene/spec";
 import { clearDiscussion } from "./teaching/mars";
@@ -104,18 +108,48 @@ function App() {
     "”，突出相关的核心展示物、环境氛围与配色。"
   ).slice(0, 600);
   const descriptionText = sceneDescription ?? suggestedDescription;
-  const d = useDiscussion(p, mode, loading.startsWith("正在"));
+  const [source,setSource]=useState<Inspiration|null>(null);
+  const d = useDiscussion(p, mode, loading.startsWith("正在") || !!source,!!source);
+  const hiddenSeats=p?.slots.map(m=>!!m && !d.present(m.id))??[];
   const activeId = d.playing?.author.id ?? d.turn?.memberId;
   const ui = useStageUI(p, p?.slots.findIndex((m) => m?.id === activeId) ?? -1,
     !!(create || composing || newTopic || projectAction || manage !== null || menu || topicMenu || projectMenu));
-  useEffect(()=>{if(d.notice){setError(d.notice);d.clearNotice();}},[d.notice]);
+  useEffect(()=>{
+    if(!d.notice)return;
+    if(d.notice.includes("未轮到")||d.notice.includes("已结束")){
+      ui.setOpened("");ui.setEditing("");
+    }
+    const timer=setTimeout(d.clearNotice,2800);
+    return ()=>clearTimeout(timer);
+  },[d.notice]);
   const records = ui.reading.drawer === "records";
-  const brainstorm = useBrainstorm(p, s.library, ui.reading, d.paused);
+  const step=p?.showStep;
+  const [showIdeas,setShowIdeas]=useState(true);
+  const ideas=React.useMemo(()=>p && step!==undefined?materials(p,step):[],[p?.messages,step,p?.slots]);
+  const brainstorm = useBrainstorm(p, s.library, ui.reading, d.paused,step===undefined?undefined:{
+    enabled:showIdeas,ideas,toggle:()=>setShowIdeas(v=>!v)
+  });
+  const [detail,setDetail]=useState("");
+  const feature=ideas.find(i=>i.id===detail);
+  useEffect(()=>{
+    const cue=d.playing?.scriptCue;
+    const frame=frames.find(f=>f.feature && f.at===cue);
+    if(!frame||!showIdeas)return;
+    setDetail(frame.id);
+    const timer=setTimeout(()=>setDetail(""),4000);
+    return ()=>{clearTimeout(timer);setDetail("")};
+  },[d.playing?.id,showIdeas]);
+  const lastCue=useRef<number|undefined>(undefined);
+  useEffect(()=>{
+    if(!d.playing && lastCue.current===14 && step===14)ui.reading.pin("dog");
+    lastCue.current=d.playing?.scriptCue;
+  },[d.playing?.id,step]);
   const meeting = useMeeting(p, mode);
   useEffect(() => {
     void s.init();
   }, []);
   useEffect(() => {
+    setShowIdeas(true);
     setTopicMenu(false);
     setNewTopic(false);
     setManage(null);
@@ -130,8 +164,7 @@ function App() {
     ["countdown", "thinking", "generating", "waiting"].includes(
       currentJob.phase,
     );
-  const speaker =
-    d.playing?.author.id || (thinking ? d.turn?.memberId : "") || "";
+  const speaker = activeId && d.present(activeId) && (d.playing || thinking) ? activeId : "";
   function assign(member: Member, reference?: string) {
     if (!p || !isStudent(member.id)) return;
     const job = d.jobs.get(member.id);
@@ -167,8 +200,8 @@ function App() {
     );
   }
   // P6：在场个人 Agent 与当前讨论的协作记忆保存状态（实时，随话题切换自动复位）
-  const students = p.slots.filter((m): m is Member => !!m && isStudent(m.id));
-  const personalIds = students.map((m) => m.id);
+  const students = p.slots.filter((m): m is Member => !!m && isStudent(m.id) && d.present(m.id));
+  const personalIds = p.slots.flatMap(m=>m && isStudent(m.id)?[m.id]:[]);
   const librarySaved = s.library.some(
     (x) =>
       libraryKey(x.projectId, x.topicId, x.memberIds) ===
@@ -185,12 +218,14 @@ function App() {
   }
   const marsDomeBase = p.sceneSpec?.environment.basePreset === "mars-dome";
   return (
+    <OpenSource.Provider value={setSource}>
     <main style={{
       "--reading-in": readingTimes.fadeIn + "ms",
       "--reading-out": readingTimes.fadeOut + "ms",
     } as React.CSSProperties}
       onClickCapture={(e) => {
         const target = e.target as Element;
+        if (target.closest(".source-tags")) return;
         if (brainstorm.selected) {
           // 场景点击交给 Room 拾取，拖动相机时保留详情。
           if (!target.closest(".idea-panel,.room canvas")) ui.reading.close();
@@ -209,8 +244,12 @@ function App() {
             : p.coreModelUrl
         }
         slots={p.slots}
+        hiddenSeats={hiddenSeats}
         brainstorm={brainstorm}
         speaker={speaker}
+        messageId={d.playing?.id}
+        readingPaused={d.paused}
+        showScene={step===undefined?undefined:step>=12?2:step>=8?1:0}
         thinking={thinking}
         onHover={ui.hovering}
         onSummary={() => ui.reading.pin("dog")}
@@ -241,12 +280,12 @@ function App() {
         <div className="header-right">
           <span className="status-dot" />
           公共屏
-          <span>{p.slots.filter(Boolean).length} / 4</span>
+          <span>{p.slots.filter(m=>m && d.present(m.id)).length} / 4</span>
           <button data-drawer onClick={()=>ui.reading.pin("dog")}>会议纪要</button>
           <button data-drawer aria-expanded={!!ui.card} onClick={() => {
             setMenu(false);
             if (ui.card && ui.reading.card?.pinned) ui.closeCard();
-            else ui.showCard(ui.card || students[0]?.id || "chen");
+            else ui.showCard(ui.card || students[0]?.id || p.slots.find(m=>m && d.present(m.id))?.id || "zhou");
           }}>资料库 ▤</button>
           <button data-drawer aria-expanded={records} onClick={() => {
             setMenu(false);
@@ -484,7 +523,7 @@ function App() {
           {!DEMO_ONLY && <option value="live">真实 AI</option>}
           <option value="offline">离线演示</option>
         </select>
-        <span>{p.showStep!==undefined?"火星预设对话":"跨学科协作空间"}</span>
+        <span>{p.showStep!==undefined?(d.draftHint||"火星预设对话"):"跨学科协作空间"}</span>
       </div>
       {loading && (
         <div className="loading">
@@ -495,6 +534,7 @@ function App() {
         </div>
       )}
       <Roles p={p} d={d} ui={ui} manage={p.showStep===undefined?setManage:()=>setError("预设对话使用固定成员。")} />
+      {feature && !ui.reading.card && !records && <IdeaPanel key={feature.id} panelRef={brainstorm.panelRef} idea={feature} onClose={()=>setDetail("")} />}
       {ui.reading.card?.idea && (
         <IdeaPanel key={ui.reading.card.idea.id} panelRef={brainstorm.panelRef} idea={ui.reading.card.idea} onClose={ui.reading.close} />
       )}
@@ -599,7 +639,7 @@ function App() {
           {p.messages.map((m) => (
             <article key={m.id}>
               <small>
-                {m.author.name} · {m.author.discipline}·{" "}
+                {teacherLabel(m.author.name)} · {m.author.discipline}·{" "}
                 {m.source
                   ? {
                       manual: "手动输入",
@@ -629,6 +669,8 @@ function App() {
                 </blockquote>
               )}
               <p>{m.text}</p>
+              <SourceLinks message={m}/>
+              {m.rawTranscript && <details><summary>识别原文</summary>{m.rawTranscript}</details>}
               {m.citations?.length ? (
                 <div className="speech-citations">
                   {m.citations.slice(0, 2).map((c) =>
@@ -639,10 +681,10 @@ function App() {
                         target="_blank"
                         rel="noreferrer"
                       >
-                        📎 {c.displayTitle}
+                        📎 {teacherLabel(c.displayTitle)}
                       </a>
                     ) : (
-                      <span key={c.id}>📎 {c.displayTitle}</span>
+                      <span key={c.id}>📎 {teacherLabel(c.displayTitle)}</span>
                     ),
                   )}
                 </div>
@@ -678,10 +720,10 @@ function App() {
           ))}
         </aside>
       )}
-      {(error || s.error) && (
+      {(error || s.error || d.notice) && (
         <div className="error" role="alert">
-          {error || s.error}
-          <button onClick={() => setError("")}>×</button>
+          {error || s.error || d.notice}
+          <button onClick={() => {setError("");d.clearNotice();}}>×</button>
         </div>
       )}
       {create && !composing && (
@@ -946,6 +988,8 @@ function App() {
         </div>
       )}
     </main>
+    {source && <SourcePanel item={source} close={()=>setSource(null)}/>}
+    </OpenSource.Provider>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

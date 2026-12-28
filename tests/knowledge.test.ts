@@ -43,15 +43,15 @@ test("非院士成员无知识注入", () => {
 test("P5 学生映射：chen→学生 A、lin→Pluto", () => {
   assert.equal(PERSONAL_BY_MEMBER.chen.member.name, "A 同学");
   assert.equal(PERSONAL_BY_MEMBER.lin.member.name, "Pluto");
-  assert.equal(PERSONAL_BY_MEMBER.chen.member.discipline, "建筑学");
+  assert.equal(PERSONAL_BY_MEMBER.chen.member.discipline, "航空航天工程");
 });
 
 test("P5 学生注入：chen 提示词含自己项目、不含他人内容", () => {
   const p = buildKnowledgePrompt("chen");
   assert.ok(p, "chen 应有个人注入");
   assert.ok(p.includes("A 同学"));
-  assert.ok(p.includes("校园共享交通优化研究"));
-  assert.ok(p.includes("住宅空间适老化评价研究"));
+  assert.ok(p.includes("微纳卫星太阳翼展开机构设计"));
+  assert.ok(p.includes("座舱人机交互课程设计"));
   assert.ok(!p.includes("工业遗产"));
   assert.ok(!p.includes("栓钉"));
   assert.ok(!p.includes("建筑策划"));

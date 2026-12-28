@@ -24,7 +24,7 @@ test("四幕的真人和智能体均对应公共屏成员，原稿可逐条匹�
    assert.equal(m.positions.some(x=>x.includes("围护比选")),i>=9);
    assert.equal(m.positions.some(x=>x.includes("方案选择")),i===13);
    assert.equal(m.positions.some(x=>x.includes("长城站")),i>=4);
-   assert.equal(m.positions.some(x=>x.includes("电致变色")),i>=11);
+   assert.equal(m.positions.some(x=>x.includes("电致变色")),i>=10);
  }
  assert.ok(matches(rows[13],"chen","我们想采用调光玻璃"));
  assert.match(minutes(history).next,/数字模型/);
@@ -62,4 +62,48 @@ test("离线火星按成员推进，清空后重新开始",()=>{
  assert.notEqual(reset.activeTopicId,p.activeTopicId);
  assert.equal(reset.messages.length,0);
  assert.equal(reset.showStep,0);
+});
+
+import {correctMarsTerms} from "../src/teaching/mars";
+import {frames,materials} from "../src/show/ideas";
+test("火星资料只来自已发言的成员，8 张卡片对应新版 14 句",()=>{
+ let p=newMars();
+ assert.equal(materials(p,0).length,0);
+ for(const [i,c] of rows.entries()){
+   const author=p.slots.find(m=>m?.id===c.id)!;
+   p=appendSpeech(p,{author,id:String(i),kind:"statement",source:c.human?"voice":"agent",text:c.text},rows);
+   assert.equal(materials(p,i+1).length,[0,0,2,2,3,4,5,6,6,7,7,8,8,8][i]);
+ }
+ assert.deepEqual(frames.filter(f=>f.feature).map(f=>f.at),[5]);
+ assert.equal(new Set(frames.map(f=>f.id)).size,8);
+ assert.ok(materials(p,14).every(f=>f.quote && f.title));
+});
+test("火星语音纠正术语并保留原文，文字输入不改",()=>{
+ const p=newMars(), author=p.slots.find(m=>m?.id==="chen")!;
+ const text="一座琼顶覆盖公共仓。";
+ const m={author,id:"m",kind:"statement" as const,text};
+ const speech=appendSpeech({...p,showStep:6},{...m,source:"voice"},rows);
+ assert.equal(speech.messages[0].rawTranscript,text);
+ assert.equal(speech.messages[0].text,"一座穹顶覆盖公共舱。");
+ assert.equal(appendSpeech(p,{...m,source:"manual"},rows).messages[0].text,text);
+ assert.equal(correctMarsTerms("自由讨论公共仓库"),"自由讨论公共仓库");
+ assert.equal(correctMarsTerms("在火星住留半年采用网格穷顶和调光玻璃。"),"在火星驻留半年采用网格穹顶和调光玻璃。");
+});
+
+import {automaticCue} from "../src/teaching/cues";
+test("火星剧本只允许四句导师自动发言，代笔轮次必须等待人工操作",()=>{
+ assert.deepEqual(rows.flatMap((c,i)=>automaticCue(c)?[i+1]:[]),[5,8,10,12]);
+ assert.deepEqual(rows.flatMap((c,i)=>!c.human&&!automaticCue(c)?[i+1]:[]),[3,6,11,13]);
+ assert.equal(automaticCue(undefined),false);
+});
+
+import {sources} from "../src/show/sources";
+test("八张灵感卡片和七个引用轮次独立配置",()=>{
+ assert.deepEqual(frames.map(f=>f.at),[3,3,5,6,7,8,10,12]);
+ assert.equal(frames[2].title,"南极长城站中的公共空间");
+ assert.deepEqual(Object.keys(sources).map(Number),[3,5,6,8,10,11,12]);
+ assert.deepEqual(sources[11].map(s=>s.kind),["项目与研究","专业知识"]);
+ for(const list of Object.values(sources)){
+   assert.ok(list.length<=2 && list.every(s=>s.title && s.body && s.insight && s.art));
+ }
 });

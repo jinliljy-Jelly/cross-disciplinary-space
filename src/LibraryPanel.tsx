@@ -1,3 +1,4 @@
+import {teacherLabel} from "./teacherLabel";
 import { ReadingHeader, type Reading } from "./useReading";
 import { useState } from "react";
 import { memoryFor } from "./memory";
@@ -50,7 +51,7 @@ export function LibraryPanel({
         ) : (
           <div className="library-heading">
             <h2>{view.name}</h2>
-            <span>{view.discipline} · {view.kind === "personal" ? "同学" : "院士"}</span>
+            <span>{view.discipline} · {view.kind === "personal" ? "同学" : "导师"}</span>
           </div>
         )}
         {view?.kind === "personal" && (
@@ -129,11 +130,11 @@ export function LibraryPanel({
             {view.sources.slice(0, 6).map((s) =>
               s.url ? (
                 <a key={s.displayTitle} href={s.url} target="_blank" rel="noreferrer" className="library-source">
-                  📄 {s.displayTitle}
+                  📄 {teacherLabel(s.displayTitle)}
                 </a>
               ) : (
                 <span key={s.displayTitle} className="library-source">
-                  📄 {s.displayTitle}
+                  📄 {teacherLabel(s.displayTitle)}
                 </span>
               ),
             )}

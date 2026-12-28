@@ -18,6 +18,7 @@ export interface Citation {
   confidence: string;
 }
 export interface Message {
+  rawTranscript?:string;
   scriptCue?:number;
   teachingMode?:string;
   stage?:string;
@@ -159,7 +160,7 @@ export interface SceneChange {
 export const roster: Member[] = [
   {
     id: "zhou",
-    name: "聂院士",
+    name: "聂老师",
     discipline: "结构工程",
     model: "character",
     profile: "character-profile",
@@ -168,7 +169,7 @@ export const roster: Member[] = [
   {
     id: "chen",
     name: "A 同学",
-    discipline: "建筑学",
+    discipline: "航空航天工程",
     model: "stu-character-b",
     profile: "stu-character-b-profile",
     kind: "ai",
@@ -183,7 +184,7 @@ export const roster: Member[] = [
   },
   {
     id: "li",
-    name: "庄院士",
+    name: "庄老师",
     discipline: "建筑设计",
     model: "character-b",
     profile: "character-b-profile",
@@ -292,7 +293,7 @@ export function publicProject(p: Project): Project {
     if (!m || m.kind === "user" || m.id === "me") return null;
     const profile = roster.find((r) => r.id === m.id);
     return profile
-      ? { ...m, model: profile.model, profile: profile.profile }
+      ? { ...m, name: profile.kind==="ai"?profile.name:m.name, discipline: m.id==="chen"?profile.discipline:m.discipline, model: profile.model, profile: profile.profile }
       : m;
   });
   const vacant = p.slots.findIndex((m) => m?.kind === "user" || m?.id === "me");

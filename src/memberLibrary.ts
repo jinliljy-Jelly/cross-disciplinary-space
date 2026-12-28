@@ -1,6 +1,6 @@
 // P6：身份卡展示数据源——与后台注入使用同一份 JSON 资料
 // （references/personal-agents + references/academician-knowledge）。
-import chenJson from "../references/personal-agents/chen.json";
+import chenJson from "../references/personal-agents/chen-aero.json";
 import linJson from "../references/personal-agents/lin.json";
 import nieJson from "../references/academician-knowledge/nie.json";
 import zhuangJson from "../references/academician-knowledge/zhuang.json";
@@ -84,15 +84,15 @@ function toPersonal(json: PersonalJson): PersonalProfile {
     projects: json.levels.l3_projects.projects ?? [],
   };
 }
-function toAcademician(json: AcademicianJson, note: string): AcademicianProfile {
+function toAcademician(json: AcademicianJson, name: string, note: string): AcademicianProfile {
   return {
     kind: "academician",
     id: json.member.id,
-    name: json.member.name,
+    name,
     discipline: json.member.discipline,
     identityNote: note,
-    summary: json.profile.summary,
-    titles: json.profile.titles ?? [],
+    summary: json.profile.summary.replace(/，中国工程院院士(?:（2013）)?/g,""),
+    titles: (json.profile.titles ?? []).filter(t=>!t.includes("院士")),
     directions: json.profile.researchDirections ?? [],
     knowledge: (json.knowledgePoints ?? [])
       .filter((k) => k.attribution === "academician")
@@ -120,12 +120,12 @@ export const PROFILE_VIEWS: Record<string, ProfileView> = {
   chen: toPersonal(chenJson as unknown as PersonalJson),
   lin: toPersonal(linJson as unknown as PersonalJson),
   zhou: toAcademician(
-    nieJson as unknown as AcademicianJson,
-    "聂院士为基于公开学术资料（官网、报道、已发表期刊论文摘要/全文）构建的 AI 模拟角色，非院士本人。",
+    nieJson as unknown as AcademicianJson, "聂老师",
+    "聂老师为基于公开学术资料（官网、报道、已发表期刊论文摘要/全文）构建的 AI 模拟角色，非本人。",
   ),
   li: toAcademician(
-    zhuangJson as unknown as AcademicianJson,
-    "庄院士为基于公开学术资料（官网、报道、已发表期刊文献全文）构建的 AI 模拟角色，非院士本人。",
+    zhuangJson as unknown as AcademicianJson, "庄老师",
+    "庄老师为基于公开学术资料（官网、报道、已发表期刊文献全文）构建的 AI 模拟角色，非本人。",
   ),
 };
 /** 仅资料库中的学生可由真人接管，身份与当前座位无关。 */

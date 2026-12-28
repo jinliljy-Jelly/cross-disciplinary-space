@@ -22,7 +22,7 @@ export type Inspiration = {
   credit?: string;
 };
 
-type Material = Omit<Inspiration, "author" | "memberId">;
+export type Material = Omit<Inspiration, "author" | "memberId">;
 type Card = Omit<Material, "id"> & { keywords: string };
 
 // 联想问题与资料正文分开，不把教学类比当成角色原话。
@@ -165,7 +165,7 @@ const cards: Record<string, Card> = {
   },
 };
 
-function card(id: string): Material {
+export function card(id: string): Material {
   const { keywords, ...data } = cards[id];
   return { id: "card/" + id, ...data };
 }
@@ -185,6 +185,8 @@ function related(text: string, topic: string): Material[] {
 
 // 关联词只补充匹配，经历和个人分工仍从资料库读取。
 const experience: Record<string, [string, string]> = {
+  "微纳卫星太阳翼展开机构设计": ["fairing","收纳 展开机构 整流罩 运载火箭 运输尺寸 杆件分段"],
+  "座舱人机交互课程设计": ["window","座舱 舷窗 调光玻璃 电致变色 航空 透光率"],
   "住宅空间适老化评价研究": ["plan", "户型 量测 尺度 空间评价 使用需求 布局 活动范围 适老 公共舱"],
   "校园共享交通优化研究": ["schedule", "交通 共享电动车 停车 调度 资源配置 供需 行为仿真 错开"],
   "工业遗产场景偏好测量研究": ["gaze", "偏好 眼动 视野 光影 注视 体验评价 用户测试 视线 心理需求 远景"],

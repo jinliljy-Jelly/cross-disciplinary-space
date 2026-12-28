@@ -41,8 +41,15 @@ export function Room({
   theme = presets.classroom,
   themeChoice,
   slots,
+  hiddenSeats=[],
   brainstorm,
+  showScene,
+  showRestore,
+  onSceneReady,
+  cleanShot = false,
   speaker,
+  messageId,
+  readingPaused = false,
   thinking,
   onHover,
   onSummary,
@@ -57,8 +64,15 @@ export function Room({
   modelUrl?: string;
   themeChoice?: ThemeChoice;
   slots: (Member | null)[];
+  hiddenSeats?: boolean[];
   brainstorm?: Brainstorm;
+  showScene?: 0 | 1 | 2;
+  showRestore?: number;
+  onSceneReady?: (ready: boolean) => void;
+  cleanShot?: boolean;
   speaker: string;
+  messageId?: string;
+  readingPaused?: boolean;
   thinking: boolean;
   onHover: (id: string | null) => void;
   onSummary?: () => void;
@@ -76,6 +90,7 @@ export function Room({
   const [glassShaded, setGlassShaded] = useState(false);
   const [construction, setConstruction] = useState<DomeConstructionState>("empty");
   const buildToggle = useRef<() => void>(() => {});
+  const stageCue = useRef<(target?: 0 | 1 | 2, restore?: number) => void>(() => {});
   const glassToggle = useRef<() => void>(() => {});
   useEffect(() => {
     if (!marsDome) return;
@@ -83,7 +98,7 @@ export function Room({
       const shortcut = e.key.toLowerCase();
       if (
         (shortcut !== "g" && shortcut !== "b") ||
-        e.repeat ||
+        e.isComposing || e.keyCode === 229 || e.repeat ||
         e.ctrlKey ||
         e.metaKey ||
         e.altKey
@@ -116,8 +131,9 @@ export function Room({
     position: T.Vector3;
     target: T.Vector3;
   } | null>(null);
-  const state = useRef({ speaker, thinking, onHover, onSummary, onClick, paused, brainstorm });
-  state.current = { speaker, thinking, onHover, onSummary, onClick, paused, brainstorm };
+  const currentRoom = { hiddenSeats, speaker, messageId, readingPaused, thinking, onHover, onSummary, onClick, paused, brainstorm, cleanShot, onSceneReady };
+  const state = useRef(currentRoom);
+  state.current = currentRoom;
   useEffect(() => {
     if (!host.current) return;
     let dead = false;
@@ -205,10 +221,33 @@ export function Room({
       presetEnv = dome;
       scene.add(dome.root);
       let shaded = false;
+      let previousRestore: number | undefined;
+      let previousScene: number | undefined;
+      stageCue.current = (target, restore) => {
+        if (target === undefined) {
+          previousScene = undefined;
+          return;
+        }
+        if (previousScene === undefined || restore !== previousRestore || dome.isTransitioning()) {
+          dome.restoreStage(target);
+          renderer.shadowMap.needsUpdate = true;
+          setConstruction(dome.getConstructionState());
+          shaded = target === 2;
+          setGlassShaded(shaded);
+          state.current.onSceneReady?.(true);
+        } else if (target !== previousScene) {
+          const built = dome.getConstructionState() === "built";
+          if (built !== (target > 0)) buildToggle.current();
+          if (target > 0 && shaded !== (target === 2)) glassToggle.current();
+        }
+        previousRestore = restore;
+        previousScene = target;
+      };
       buildToggle.current = () => {
         const current = dome.getConstructionState();
         if (current !== "empty" && current !== "built") return;
         dome.setDomeBuilt(current === "empty");
+        state.current.onSceneReady?.(false);
         setConstruction(dome.getConstructionState());
         shaded = false;
         setGlassShaded(false);
@@ -217,6 +256,7 @@ export function Room({
         if (dome.getConstructionState() !== "built") return;
         shaded = !shaded;
         dome.setGlassMode(shaded ? "shade" : "normal", 1.5);
+        state.current.onSceneReady?.(false);
         setGlassShaded(shaded);
       };
     } else {
@@ -292,9 +332,7 @@ export function Room({
       for (const x of table.legs.xs)
         for (const z of table.legs.zs)
           box(table.legs.size[0], table.legs.size[1], table.legs.size[2], "#b6afc0", x, table.legs.y, z);
-    }
-    environmentMode = false;
-    {
+
       dog = new T.Group();
       dog.position.set(0, 1.18, 0.75);
       scene.add(dog);
@@ -462,8 +500,8 @@ export function Room({
         dish.rotation.x = -0.7;
         legacyEnvironment.add(dish);
       }
-      environmentMode = false;
     }
+    environmentMode = false;
     let composed: BuiltScene | undefined;
     let loadedModel = false;
     let framedVersion = wideScene ? 2 : 1;
@@ -490,6 +528,7 @@ export function Room({
       if (marsDome && presetEnv) {
         legacyEnvironment.visible = false;
         presetEnv.root.visible = !composed || overlay;
+        presetEnv.miniature.visible = !composed;
         if (composed) {
           scene.add(composed.root);
           if (overlay) {
@@ -594,7 +633,6 @@ export function Room({
       phase: number;
       head?: T.Object3D;
       rest?: T.Quaternion;
-      last: string;
       controller: BoneAvatar;
     }[] = [];
     const failures:string[]=[];
@@ -655,13 +693,16 @@ export function Room({
             phase: elapsed,
             head,
             rest: head?.quaternion.clone(),
-            last: "entering",
             controller: new BoneAvatar(h, {
+              seat: i,
+              tableYaw: Math.atan2(
+                DISCUSSION_STAGE_DATA.table.top.position[0] - seat.position[0],
+                DISCUSSION_STAGE_DATA.table.top.position[2] - seat.position[2],
+              ),
               facingYaw: seat.yaw,
               lookClamp: seat.lookClamp,
             }),
           };
-          h.play("nod");
         } catch (error) {
           if(dead)return;
           failures.push(m.name);
@@ -700,12 +741,14 @@ export function Room({
       let obscured = false;
       for (const h of hit) {
         let visible = true;
+        let miniature = false;
         let ancestor: T.Object3D | null = h.object;
         while (ancestor) {
           if (!ancestor.visible) {
             visible = false;
             break;
           }
+          if (ancestor === presetEnv?.miniature) miniature = true;
           ancestor = ancestor.parent;
         }
         if (!visible) continue;
@@ -719,7 +762,7 @@ export function Room({
             ? h.object.material[h.face?.materialIndex ?? 0] : h.object.material;
           if (material?.visible && material.depthWrite && material.opacity >= 0.95) obscured = true;
         }
-        if (h.object.userData.generated) return "dog";
+        if (miniature || h.object.userData.generated) return "dog";
         if (composed) {
           for(let o:T.Object3D|null=h.object;o;o=o.parent) if(o===composed.core)return "dog";
         }
@@ -733,7 +776,7 @@ export function Room({
         for (let i = 0; i < 4; i++) {
           let o: T.Object3D | null = h.object;
           while (o) {
-            if (o === avatars[i]?.handle.root) return String(i);
+            if (!state.current.hiddenSeats[i] && o === avatars[i]?.handle.root) return String(i);
             o = o.parent;
           }
         }
@@ -819,6 +862,13 @@ export function Room({
       for (let i = 0; i < 4; i++) {
         const a = avatars[i];
         if (!a) continue;
+        const visible=!state.current.hiddenSeats[i];
+        if(a.handle.root.visible!==visible){
+          a.handle.root.visible=visible;
+          renderer.shadowMap.needsUpdate=true;
+          if(visible)a.phase=elapsed;
+        }
+        if(!visible)continue;
         const active = slots[i]?.id === state.current.speaker;
         const status = active
           ? state.current.thinking
@@ -828,21 +878,19 @@ export function Room({
             ? "listening"
             : "idle";
         const next = elapsed - a.phase < 0.5 ? "entering" : status;
-        if (next !== a.last) {
-          a.controller.setState(next);
-          a.last = next;
-        }
+        a.controller.setState(next, state.current.messageId);
         const source = slots.findIndex((m) => m?.id === state.current.speaker);
         if (source >= 0)
           a.controller.lookAt(new T.Vector3(...positions[source]));
-        a.controller.update(dt);
+        a.controller.update(dt, state.current.readingPaused);
       }
       if (lastSpeaker !== state.current.speaker) {
         renderer.shadowMap.needsUpdate = true;
         lastSpeaker = state.current.speaker;
       }
       if (tail) tail.rotation.z = Math.sin(elapsed * 3) * 0.15;
-      controls.update();
+      controls.enabled = !state.current.cleanShot;
+      if (controls.enabled) controls.update();
       if (composed?.updateCutaway(camera.position))
         renderer.shadowMap.needsUpdate = true;
       if (backWall)
@@ -877,7 +925,7 @@ export function Room({
           anchor.style.visibility = label.z > 1 ? "hidden" : "visible";
         }
         const bubbles = ui?.querySelectorAll<HTMLElement>(".speech-" + i);
-        if (slots[i]) {
+        if (slots[i] && !state.current.hiddenSeats[i]) {
           const seat = seats[i];
           const point = new T.Vector3(...seat.position);
           point.y += seat.targetHeight * seat.scale;
@@ -897,7 +945,9 @@ export function Room({
       summary?.style.setProperty("--summary-bottom", Math.floor(summaryBottom) + "px");
       if (presetEnv) {
         const before = presetEnv.getConstructionState();
+        const moving = presetEnv.isTransitioning();
         presetEnv.update(dt, elapsed);
+        if (moving && !presetEnv.isTransitioning()) state.current.onSceneReady?.(true);
         if (before === "building" || before === "removing") {
           renderer.shadowMap.needsUpdate = true;
           const after = presetEnv.getConstructionState();
@@ -924,6 +974,7 @@ export function Room({
       dead = true;
       observer.disconnect();
       controls.dispose();
+      stageCue.current = () => {};
       resetCamera.current = () => {};
       buildToggle.current = () => {};
       glassToggle.current = () => {};
@@ -964,11 +1015,15 @@ export function Room({
     themeChoice,
     sceneSpec?.environment.basePreset,
   ]);
+  useEffect(() => {
+    stageCue.current(showScene, showRestore);
+  }, [showScene, showRestore, retryModels, marsDome]);
+
   return (
     <>
       <div className="room" ref={host} />
       {brainstorm && <div ref={ideaTitle} className="idea-tooltip" role="tooltip" hidden />}
-      <div className="camera-tools">
+      {!cleanShot && <div className="camera-tools">
         <span>拖动旋转 · 滚轮缩放</span>
         {brainstorm && (
           <button type="button" className="brainstorm-toggle" aria-label="头脑风暴"
@@ -1000,7 +1055,7 @@ export function Room({
         <button aria-label="视角复位" onClick={() => resetCamera.current()}>
           ↺ 视角复位
         </button>
-      </div>
+      </div>}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import {parseScript} from "./teaching/cues";
+import {automaticCue,parseScript} from "./teaching/cues";
 import script from "./teaching/mars.md?raw";
 import {appendSpeech} from "./teaching/mars";
 import {answer,respond} from "./teaching/live";
@@ -48,6 +48,7 @@ export interface Job {
   phase: Phase;
   controller: AbortController;
   linked?: boolean;
+  deviceDraft?: boolean;
   result?: ReplyResult;
   pending?: Promise<ReplyResult>;
   startedAt?: number;
@@ -85,6 +86,7 @@ export function useDiscussion(
   project: Project | undefined,
   mode: Mode,
   loading: boolean,
+  readingSource=false,
 ) {
   const bridge = useRef<ReturnType<typeof connectDeviceBridge> | null>(null);
   const jobs = useRef(new Map<string, Job>()).current;
@@ -96,6 +98,8 @@ export function useDiscussion(
   const modeRef = useRef(mode);
   modeRef.current = mode;
   const redraw = () => refresh((n) => n + 1);
+  const [online,setOnline]=useState<Record<string,boolean>>({});
+  const present=(id:string)=>DEMO_ONLY || !isStudent(id) || !!online[id];
   const scripted=project?.showStep!==undefined;
   const managed=scripted||mode==="live";
   const live=useRef<AbortController|null>(null);
@@ -105,6 +109,8 @@ export function useDiscussion(
   const receiving=[...jobs.values()].some(j=>!["manual","error"].includes(j.phase));
   function publish(p:Project,m:Message){
     const next=appendSpeech(p,m,cues);
+    if(scripted && next.showStep!==p.showStep)
+      for(const j of jobs.values())if(j.phase==="draft" || j.phase==="waiting")finish(j,"cancel");
     playing.current=next.messages.at(-1)!;
     useStore.getState().patch(p.id,()=>next);
     if(scripted && p.showStep===next.showStep && cues[p.showStep!]?.human)
@@ -118,7 +124,7 @@ export function useDiscussion(
     live.current=task;
     prepare([]);
     try {
-      for await(const reply of respond({...p,messages:[...p.messages,m]},m,task.signal)){
+      for await(const reply of respond({...p,slots:p.slots.map(m=>m && present(m.id)?m:null),messages:[...p.messages,m]},m,task.signal)){
         if(task.signal.aborted)return;
         prepare(q=>[...q,reply]);
       }
@@ -203,6 +209,12 @@ export function useDiscussion(
     const p = currentProject()!;
     const id = job.member.id;
     if (!isStudent(id) && (source !== "agent" || text !== job.result?.text)) return;
+    if(source==="agent" && job.deviceDraft && channel!=="device")return;
+    if(source==="agent" && scripted && cues[p.showStep!]?.text!==text.trim()){
+      finish(job,"cancel");
+      notify("讨论已推进，原草稿已取消。");
+      return;
+    }
     const explain = job.turn?.kind === "explain";
     const draft = isStudent(id) && !explain ? p.drafts?.[id] : undefined;
     const result = source === "agent" ? job.result : undefined;
@@ -221,7 +233,7 @@ export function useDiscussion(
       citations: result?.citations,
     };
     focused.delete(id);
-    finish(job, source === "agent" ? "confirm" : undefined);
+    finish(job, source === "agent" && channel==="web" ? "confirm" : undefined);
     const turn = currentTurn();
     if (turn?.memberId === id && !turn.post) play(turn, message);
     else useStore.getState().patch(p.id, (now) => enqueue(now, message));
@@ -346,6 +358,7 @@ export function useDiscussion(
       if (job) finish(job, "cancel");
       job = begin(member, "waiting", deviceRequest);
     }
+    job.deviceDraft=!!deviceRequest;
     job.linked =
       !!deviceRequest ||
       !!bridge.current?.send({
@@ -353,6 +366,7 @@ export function useDiscussion(
         memberId: member.id,
         requestId: job.requestId,
       });
+    if(scripted && job.linked)job.deviceDraft=true;
     if (deviceRequest || !job.linked) generateDraft(job);
     redraw();
   }
@@ -362,12 +376,23 @@ export function useDiscussion(
       const p=currentProject()!;
       const cue=cues[p.showStep??0];
       try{
-        if(scripted && cue?.id!==job.member.id)throw Error("当前未轮到该成员发言。");
+        if(scripted && cue?.id!==job.member.id){
+          finish(job,"cancel");
+          notify(cue?"当前未轮到该成员发言。":"本轮讨论已结束。");
+          return;
+        }
         const text=scripted?cue.text:(await answer(p,job.member,"",job.controller.signal,true)).text;
         if(!valid(job))return;
         job.result={text};
         if(job.linked)bridge.current?.send({kind:"ready",memberId:job.member.id,requestId:job.requestId,text});
-        submit(job,text,"agent");
+        job.phase="draft";
+        if(job.deviceDraft)job.clock=window.setTimeout(()=>{
+          if(valid(job) && job.phase==="draft"){
+            finish(job,"cancel");
+            notify("草稿确认超时，可重新点击 Agent。");
+          }
+        },90000);
+        redraw();
       }catch(e){fail(job,e)}
       return;
     }
@@ -413,6 +438,7 @@ export function useDiscussion(
       if (job?.requestId !== requestId) {
         if (job) finish(job, "cancel");
         job = begin(member, event.event, requestId);
+        job.deviceDraft=event.event==="draft";
       }
       job.linked = true;
       job.phase = event.event;
@@ -451,6 +477,12 @@ export function useDiscussion(
     bridge.current?.bind();
   }, [project?.id, project?.activeTopicId, project?.slots]);
   const activeMessage = playing.current;
+  const heldBySource=useRef(false);
+  useLayoutEffect(()=>{
+    heldBySource.current=readingSource;
+    if(readingSource)playback.current?.pause();
+    else playback.current?.resume();
+  },[readingSource]);
   useEffect(() => {
     if (!activeMessage) return;
     let left = managed?speechDuration([activeMessage.text]):Math.min(7000, Math.max(3000, activeMessage.text.length * 65));
@@ -478,6 +510,7 @@ export function useDiscussion(
         if (!clock.paused) return;
         clearTimeout(timer);
         timer = window.setTimeout(() => {
+          if(heldBySource.current)return;
           clock.paused = false;
           start();
           redraw();
@@ -495,21 +528,25 @@ export function useDiscussion(
   useEffect(()=>{
     if(!managed||!project||loading||activeMessage||first||receiving)return;
     const cue=cues[project.showStep??0];
-    if(scripted?(!cue||cue.human):!prepared.length)return;
+    if(scripted?!automaticCue(cue):!prepared.length)return;
+    if(scripted && cue && !present(cue.id))return;
+    if(!scripted && prepared[0] && !present(prepared[0].author.id)){
+      prepare(q=>q.slice(1));return;
+    }
     const timer=setTimeout(()=>{
       const p=currentProject();
       if(!p||p.id!==project.id||p.activeTopicId!==project.activeTopicId||p.turns?.length||
         playing.current||p.showStep!==project.showStep||p.slots!==project.slots)return;
       if(scripted){
         const author=p.slots.find(m=>m?.id===cue.id);
-        if(author)publish(p,{id:uid(),author,text:cue.text,kind:"statement",source:"agent",autoReply:true});
+        if(author && !isStudent(author.id) && automaticCue(cue))publish(p,{id:uid(),author,text:cue.text,kind:"statement",source:"agent",autoReply:true});
       }else{
         publish(p,prepared[0]);prepare(q=>q.slice(1));
       }
     },turnGapMs(project.messages.at(-1)?.text??""));
     return ()=>clearTimeout(timer);
   },[managed,scripted,project?.id,project?.activeTopicId,project?.slots,project?.showStep,
-      first,activeMessage,receiving,loading,prepared[0]]);
+      first,activeMessage,receiving,loading,prepared[0],online]);
   useEffect(() => {
     if (
       loading ||
@@ -558,9 +595,10 @@ export function useDiscussion(
   useEffect(() => {
     if (DEMO_ONLY || !project) return;
     bridge.current = connectDeviceBridge(discussion, receive, () => {
+      setOnline({});
       for (const job of jobs.values())
         if (job.phase === "waiting" && valid(job)) generateDraft(job);
-    });
+    },status=>setOnline(status.online));
     return () => {
       bridge.current?.close();
       bridge.current = null;
@@ -575,7 +613,10 @@ export function useDiscussion(
   );
 
   return {
-    jobs,notice,clearNotice:()=>notify(""),
+    draftHint: scripted && !activeMessage && !first && !receiving &&
+      cues[project!.showStep!] && !cues[project!.showStep!].human && !automaticCue(cues[project!.showStep!])
+        ? (cues[project!.showStep!].id==="chen"?"A 同学":"Pluto")+" · 请在机器人上点击 Agent" : "",
+    jobs,present,notice,clearNotice:()=>notify(""),
     playing: playing.current,
     paused: !!playing.current && !!playback.current?.paused,
     pause: () => playback.current?.pause(),
@@ -598,7 +639,7 @@ export function useDiscussion(
       else if (job.retry === "draft") prepareDraft(job.member);
     },
     confirm(job: Job) {
-      if (job.phase === "draft" && job.result)
+      if (!job.deviceDraft && job.phase === "draft" && job.result)
         submit(job, job.result.text, "agent");
     },
     send(member: Member) {

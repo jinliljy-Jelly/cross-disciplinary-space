@@ -150,7 +150,7 @@ export const roster: Member[] = [
   {
     id: "chen",
     name: "A 同学",
-    discipline: "建筑学",
+    discipline: "航空航天工程",
     model: "stu-character-b",
     profile: "stu-character-b-profile",
     kind: "ai",

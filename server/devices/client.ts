@@ -238,7 +238,7 @@ export async function cancelRecording(
 export async function queryRecordingState(
   baseUrl: string,
   fetchImpl: typeof fetch = fetch,
-): Promise<{ recording: boolean; elapsedMs: number } | null> {
+): Promise<{ recording: boolean; elapsedMs: number; joined?: boolean } | null> {
   const base = baseUrl.replace(/\/$/, "");
   try {
     const r = await fetchImpl(`${base}/record`, {
@@ -246,8 +246,9 @@ export async function queryRecordingState(
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!r.ok) return null;
-    const j = (await r.json()) as { recording?: boolean; elapsed_ms?: number };
-    return { recording: Boolean(j.recording), elapsedMs: j.elapsed_ms ?? 0 };
+    const j = (await r.json()) as { joined?: boolean; recording?: boolean; elapsed_ms?: number };
+    if(typeof j.recording !== "boolean")return null;
+    return { ...(typeof j.joined === "boolean" ? {joined:j.joined} : {}), recording: j.recording, elapsedMs: j.elapsed_ms ?? 0 };
   } catch {
     return null;
   }

@@ -33,3 +33,5 @@ demo/shots/
 openapi-fw/out/
 openapi-fw/build/
 _dev.log
+
+/openapi-fw/config.h

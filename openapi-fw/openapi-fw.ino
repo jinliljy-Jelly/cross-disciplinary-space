@@ -31,6 +31,8 @@
 
 #include "config.h"
 
+void updateLipSync();
+
 using namespace m5avatar;
 
 // ============ Custom Face ============
@@ -61,6 +63,9 @@ unsigned long g_speechDurMs = 0;
 // RECORDING 录音：表情保留，嘴随音量开合，顶部倒计时
 // DRAFT     草稿：表情隐藏，文字全屏 6 行 + 底部两个按钮
 enum UiMode { UI_IDLE = 0, UI_RECORDING = 1, UI_DRAFT = 2 };
+volatile bool g_joined = false;
+unsigned long lastInteraction = 0;
+constexpr unsigned long JOIN_IDLE_MS = 300000UL;
 volatile UiMode g_uiMode = UI_IDLE;
 volatile bool g_uiDirty = true;
 
@@ -353,7 +358,7 @@ static void drawDraftScreen(M5Canvas *spi, uint16_t fg, uint16_t bg) {
   for (int i = 0; i < g_draftNLines; i++) {
     spi->drawString(g_draftLines[i], 12, 8 + i * 26);
   }
-  drawButton(spi, 20, 180, 130, 40, "麦克风", fg, bg);
+  drawButton(spi, 20, 180, 130, 40, "语音输入", fg, bg);
   drawButton(spi, 170, 180, 130, 40, "发送", bg, fg);
 
   // 「已发送」提示：覆盖草稿区，给明确反馈
@@ -599,10 +604,15 @@ class CustomBrow final : public Drawable {
         drawWaitingAgent(spi, col, ctx->getColorDepth() == 1 ? 0 : TFT_BLACK);
       } else {
         // 待机态：底部两个按钮
-        drawButton(spi, 12, 178, 144, 37, "录音", col,
+        if (!g_joined) {
+          drawButton(spi, 88, 178, 144, 37, "接入", col,
+                     ctx->getColorDepth() == 1 ? 0 : TFT_BLACK);
+        } else {
+        drawButton(spi, 12, 178, 144, 37, "语音输入", col,
                    ctx->getColorDepth() == 1 ? 0 : TFT_BLACK);
-        drawButton(spi, 164, 178, 144, 37, "Agent", col,
+        drawButton(spi, 164, 178, 144, 37, "智能体代笔", col,
                    ctx->getColorDepth() == 1 ? 0 : TFT_BLACK);
+        }
       }
 
       // 点击反馈：150ms 内反色覆盖被点中的按钮。
@@ -970,7 +980,7 @@ static void beginCapture() {
   g_recSpeechDetected = false;
   g_recUseVad = false;
   g_recCaptureStart = millis();
-  M5StackChan.showRgbColor(0, 60, 0);
+  if (!g_joined) M5StackChan.showRgbColor(0, 60, 0);
   startMic();
   g_recCapturing = true;
 }
@@ -981,6 +991,7 @@ static void applyLocalAction(const char* name) {
   // 点录音（待机「录音」或草稿「麦克风」都走这条）：直接进录音态。
   // 不区分"首次"还是"重录"——旧草稿怎么处理由主机决定，固件只管录。
   if (strcmp(name, "record.start") == 0) {
+    g_draftNLines = 0;
     g_uiMode = UI_RECORDING;
     // 开始录音就是开始录音：任何残留的等待态都必须清掉，
     // 否则绘制逻辑会把录音界面画成"识别中"（见 /ui?mode=idle 那段的说明）。
@@ -997,7 +1008,7 @@ static void applyLocalAction(const char* name) {
     // WAV 留在缓冲里，主机用 /record?stop=1 取走。
     g_tapFlash = false;   // 「说完了」按钮要让位给等待态文字
     g_recCapturing = false;
-    M5StackChan.showRgbColor(0, 0, 0);
+    if (!g_joined) M5StackChan.showRgbColor(0, 0, 0);
     avatar.setMouthOpenRatio(0.0f);
     g_waitingAsr = true;
     g_waitingAsrAt = millis();
@@ -1014,6 +1025,7 @@ static void applyLocalAction(const char* name) {
     // 看绘制顺序的运气，会出现"点了 Agent 却显示识别中"。
     g_waitingAsr = false;
     g_tapFlash = false;
+    g_draftNLines = 0;
     g_waitingAgent = true;
     g_waitingAgentAt = millis();
     avatar.setExpression(Expression::Doubt);
@@ -1025,6 +1037,7 @@ static void applyLocalAction(const char* name) {
     // 确认发送：先显示「已发送」，900ms 后回待机
     g_waitingAsr = false;
     g_waitingAgent = false;
+    g_draftNLines = 0;
     g_sentToast = true;
     g_sentToastAt = millis();
     g_uiDirty = true;
@@ -1034,6 +1047,17 @@ static void applyLocalAction(const char* name) {
 }
 
 static void handleScreenTap(int px, int py) {
+  lastInteraction = millis();
+  if (!g_joined) {
+    if (px >= 88 && px < 232 && py >= 178 && py < 215) {
+      g_joined = true;
+      g_uiDirty = true;
+      M5StackChan.showRgbColor(0, 60, 0);
+      notifyEvent("session.join", VOICE_PORT, px, py);
+    }
+    return;
+  }
+  if (g_sentToast || g_waitingAsr || g_waitingAgent) return;
   const TapRegion* table = REGIONS_IDLE;
   int n = sizeof(REGIONS_IDLE) / sizeof(TapRegion);
   if (g_uiMode == UI_RECORDING) {
@@ -1441,7 +1465,7 @@ void handleRecordStart() {
   g_recSpeechDetected = false;
   g_recCaptureStart = millis();
 
-  M5StackChan.showRgbColor(0, 60, 0);
+  if (!g_joined) M5StackChan.showRgbColor(0, 60, 0);
   startMic();
   delay(100);
   g_recCapturing = true;
@@ -1468,7 +1492,7 @@ void handleRecordStop() {
   }
   M5.Mic.end();
   micActive = false;
-  M5StackChan.showRgbColor(0, 0, 0);
+  if (!g_joined) M5StackChan.showRgbColor(0, 0, 0);
 
   uint32_t dataLen = g_recRecorded * sizeof(int16_t);
   if (dataLen == 0) {
@@ -1493,7 +1517,7 @@ void handleRecordCancel() {
   uint32_t t0 = millis();
   while (M5.Mic.isRecording() && millis() - t0 < 1500) { delay(1); }
   if (micActive) { M5.Mic.end(); micActive = false; }
-  M5StackChan.showRgbColor(0, 0, 0);
+  if (!g_joined) M5StackChan.showRgbColor(0, 0, 0);
   g_recRecorded = 0;
   g_recPending = 0;
   lastRecordEnd = millis();
@@ -1504,6 +1528,7 @@ void handleRecordCancel() {
 void handleRecordStatus() {
   server.send(200, "application/json",
     String("{\"recording\":") + (g_recCapturing ? "true" : "false") +
+    ",\"joined\":" + String(g_joined ? "true" : "false") +
     ",\"samples\":" + String(g_recRecorded) +
     ",\"elapsed_ms\":" + String(g_recCapturing ? (millis() - g_recCaptureStart) : 0) + "}");
 }
@@ -1533,7 +1558,7 @@ void handleRecord() {
 
   uint32_t maxSamples = RECORD_SAMPLE_RATE * seconds;
 
-  if (showLed) M5StackChan.showRgbColor(0, 60, 0);
+  if (showLed && !g_joined) M5StackChan.showRgbColor(0, 60, 0);
   startMic();
   delay(100);
 
@@ -1567,7 +1592,7 @@ void handleRecord() {
 
   M5.Mic.end();
   micActive = false;
-  if (showLed) M5StackChan.showRgbColor(0, 0, 0);
+  if (showLed && !g_joined) M5StackChan.showRgbColor(0, 0, 0);
 
   uint32_t dataLen = recorded * sizeof(int16_t);
   uint32_t wavLen = 44 + dataLen;
@@ -1714,7 +1739,7 @@ void handleStream() {
   client.setNoDelay(true);
 
   bool showLed = !server.hasArg("led") || server.arg("led") != "0";
-  if (showLed) M5StackChan.showRgbColor(0, 60, 0);
+  if (showLed && !g_joined) M5StackChan.showRgbColor(0, 60, 0);
   startMic();
   delay(100);
 
@@ -1737,7 +1762,7 @@ void handleStream() {
   client.stop();
   M5.Mic.end();
   micActive = false;
-  if (showLed) M5StackChan.showRgbColor(0, 0, 0);
+  if (showLed && !g_joined) M5StackChan.showRgbColor(0, 0, 0);
 
   server.send(200, "application/json",
     "{\"ok\":true,\"bytes\":" + String(sentBytes) +
@@ -1757,6 +1782,10 @@ void handleSpeech() {
 // GET /ui?mode=idle|recording|draft
 void handleUi() {
   String mode = server.arg("mode");
+  if ((!g_joined && mode != "idle") || (mode == "draft" && !g_draftNLines)) {
+    server.send(409, "application/json", "{}");
+    return;
+  }
   if (mode == "idle") {
     g_uiMode = UI_IDLE;
     g_mouthOpen = 0;
@@ -1790,6 +1819,10 @@ void handleUi() {
 
 // GET /draft?text=<UTF-8>  把文本按 6 行折行后持久显示
 void handleDraft() {
+  if (!g_joined || g_sentToast || (!g_waitingAgent && !g_waitingAsr && g_uiMode != UI_DRAFT)) {
+    server.send(409, "application/json", "{\"error\":\"no pending draft\"}");
+    return;
+  }
   String text = server.arg("text");
   buildDraft(text);
   g_uiMode = UI_DRAFT;
@@ -2082,6 +2115,15 @@ void setup() {
 }
 
 void loop() {
+  if (g_joined && millis() - lastInteraction >= JOIN_IDLE_MS && !g_recCapturing) {
+    g_joined = false;
+    g_uiMode = UI_IDLE;
+    g_sentToast = g_waitingAgent = g_waitingAsr = false;
+    g_draftNLines = 0;
+    g_uiDirty = true;
+    M5StackChan.showRgbColor(0, 0, 0);
+    notifyEvent("session.leave", VOICE_PORT, 0, 0);
+  }
   // 主循环耗时：两次 loop 之间的间隔就是"触摸采样周期"。
   // 超过 ~200ms 的话，一次短促点击会整个落在空隙里被吞掉。
   {
@@ -2130,16 +2172,16 @@ void loop() {
       avatar.setExpression(Expression::Doubt);
       touchExprActive = true;
       touchExprTime = millis();
-      M5StackChan.showRgbColor(255, 255, 0);
+      if (!g_joined) M5StackChan.showRgbColor(255, 255, 0);
       M5StackChan.Motion.move(400, 450, 500);
       delay(200);
-      M5StackChan.showRgbColor(0, 255, 255);
+      if (!g_joined) M5StackChan.showRgbColor(0, 255, 255);
       M5StackChan.Motion.move(-400, 450, 500);
       delay(200);
-      M5StackChan.showRgbColor(255, 0, 255);
+      if (!g_joined) M5StackChan.showRgbColor(255, 0, 255);
       M5StackChan.Motion.move(200, 450, 500);
       delay(200);
-      M5StackChan.showRgbColor(0, 0, 0);
+      if (!g_joined) M5StackChan.showRgbColor(0, 0, 0);
       M5StackChan.Motion.goHome(300);
       notifyCallback("shake", TOUCH_PORT);
     }
@@ -2152,12 +2194,12 @@ void loop() {
     avatar.setExpression(Expression::Happy);
     touchExprActive = true;
     touchExprTime = millis();
-    M5StackChan.showRgbColor(255, 50, 50);
+    if (!g_joined) M5StackChan.showRgbColor(255, 50, 50);
     M5StackChan.Motion.movePitch(600, 400);
     delay(300);
     M5StackChan.Motion.movePitch(300, 400);
     delay(300);
-    M5StackChan.showRgbColor(0, 0, 0);
+    if (!g_joined) M5StackChan.showRgbColor(0, 0, 0);
     notifyCallback("pet", TOUCH_PORT);
   }
   if (M5StackChan.TouchSensor.wasSwipedBackward()) {
@@ -2192,17 +2234,18 @@ void loop() {
       if (headNow) headHits++;
       if (headHits >= 3) {
         headHandled = true;
+        lastInteraction = millis();
         unsigned long now = millis();
         if (headLastTap > 0 && (now - headLastTap) < DOUBLE_TAP_WINDOW) {
           headLastTap = 0;
           avatar.setExpression(Expression::Happy);
           touchExprActive = true;
           touchExprTime = millis();
-          M5StackChan.showRgbColor(255, 100, 100);
+          if (!g_joined) M5StackChan.showRgbColor(255, 100, 100);
           notifyCallback("tap", TOUCH_PORT);
         } else {
           headLastTap = now;
-          M5StackChan.showRgbColor(50, 50, 100);
+          if (!g_joined) M5StackChan.showRgbColor(50, 50, 100);
         }
       } else if (headHits < 3 && !headNow) {
         headCandidate = false;   // 松开了，取消候选
@@ -2220,7 +2263,7 @@ void loop() {
   }
   if (ledPending && millis() >= ledOffAt) {
     ledPending = false;
-    M5StackChan.showRgbColor(0, 0, 0);
+    if (!g_joined) M5StackChan.showRgbColor(0, 0, 0);
   }
 
   // Screen touch
@@ -2309,8 +2352,11 @@ void loop() {
     bool samplesFull = (g_recRecorded >= g_recMaxSamples);
     if (uiTimeUp || samplesFull) {
       g_recCapturing = false;
-      M5StackChan.showRgbColor(0, 0, 0);
+      if (!g_joined) M5StackChan.showRgbColor(0, 0, 0);
       avatar.setMouthOpenRatio(0.0f);
+      g_waitingAsr = true;
+      g_waitingAsrAt = millis();
+      g_uiDirty = true;
       recLimitNotified = true;
       notifyEvent("record.full", VOICE_PORT, 0, 0);
     }

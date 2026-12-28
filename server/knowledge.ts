@@ -94,7 +94,7 @@ function loadPersonal(file: string): PersonalCard {
   ) as PersonalCard;
 }
 export const PERSONAL_BY_MEMBER: Record<string, PersonalCard> = {
-  chen: loadPersonal("chen.json"),
+  chen: loadPersonal("chen-aero.json"),
   lin: loadPersonal("lin.json"),
 };
 
