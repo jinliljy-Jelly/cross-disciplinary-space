@@ -1,3 +1,4 @@
+import {minutes} from "./showMinutes";
 import { useEffect, useState } from "react";
 import { localSummary, requestAI, type Mode } from "./ai";
 import { useStore } from "./store";
@@ -73,7 +74,7 @@ export function useMeeting(p: Project | undefined, mode: Mode) {
                 requestAI("summary", input, signal.signal),
                 requestAI("ideas", input, signal.signal),
               ])
-            : [localSummary(statements(messages), themeChoice === "mars-dome"), undefined];
+            : [p!.showStep!==undefined ? minutes(messages) : localSummary(statements(messages), themeChoice === "mars-dome"), undefined];
         if (signal.signal.aborted) return;
         const analysis = trace(messages, result?.ideas);
         useStore.getState().patch(p!.id, (now) =>

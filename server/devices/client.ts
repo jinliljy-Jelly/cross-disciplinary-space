@@ -139,40 +139,75 @@ export type FetchRecordingResult =
  * ESP32 上主动上传要额外占一份缓冲，而拉取只需要一次短连接，更省资源。
  * 因此这条链路必须由主机发起，不能等设备 POST。
  *
- * 超时放宽到 6 秒：15 秒 WAV 约 480KB，在 2.4G 热点上传输需要时间。
+ * 结束采样、等待首包和传输分开计时。固件发送后清空缓冲，不重放已送达的 stop。
  */
 export async function fetchRecording(
   baseUrl: string,
   fetchImpl: typeof fetch = fetch,
-  timeoutMs = 6_000,
+  timeoutMs = 22_000,
+  idleMs = 8_000,
 ): Promise<FetchRecordingResult> {
-  const base = baseUrl.replace(/\/$/, "");
+  const url = baseUrl.replace(/\/$/, "") + "/record?stop=1";
+  const controller = new AbortController();
+  const started = Date.now();
+  let received = 0;
+  let expected = 0;
+  let headers = false;
+  let timer: ReturnType<typeof setTimeout>;
+  const arm = (ms: number) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => controller.abort(), ms);
+  };
+  const limit = setTimeout(() => controller.abort(), timeoutMs);
+  arm(10_000);
   try {
-    const r = await fetchImpl(`${base}/record?stop=1`, {
-      method: "GET",
-      signal: AbortSignal.timeout(timeoutMs),
+    const request = () => fetchImpl(url, {
+      method: "GET", signal: controller.signal, headers: { Connection: "close" },
+      redirect: "error",
     });
+    const r = await request().catch(async error => {
+      // 只重试明确未建立 TCP 连接的错误，超时、断流或已收到响应时不重试。
+      if (!["ECONNREFUSED", "EHOSTUNREACH", "ENETUNREACH"].includes(error?.cause?.code))
+        throw error;
+      await new Promise(resolve => setTimeout(resolve, 300));
+      controller.signal.throwIfAborted();
+      return request();
+    });
+    headers = true;
     if (!r.ok) {
+      await r.body?.cancel();
       return { ok: false, reason: `设备返回 HTTP ${r.status}` };
     }
-    const ab = await r.arrayBuffer();
-    const wav = Buffer.from(ab);
-    // 空包通常是"还没开始录就点了停止"，明确区分出来便于上层提示
-    if (wav.length <= 44) {
-      return { ok: false, reason: "没有录到声音" };
+    expected = Number(r.headers.get("content-length")) || 0;
+    const reader = r.body?.getReader();
+    const chunks: Uint8Array[] = [];
+    if (reader) {
+      arm(idleMs);
+      while (true) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        received += value.length;
+        if (received > 2 * 1024 * 1024) {
+          await reader.cancel();
+          return {ok:false, reason:"设备录音超过大小限制"};
+        }
+        chunks.push(value);
+        arm(idleMs);
+      }
     }
-    return {
-      ok: true,
-      wav,
-      contentType: r.headers.get("content-type") ?? "audio/wav",
-    };
-  } catch (e) {
-    const name = (e as Error).name;
-    const reason =
-      name === "TimeoutError" || name === "AbortError"
-        ? "取回录音超时"
-        : "设备不可达";
-    return { ok: false, reason };
+    if (expected && received !== expected) return {ok:false, reason:"录音传输不完整，请重新录音"};
+    if (received <= 44) return {ok:false, reason:"没有录到声音"};
+    return {ok:true, wav:Buffer.concat(chunks), contentType:r.headers.get("content-type") ?? "audio/wav"};
+  } catch (error) {
+    const timeout = controller.signal.aborted || ["TimeoutError","AbortError"].includes((error as Error).name);
+    const reason = headers
+      ? (timeout ? "录音传输超时" : "录音传输中断")
+      : (timeout ? "等待机器人返回录音超时" : "设备不可达");
+    console.warn("[record]", {reason, elapsedMs:Date.now()-started, received, expected});
+    return {ok:false, reason};
+  } finally {
+    clearTimeout(timer!);
+    clearTimeout(limit);
   }
 }
 
@@ -217,4 +252,3 @@ export async function queryRecordingState(
     return null;
   }
 }
-

@@ -1,6 +1,7 @@
 import { Composer } from "./scene/Composer";
 import type { SceneSpec } from "./scene/spec";
-import { DEMO_ONLY } from "./config";
+import { clearDiscussion } from "./teaching/mars";
+import { DEMO_ONLY, LIVE } from "./config";
 import { CoreModel } from "./CoreModel";
 import { presets, type ThemeChoice } from "./themes";
 import { buildMemory } from "./memory";
@@ -91,7 +92,7 @@ function App() {
     [topic, setTopic] = useState(""),
     [manage, setManage] = useState<number | null>(null),
     [saveState, setSaveState] = useState<"" | "saved" | "dup" | "fail">(""),
-    [mode, setMode] = useState<Mode>("offline"),
+    [mode] = useState<Mode>(LIVE?"live":"offline"),
     [error, setError] = useState(""),
     [loading, setLoading] = useState("正在布置讨论空间…"),
     [retryModels, setRetryModels] = useState(0);
@@ -107,6 +108,7 @@ function App() {
   const activeId = d.playing?.author.id ?? d.turn?.memberId;
   const ui = useStageUI(p, p?.slots.findIndex((m) => m?.id === activeId) ?? -1,
     !!(create || composing || newTopic || projectAction || manage !== null || menu || topicMenu || projectMenu));
+  useEffect(()=>{if(d.notice){setError(d.notice);d.clearNotice();}},[d.notice]);
   const records = ui.reading.drawer === "records";
   const brainstorm = useBrainstorm(p, s.library, ui.reading, d.paused);
   const meeting = useMeeting(p, mode);
@@ -196,7 +198,7 @@ function App() {
           ui.reading.close();
       }}>
       <Room
-        key={marsDomeBase || p.themeChoice === "mars-dome" ? p.id : undefined}
+        key={marsDomeBase || p.themeChoice === "mars-dome" ? p.id+":"+(p.activeTopicId||"initial") : undefined}
         theme={p.themeConfig || presets.classroom}
         themeChoice={p.themeChoice}
         sceneSpec={p.sceneSpec}
@@ -240,6 +242,7 @@ function App() {
           <span className="status-dot" />
           公共屏
           <span>{p.slots.filter(Boolean).length} / 4</span>
+          <button data-drawer onClick={()=>ui.reading.pin("dog")}>会议纪要</button>
           <button data-drawer aria-expanded={!!ui.card} onClick={() => {
             setMenu(false);
             if (ui.card && ui.reading.card?.pinned) ui.closeCard();
@@ -262,6 +265,7 @@ function App() {
           aria-label="切换讨论问题"
           aria-expanded={topicMenu}
           onClick={() => {
+            if(p.showStep!==undefined)return setError("预设对话使用固定议题，请切换项目开展其他讨论。");
             setTopicMenu(!topicMenu);
             setMenu(false);
           }}
@@ -365,6 +369,7 @@ function App() {
               key={x.id}
               onContextMenu={(e) => {
                 e.preventDefault();
+                if(x.showStep!==undefined)return;
                 setProjectMenu({
                   id: x.id,
                   x: Math.max(8, Math.min(e.clientX, window.innerWidth - 180)),
@@ -468,13 +473,18 @@ function App() {
         <select
           aria-label="AI 模式"
           value={mode}
-          onChange={(e) => setMode(e.target.value as Mode)}
-          disabled={DEMO_ONLY}
+          onChange={(e) => {
+            const url=new URL(location.href);
+            if(e.target.value==="live")url.searchParams.set("mode","live");
+            else url.searchParams.delete("mode");
+            location.assign(url.href);
+          }}
+          disabled={DEMO_ONLY || [...d.jobs.values()].some(j=>["recording","transcribing"].includes(j.phase))}
         >
           {!DEMO_ONLY && <option value="live">真实 AI</option>}
           <option value="offline">离线演示</option>
         </select>
-        <span>跨学科协作空间</span>
+        <span>{p.showStep!==undefined?"火星预设对话":"跨学科协作空间"}</span>
       </div>
       {loading && (
         <div className="loading">
@@ -484,7 +494,7 @@ function App() {
           )}
         </div>
       )}
-      <Roles p={p} d={d} ui={ui} manage={setManage} />
+      <Roles p={p} d={d} ui={ui} manage={p.showStep===undefined?setManage:()=>setError("预设对话使用固定成员。")} />
       {ui.reading.card?.idea && (
         <IdeaPanel key={ui.reading.card.idea.id} panelRef={brainstorm.panelRef} idea={ui.reading.card.idea} onClose={ui.reading.close} />
       )}
@@ -569,6 +579,19 @@ function App() {
         <aside className="records">
           <div className="panel-title">
             <h3>发言记录</h3>
+            <button disabled={!p.messages.length} onClick={()=>{
+              const lines=p.messages.map(m=>m.author.name+(m.scriptCue&&m.source==="agent"?"（预设）":"")+"　"+m.text);
+              const url=URL.createObjectURL(new Blob(["\uFEFF",p.name,"\n",...lines.map(line=>"\n"+line)],{type:"text/plain;charset=utf-8"}));
+              const a=document.createElement("a");
+              a.href=url;a.download=p.name+"-发言记录.txt";a.click();
+              setTimeout(()=>URL.revokeObjectURL(url),1000);
+            }}>导出</button>
+            <button onClick={()=>{
+              if(confirm("清空当前议题的发言记录和讨论上下文，并重置场景？")){
+                s.patch(p.id,clearDiscussion);
+                ui.reading.close();
+              }
+            }}>清空</button>
             <button onClick={ui.reading.close}>收起 ×</button>
           </div>
           <p className="muted">保留每位参与者的原话</p>
@@ -580,7 +603,7 @@ function App() {
                 {m.source
                   ? {
                       manual: "手动输入",
-                      agent: "Agent 生成",
+                      agent: m.scriptCue?"预设发言":"Agent 生成",
                       voice: "语音输入",
                     }[m.source]
                   : "历史记录"}
