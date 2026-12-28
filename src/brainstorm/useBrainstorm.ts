@@ -41,23 +41,32 @@ function collectIdeas(p: Project, library: LibraryRecord[]) {
   return [...recent.values()];
 }
 
-export function useBrainstorm(p: Project | undefined, library: LibraryRecord[], reading: Reading, paused: boolean) {
-  const [enabled, setEnabled] = useState(false);
+export function useBrainstorm(
+  p: Project | undefined,
+  library: LibraryRecord[],
+  reading: Reading,
+  paused: boolean,
+  script?: { enabled: boolean; ideas: Inspiration[]; toggle: () => void },
+) {
+  const [freeMode, setEnabled] = useState(false);
+  const enabled = script?.enabled ?? freeMode;
+  const scripted = script?.ideas;
   const ideas = useMemo(
-    () => enabled && p ? collectIdeas(p, library) : [],
-    [enabled, p?.id, p?.activeTopicId, p?.name, p?.topic, p?.messages, p?.slots,
+    () => scripted ?? (enabled && p ? collectIdeas(p, library) : []),
+    [enabled, scripted, p?.id, p?.activeTopicId, p?.name, p?.topic, p?.messages, p?.slots,
       p?.themeChoice, p?.themeConfig, p?.sceneSpec, library],
   );
   const panelRef = useRef<HTMLElement>(null);
   const selected = reading.card?.idea;
   return {
-    enabled, paused, panelRef,
+    enabled, paused, panelRef, scripted: !!script,
     context: JSON.stringify([p?.id, p?.activeTopicId ?? "initial"]),
     ideas,
     selected,
     toggle() {
       if (selected) reading.close();
-      setEnabled((v) => !v);
+      if (script) script.toggle();
+      else setEnabled((v) => !v);
     },
     open(idea: Inspiration) {
       reading.pin("idea:" + idea.id, idea);

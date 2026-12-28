@@ -221,7 +221,8 @@ export function createBrainstormLayer(scene: T.Scene, camera: T.PerspectiveCamer
   function update(state: Brainstorm, dt: number, bounds: DOMRect, panels: DOMRect[],
     constructing: boolean, reducedQuality: boolean) {
     const still = reducedMotion.matches;
-    const max = reducedQuality || bounds.width < 650 ? 6 : 12;
+    // 剧本分批追加 12 片。画质降级时仍保留已经入场的纸片，仅关闭粒子效果。
+    const max = !state.scripted && (reducedQuality || bounds.width < 650) ? 6 : 12;
     const scale = camera.projectionMatrix.elements[5];
     for (let i = 0; i < faces.length; i++) {
       faces[i].copy(heads[i]);

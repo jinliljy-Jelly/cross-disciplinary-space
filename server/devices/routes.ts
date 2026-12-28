@@ -562,6 +562,7 @@ export async function registerDevices(app: FastifyInstance, opts: DevicesOptions
       ws.send(
         JSON.stringify({
           kind: "snapshot",
+          asrAvailable: asr.available() && asr.name !== "mock-echo",
           devices: registry.list(),
           recordingDeviceId: registry.recordingOwner(),
         }),

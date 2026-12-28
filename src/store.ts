@@ -1,3 +1,4 @@
+import { MARS_SHOW } from "./config";
 import { create } from "zustand";
 import { isStudent } from "./memberLibrary";
 import Dexie, { type Table } from "dexie";
@@ -21,7 +22,10 @@ function marsProject(): Project {
   };
 }
 
-function defaultProjects() {
+const activeKey = MARS_SHOW ? "marsActiveProject" : "activeProject";
+
+async function initialProjects(): Promise<Project[]> {
+  if (MARS_SHOW) return [(await import("./showData")).newShow()];
   return [
     createProject("制作机器狗", "小狗怎样回应摸头才自然？", true),
     marsProject(),
@@ -32,7 +36,7 @@ class Database extends Dexie {
   projects!: Table<Project, string>;
   library!: Table<LibraryRecord, string>;
   constructor() {
-    super("spatial-collaboration");
+    super(MARS_SHOW ? "mars-show-short-02" : "spatial-collaboration");
     this.version(1).stores({ projects: "id" });
     // P6：协作记忆表（增量新表，旧 projects 数据不动）
     this.version(2).stores({
@@ -40,7 +44,7 @@ class Database extends Dexie {
       library: "id, *memberIds, projectId, topicId",
     });
     // 仅升级旧库时补齐示例，用户之后改名或删除都不会重新添加。
-    this.version(3).stores({}).upgrade(async (tx) => {
+    if (!MARS_SHOW) this.version(3).stores({}).upgrade(async (tx) => {
       const projects = tx.table<Project, string>("projects");
       const existing = await projects.toArray();
       if (existing.length && !existing.some((p) => p.name === presets["mars-dome"].name))
@@ -54,7 +58,7 @@ const deleted = new Set<string>();
 // 刷新可能打断最后一次 IndexedDB 事务。仅为仍在排队的写入保留同一标签页的快照。
 type Snapshot = Project & { savedAtMs?: number };
 const pending = new Map<string, Snapshot>();
-const recoveryKey = "spatial:pending-projects";
+const recoveryKey = MARS_SHOW ? "mars:pending-short-02" : "spatial:pending-projects";
 if (typeof window !== "undefined")
   window.addEventListener("pagehide", () => {
     try {
@@ -168,11 +172,11 @@ export const useStore = create<State>((set, get) => ({
         topics: p.topics?.map(recoverDrafts),
       }));
       if (!projects.length) {
-        projects = defaultProjects();
+        projects = await initialProjects();
         await db.projects.bulkPut(projects);
       }
       const library = await db.library.toArray();
-      const last = localStorage.getItem("activeProject");
+      const last = localStorage.getItem(activeKey);
       set({
         projects,
         library,
@@ -182,7 +186,7 @@ export const useStore = create<State>((set, get) => ({
       });
     } catch {
       set({
-        projects: defaultProjects(),
+        projects: await initialProjects(),
         ready: true,
         error: "本地保存不可用，请保持页面开启",
       });
@@ -197,7 +201,7 @@ export const useStore = create<State>((set, get) => ({
     if (p) persist(p, () => set({ error: "保存失败，请检查浏览器存储空间" }));
   },
   switchTo: (id) => {
-    localStorage.setItem("activeProject", id);
+    localStorage.setItem(activeKey, id);
     set({ active: id });
   },
   remove: async (id) => {
@@ -229,11 +233,11 @@ export const useStore = create<State>((set, get) => ({
       return;
     }
     set({ projects, active });
-    localStorage.setItem("activeProject", active);
+    localStorage.setItem(activeKey, active);
   },
   add: (p) => {
     set({ projects: [...get().projects, p], active: p.id });
-    localStorage.setItem("activeProject", p.id);
+    localStorage.setItem(activeKey, p.id);
     saving = saving
       .then(() => db.projects.put(p))
       .then(() => {})

@@ -1,0 +1,265 @@
+.showlabel {
+  color: #fff;
+  background: #7450a6;
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+.cuebar {
+  position: absolute;
+  left: 28px;
+  bottom: 19px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px;
+  background: #fffefef2;
+  box-shadow: 0 5px 30px #361c651a;
+  border-radius: 14px;
+  font-size: 12px;
+  z-index: 19;
+}
+.cuebar button {
+  padding: 8px 10px;
+  font-size: 12px;
+}
+.cueinfo {
+  padding: 0 6px;
+  max-width: 195px;
+  color: #604b78;
+}
+.cuepanel {
+  position: absolute;
+  background: #fffeff;
+  bottom: calc(100% + 9px);
+  left: 0;
+  padding: 18px;
+  border: 1px solid #eee7f7;
+  border-radius: 16px;
+  width: min(405px, 92vw);
+  max-height: calc(100dvh - 130px);
+  overflow-y: auto;
+  line-height: 1.65;
+  box-shadow: 0 6px 30px #37204530;
+}
+.cuepanel .playback-selector {
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #ece4f5;
+}
+.playback-options {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.playback-options b {
+  margin-right: auto;
+  color: #5c387f;
+  font-size: 13px;
+}
+.playback-options button {
+  padding: 6px 12px;
+  color: #694f82;
+  background: #f3eef9;
+  border-radius: 9px;
+}
+.playback-options button[aria-pressed="true"] {
+  background: #7548a7;
+  color: white;
+}
+.playback-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: #725989;
+}
+.playback-status span::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: #c98e39;
+  vertical-align: 1px;
+}
+.playback-status [data-ready="true"]::before {
+  background: #289d77;
+}
+.cuepanel strong {
+  font-size: 15px;
+  color: #6b4799;
+}
+.cuepanel p {
+  margin: 10px 0;
+}
+.cuepanel select {
+  max-width: 100%;
+  padding: 8px;
+  border: 1px solid #dbcce9;
+  border-radius: 8px;
+  color: #4a335b;
+}
+.cuepanel small {
+  color: #7d6a89;
+}
+.brand {
+  bottom: 81px;
+}
+@media (max-width: 1100px) {
+  .camera-tools {
+    bottom: 86px;
+  }
+  .camera-tools > span {
+    display: none;
+  }
+  .cuebar {
+    left: 10px;
+    max-width: 96vw;
+    flex-wrap: wrap;
+  }
+}
+
+.mars-show .header-right {
+  gap: 8px;
+}
+.mars-show .header-right button {
+  padding: 9px 10px;
+}
+.clean-shot .header-right {
+  display: none;
+}
+.clean-shot .brand {
+  bottom: 28px;
+}
+.clean-shot .project-control > span {
+  display: block;
+}
+.clean-shot .showlabel {
+  font-weight: 500;
+}
+.mars-show .idea-panel {
+  z-index: 18;
+}
+.mars-show .idea-content {
+  animation: reveal-shot 240ms ease-out;
+}
+@keyframes reveal-shot {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mars-show .idea-content {
+    animation: none;
+  }
+}
+@media (max-width: 1240px) {
+  .mars-show .header-right {
+    font-size: 0;
+    gap: 3px;
+    padding: 5px;
+  }
+  .mars-show .status-dot {
+    display: none;
+  }
+  .mars-show .header-right button {
+    padding: 8px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 720px) {
+  .mars-show:not(.clean-shot) .header-right button {
+    font-size: 11px;
+    padding: 6px;
+  }
+  .mars-show .cuebar {
+    bottom: 8px;
+  }
+  .mars-show .cuepanel {
+    max-height: 62vh;
+    overflow-y: auto;
+  }
+  .mars-show .camera-tools:has(.brainstorm-toggle) {
+    bottom: 98px;
+  }
+}
+.mars-show .summary {
+  max-height: calc(100% - var(--summary-top) - 90px);
+}
+.clean-shot .summary {
+  max-height: calc(100% - var(--summary-top) - 22px);
+}
+.clean-shot .summary .save-library,
+.clean-shot .summary .save-hint {
+  display: none;
+}
+.cuepanel .show-actions {
+  margin-top: 12px;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+.mars-show .project-control .showlabel {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 录音和代笔沿用角色气泡，拍摄模式也要完整保留发送前的操作。 */
+.mars-show .role-bubble[data-phase="recording"] .bubble-title span::before,
+.mars-show .role-bubble[data-phase="pressStop"] .bubble-title span::before {
+  display: inline-block;
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: #d24769;
+  box-shadow: 0 0 0 3px #d2476919;
+}
+.mars-show .role-bubble [data-press] {
+  transition: box-shadow 100ms, background-color 100ms, transform 100ms;
+}
+.mars-show .role-bubble :is(.bubble-actions, .bubble-title) button[data-press="true"],
+.mars-show .role-bubble .bubble-actions button[data-press]:active {
+  transform: translateY(1px) scale(.96);
+  background: #63359c;
+  box-shadow: 0 0 0 3px #b695eb60, inset 0 2px 3px #44286e33;
+  color: #fff;
+}
+.mars-show .processing {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 36px;
+  color: #6e4895;
+}
+.mars-show .processing span {
+  letter-spacing: 3px;
+  margin-left: 6px;
+  animation: show-processing .85s ease-in-out alternate infinite;
+}
+@keyframes show-processing {
+  from { opacity: .25; }
+  to { opacity: 1; }
+}
+.mars-show .role-bubble[data-frozen="true"] .processing span {
+  animation-play-state: paused;
+}
+.mars-show .role-bubble .student-draft {
+  background: #f5f0fc;
+  border-left: 3px solid #9d7ac9;
+  padding: 4px 8px;
+  border-radius: 3px 8px 8px 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mars-show .role-bubble [data-press] { transition: none; }
+  .mars-show .processing span { animation: none; }
+}

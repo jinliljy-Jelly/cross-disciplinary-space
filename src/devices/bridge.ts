@@ -23,11 +23,21 @@ export interface Discussion {
   members: string[];
 }
 
+export interface DeviceStatus {
+  asrAvailable?: boolean;
+  online: Record<string, boolean>;
+}
+type Device = { memberId: string; online: boolean };
+type BridgeMessage = StudentEvent
+  | { kind: "snapshot"; devices: Device[]; asrAvailable?: boolean }
+  | { kind: "device.state"; device: Device };
+
 // 同一标签页刷新后仍可收回待确认的草稿，其他页面不会代为写入。
 export function connectDeviceBridge(
   discussion: () => Discussion,
   receive: (event: StudentEvent) => void,
   disconnected: () => void,
+  onStatus?: (value: DeviceStatus) => void,
 ) {
   const key = "student-session";
   let sessionId = uid();
@@ -65,15 +75,33 @@ export function connectDeviceBridge(
       return;
     }
     ws.onopen = () => {
+      if (closed) return;
       retry = 0;
       bind();
       pending.forEach(send);
       pending.clear();
     };
+    let status: DeviceStatus = { online: {} };
     ws.onmessage = ({ data }) => {
       if (closed) return;
-      let msg: StudentEvent;
+      let msg: BridgeMessage;
       try { msg = JSON.parse(data); } catch { return; }
+      if (onStatus && msg.kind === "snapshot") {
+        status = {
+          asrAvailable: msg.asrAvailable,
+          online: Object.fromEntries(msg.devices.map((d) => [d.memberId, d.online])),
+        };
+        onStatus(status);
+        return;
+      }
+      if (onStatus && msg.kind === "device.state") {
+        const { memberId, online } = msg.device;
+        if (status.online[memberId] !== online) {
+          status = { ...status, online: { ...status.online, [memberId]: online } };
+          onStatus(status);
+        }
+        return;
+      }
       if (msg.kind !== "student") return;
       const { projectId, topicId, members } = discussion();
       if (msg.projectId === projectId && msg.topicId === topicId && members.includes(msg.memberId))

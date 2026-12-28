@@ -343,6 +343,167 @@ function truss(s: Drawing) {
   figure(s, 306, 347, 87, "#f2bd7d");
 }
 
+// 拍摄用的示意图与详情共用一份画稿。短图注随纸张一起转动。
+function caption({ ctx, pen }: Drawing, text: string, x: number, y: number) {
+  ctx.fillStyle = pen;
+  ctx.font = 'bold 27px "KaiTi", "STKaiti", serif';
+  ctx.textAlign = "center";
+  ctx.fillText(text, x, y);
+}
+
+function seat(s: Drawing, x: number, y: number, facing: number, color: string) {
+  s.ctx.save();
+  s.ctx.translate(x, y);
+  s.ctx.scale(facing, 1);
+  s.draw("M-21-61V-25H17V0M-21-25V0", 5);
+  figure(s, 0, 0, 108, color, true);
+  s.ctx.restore();
+}
+
+function activity(s: Drawing) {
+  const { draw, fill, ctx } = s;
+  // 两个时刻各画一次公共舱，避免把坐着交谈的人也计入运动的六人。
+  for (const x of [178, 464]) {
+    draw(ellipse(x, 259, 135, 54), 2.5, ink, sage + "2b");
+    draw(ellipse(x, 259, 117, 39), 1.6, sage);
+  }
+  draw("M321 67V364", 1.4, ink + "66");
+  for (let i = 0; i < 6; i++) {
+    ctx.save();
+    ctx.translate(93 + i % 3 * 75 + (i < 3 ? 0 : 20), i < 3 ? 233 : 291);
+    if (i < 3) ctx.scale(0.86, 0.86);
+    fill(ellipse(0, 0, 27, 5), ink + "28");
+    fill(ellipse(0, -86, 8, 10), ink);
+    draw("M-8-68L-25-86L-31-102M8-68L25-86L31-102M-4-40L-20-2H-26M5-40L21-2H27", 5);
+    draw("M-11-71Q0-77 11-71L9-37H-9Z", 2, ink, [brick, sage, blue][i % 3]);
+    ctx.restore();
+  }
+  seat(s, 451, 267, 1, blue);
+  seat(s, 547, 269, -1, brick);
+  draw("M397 100Q397 74 442 74T487 100Q487 122 454 124L442 141V123Q397 122 397 100Z", 3, ink, paper);
+  draw("M495 124Q495 104 531 104T567 124Q567 143 544 144V159L531 144Q495 144 495 124Z", 2.5, ink, sand + "77");
+  for (const x of [426, 442, 458]) fill(ellipse(x, 99, 4), brick);
+  caption(s, "六人运动", 178, 365);
+  caption(s, "边上交谈", 464, 365);
+}
+
+function folding(s: Drawing) {
+  const { draw, hatch, wash } = s;
+  for (const open of [false, true]) {
+    const x = open ? 307 : 54, w = open ? 230 : 126;
+    const folds = new Path2D();
+    folds.moveTo(x, 260);
+    // 两幅轴测图保留相同数量的折痕。
+    for (let i = 0; i < 10; i++) {
+      const a = x + w * i / 10, b = x + w * (i + 1) / 10;
+      const h = open ? 7 : 53, y = 260 - (i % 2) * h, z = 260 - (1 - i % 2) * h;
+      const face = `M${a} ${y}l65-91L${b + 65} ${z - 91}l-65 91Z`;
+      draw(face, 2, ink, i % 2 ? "#91adad" : "#e5e8dc");
+      if (i % 2 && !open) hatch(face);
+      folds.lineTo(b, z);
+    }
+    draw(folds, 4, brick);
+    wash(`M${x} 262h${w}l65-91 7 8-65 96h-${w}Z`, blue, 0.2);
+    draw(`M${x} 299h${w}M${x} 290v18M${x + w} 290v18`, 2);
+  }
+  draw("M241 223H299l-16-12m16 12-16 12", 5, brick);
+  caption(s, "折起运输", 130, 358);
+  caption(s, "到达后展开", 434, 358);
+}
+
+const membrane = "M58 302C78 2 562 2 582 302Z";
+
+function airHall(s: Drawing) {
+  const { draw, fill, hatch, pen } = s;
+  const gold = "#ffca89";
+  draw(membrane, 5, pen, "#9ad1d343");
+  draw("M44 303H596M77 319H564", 3);
+  hatch("M59 305H581V319H59Z");
+  draw("M320 199V94l-13 19m13-19 13 19M204 221L153 149l-1 22m1-22 21 6M436 221L487 149l1 22m-1-22-21 6", 5, gold);
+  draw("M490 302V220H465V188M466 211H436l8 22h16l6-22M442 216l16 12M461 216l-15 13", 3);
+  draw("M226 218Q323 137 434 205", 1.5, gold);
+  fill(ellipse(370, 181, 12), gold);
+  draw("M358 181h24M366 170q11 10 3 22", 1.6, ink);
+  figure(s, 216, 302, 89, sand);
+  figure(s, 398, 302, 86, sage, false, -1);
+  draw("M90 341H550l-16-7m16 7-16 7M90 341l16-7m-16 7 16 7", 2.3, gold);
+  caption(s, "室内气压略高，膜面向外撑紧", 320, 385);
+}
+
+function pressure(s: Drawing) {
+  const { draw, fill, wash } = s;
+  // 只比较同一处膜两侧的压力，不给示意箭头附加数值或比例。
+  wash("M43 222Q320 112 597 222V358H43Z", blue, 0.24);
+  draw("M43 210Q320 100 597 210V222Q320 112 43 222Z", 3, ink, sand);
+  for (let i = -2; i <= 2; i++) {
+    s.ctx.save();
+    s.ctx.translate(320 + i * 98, 162 + 6.9 * i * i);
+    s.ctx.rotate(i * 0.14);
+    draw("M0-53V-14l-9-13m9 13 9-13", 4, brick);
+    draw("M0 127V14l-12 18m12-18 12 18", 6, blue);
+    s.ctx.restore();
+  }
+  for (let i = 0; i < 8; i++) {
+    fill(ellipse(68 + 70 * i, 90 + 24 * Math.sin(i * 2), 3), brick + "8e");
+    for (let j = 0; j < 5; j++)
+      fill(ellipse(63 + 71 * i + (j * 31 + i * 17) % 60, 235 + j * 22, 3.4), blue + "93");
+  }
+  caption(s, "火星舱外", 320, 68);
+  caption(s, "舱内", 320, 354);
+}
+
+function cabinView(s: Drawing) {
+  const { ctx, draw, fill, hatch } = s;
+  ctx.save();
+  ctx.clip(new Path2D("M30 36H610V308H30Z"));
+  ctx.translate(85, 34);
+  ctx.scale(0.96, 0.9);
+  mountains(s);
+  ctx.restore();
+  // 前景的钢架框住山脊，视线从座位出发。
+  fill("M27 309H613L527 372H98Z", blue + "30");
+  draw("M36 310H604M72 311L37 364M547 311L592 361", 4);
+  hatch("M35 313H605L579 330H61Z", blue + "88");
+  const frame = "M58 310L123 50H144L83 310ZM554 310L489 50H510L579 310ZM110 52H521V69H110Z";
+  draw(frame, 3, ink, "#91a4a8");
+  draw("M113 184L248 68M519 184L386 68", 9);
+  seat(s, 160, 331, 1, brick);
+  ctx.setLineDash([8, 6]);
+  draw("M170 260L377 86", 3.5, brick);
+  ctx.setLineDash([]);
+  draw(ellipse(377, 86, 14), 2.8, brick);
+  caption(s, "坐在公共舱里向外看", 320, 387);
+}
+
+function taskLighting(s: Drawing) {
+  const { ctx, draw, fill, hatch } = s;
+  const shade = "M58 302C68 152 194 77 320 77V302Z";
+  ctx.save();
+  ctx.clip(new Path2D(membrane));
+  ctx.translate(285, 94);
+  ctx.scale(0.57, 0.59);
+  mountains(s);
+  ctx.restore();
+  fill(shade, "#536f84b0");
+  draw(membrane, 4);
+  draw("M58 302C68 152 194 77 320 77", 14, blue);
+  draw("M320 77C446 77 572 152 582 302", 10, sand);
+  draw("M320 77V302", 1.6, ink + "80");
+  draw("M40 303H600", 5);
+  hatch("M58 307H582V324H58Z");
+  seat(s, 136, 302, 1, sand);
+  draw("M180 254H287M192 254V302M274 254V302M233 254V236", 4);
+  draw("M189 173H277V237H189Z", 4, ink, paper);
+  draw("M201 219L217 200L235 211L263 183", 4, brick);
+  draw("M201 186V226H265", 2);
+  seat(s, 379, 302, 1, sage);
+  ctx.setLineDash([7, 6]);
+  draw("M389 230L458 128", 3, brick);
+  ctx.setLineDash([]);
+  caption(s, "科研区调暗", 184, 372);
+  caption(s, "休息区看山", 461, 372);
+}
+
 function portholes(s: Drawing) {
   const { ctx, draw, fill, hatch } = s;
   for (let i = 0; i < 3; i++) {
@@ -436,7 +597,7 @@ export function drawIdea(idea: Inspiration): HTMLCanvasElement {
   canvas.height = 430;
   const ctx = canvas.getContext("2d")!;
   const art = idea.art;
-  const s = sketchbook(ctx, idea.id, art === "structure" || art === "dome");
+  const s = sketchbook(ctx, idea.id, art === "structure" || art === "dome" || art === "airHall");
   ctx.save();
   // 剪影、透光的描图纸和整页蓝晒交替出现，留出能看见场景的空隙。
   if (art === "lounge" || art === "landscape" || art === "light") {
@@ -456,6 +617,12 @@ export function drawIdea(idea: Inspiration): HTMLCanvasElement {
       else schedule(s);
       break;
     case "people": gathering(s); break;
+    case "activity": activity(s); break;
+    case "folding": folding(s); break;
+    case "airHall": airHall(s); break;
+    case "pressure": pressure(s); break;
+    case "cabinView": cabinView(s); break;
+    case "taskLighting": taskLighting(s); break;
     case "lounge": case "dome": habitat(s, art === "dome"); break;
     case "structure": truss(s); break;
     case "station": case "landscape":

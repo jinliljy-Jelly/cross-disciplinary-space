@@ -209,6 +209,8 @@ function App() {
         slots={p.slots}
         brainstorm={brainstorm}
         speaker={speaker}
+        messageId={d.playing?.id}
+        readingPaused={d.paused}
         thinking={thinking}
         onHover={ui.hovering}
         onSummary={() => ui.reading.pin("dog")}
@@ -220,7 +222,7 @@ function App() {
         }}
         onLoad={setLoading}
       />
-      {!DEMO_ONLY && !marsDomeBase && (
+      {!DEMO_ONLY && p.themeChoice !== "mars-dome" && !marsDomeBase && (
         <CoreModel
           project={p}
           onReady={(url) => {
@@ -235,6 +237,14 @@ function App() {
             切换项目⌄
           </button>
           <span>{p.name}</span>
+          {p.themeChoice === "mars-dome" && (
+            <button className="show-entry" onClick={() => {
+              const url = new URL(location.href);
+              url.searchParams.set("screen", "show");
+              url.searchParams.set("choose", "1");
+              location.assign(url);
+            }}>脚本演示</button>
+          )}
         </div>
         <div className="header-right">
           <span className="status-dot" />

@@ -1,0 +1,61 @@
+.voice-meter {
+  color: #7951b0;
+  padding: 3px 1px;
+  font-size: 12px;
+}
+
+.voice-status, .voice-wave {
+  display: flex;
+  align-items: center;
+  height: 24px;
+}
+
+.voice-status {
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.voice-wave {
+  flex: 1;
+  justify-content: space-evenly;
+}
+
+.voice-wave i {
+  width: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: height 90ms linear;
+}
+
+.voice-time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.voice-track {
+  height: 4px;
+  margin-top: 5px;
+  background: #eee6f8;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.voice-track i {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transform-origin: left;
+  transition: transform 125ms linear;
+}
+
+.voice-meter[data-warning="true"] {
+  color: #a44521;
+}
+
+.voice-meter[data-paused="true"] i {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-meter i { transition: none; }
+}

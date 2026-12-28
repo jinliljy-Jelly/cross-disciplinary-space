@@ -65,7 +65,7 @@ export class DeviceRegistry {
   private recordingDeviceId: string | null = null;
 
   /** 注册或更新一台设备的静态信息（不改变运行时状态） */
-  register(input: { id: string; baseUrl: string; memberId: string }): DeviceRecord {
+  register(input: { id: string; baseUrl: string; memberId: string }, seen = true): DeviceRecord {
     const existing = this.devices.get(input.id);
     if (existing) {
       existing.baseUrl = input.baseUrl;
@@ -80,8 +80,8 @@ export class DeviceRegistry {
       uiMode: "idle",
       emotion: "neutral",
       recording: false,
-      lastSeenAt: Date.now(),
-      online: true,
+      lastSeenAt: seen ? Date.now() : 0,
+      online: seen,
     };
     this.devices.set(record.id, record);
     this.emit({ kind: "device.state", device: { ...record } });
