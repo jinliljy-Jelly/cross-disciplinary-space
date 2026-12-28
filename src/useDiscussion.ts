@@ -1,3 +1,8 @@
+import {parseScript} from "./teaching/cues";
+import script from "./teaching/mars.md?raw";
+import {appendSpeech} from "./teaching/mars";
+import {answer,respond} from "./teaching/live";
+import {speechDuration,turnGapMs} from "./teaching/speech";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type Mode, type ReplyResult } from "./ai";
 import { recordSpeech } from "./devices/recordSpeech";
@@ -23,6 +28,7 @@ import {
   setDraft,
 } from "./turns";
 
+const cues=parseScript(script);
 type Phase =
   | "countdown"
   | "thinking"
@@ -90,7 +96,34 @@ export function useDiscussion(
   const modeRef = useRef(mode);
   modeRef.current = mode;
   const redraw = () => refresh((n) => n + 1);
+  const scripted=project?.showStep!==undefined;
+  const managed=scripted||mode==="live";
+  const live=useRef<AbortController|null>(null);
+  const [prepared,prepare]=useState<Message[]>([]);
+  const [notice,notify]=useState("");
   const first = project?.turns?.[0];
+  const receiving=[...jobs.values()].some(j=>!["manual","error"].includes(j.phase));
+  function publish(p:Project,m:Message){
+    const next=appendSpeech(p,m,cues);
+    playing.current=next.messages.at(-1)!;
+    useStore.getState().patch(p.id,()=>next);
+    if(scripted && p.showStep===next.showStep && cues[p.showStep!]?.human)
+      notify("发言已记录，未匹配到当前话题，请由对应同学补充。");
+    else notify("");
+    redraw();
+  }
+  async function plan(p:Project,m:Message){
+    live.current?.abort();
+    const task=new AbortController();
+    live.current=task;
+    prepare([]);
+    try {
+      for await(const reply of respond({...p,messages:[...p.messages,m]},m,task.signal)){
+        if(task.signal.aborted)return;
+        prepare(q=>[...q,reply]);
+      }
+    }catch(e){if(!task.signal.aborted)notify(e instanceof Error?e.message:"生成回复失败")}
+  }
   const currentTurn = () =>
     playing.current ? undefined : currentProject()?.turns?.[0];
 
@@ -149,6 +182,11 @@ export function useDiscussion(
   function play(turn: Turn, message: Message) {
     const p = currentProject();
     if (!p || playing.current) return;
+    if(managed && turn.post){
+      publish(p,message);
+      if(!scripted)void plan(p,message);
+      return;
+    }
     const next = commitTurn(p, turn, message);
     if (next === p) return;
     playing.current = next.messages.at(-1)!;
@@ -318,7 +356,21 @@ export function useDiscussion(
     if (deviceRequest || !job.linked) generateDraft(job);
     redraw();
   }
-  function generateDraft(job: Job) {
+  async function generateDraft(job: Job) {
+    if(managed){
+      job.phase="generating";redraw();
+      const p=currentProject()!;
+      const cue=cues[p.showStep??0];
+      try{
+        if(scripted && cue?.id!==job.member.id)throw Error("当前未轮到该成员发言。");
+        const text=scripted?cue.text:(await answer(p,job.member,"",job.controller.signal,true)).text;
+        if(!valid(job))return;
+        job.result={text};
+        if(job.linked)bridge.current?.send({kind:"ready",memberId:job.member.id,requestId:job.requestId,text});
+        submit(job,text,"agent");
+      }catch(e){fail(job,e)}
+      return;
+    }
     job.phase = "generating";
     generate(job);
     redraw();
@@ -380,10 +432,12 @@ export function useDiscussion(
     playing.current = null;
     focused.clear();
     for (const job of jobs.values()) finish(job, "cancel");
-    if (project && !project.opened)
+    prepare([]);notify("");
+    if (project && !project.opened && !managed)
       useStore.getState().patch(project.id, opening);
     redraw();
-  }, [project?.id, project?.activeTopicId]);
+    return ()=>live.current?.abort();
+  }, [project?.id, project?.activeTopicId, project?.slots]);
 
   useLayoutEffect(() => {
     for (const job of jobs.values()) if (!valid(job)) finish(job, "cancel");
@@ -399,7 +453,7 @@ export function useDiscussion(
   const activeMessage = playing.current;
   useEffect(() => {
     if (!activeMessage) return;
-    let left = Math.min(7000, Math.max(3000, activeMessage.text.length * 65));
+    let left = managed?speechDuration([activeMessage.text]):Math.min(7000, Math.max(3000, activeMessage.text.length * 65));
     let deadline = 0;
     let timer: number;
     function start() {
@@ -437,6 +491,25 @@ export function useDiscussion(
       playback.current = null;
     };
   }, [activeMessage]);
+  // Both paths wait for playback to finish. Incoming voice/text takes precedence.
+  useEffect(()=>{
+    if(!managed||!project||loading||activeMessage||first||receiving)return;
+    const cue=cues[project.showStep??0];
+    if(scripted?(!cue||cue.human):!prepared.length)return;
+    const timer=setTimeout(()=>{
+      const p=currentProject();
+      if(!p||p.id!==project.id||p.activeTopicId!==project.activeTopicId||p.turns?.length||
+        playing.current||p.showStep!==project.showStep||p.slots!==project.slots)return;
+      if(scripted){
+        const author=p.slots.find(m=>m?.id===cue.id);
+        if(author)publish(p,{id:uid(),author,text:cue.text,kind:"statement",source:"agent",autoReply:true});
+      }else{
+        publish(p,prepared[0]);prepare(q=>q.slice(1));
+      }
+    },turnGapMs(project.messages.at(-1)?.text??""));
+    return ()=>clearTimeout(timer);
+  },[managed,scripted,project?.id,project?.activeTopicId,project?.slots,project?.showStep,
+      first,activeMessage,receiving,loading,prepared[0]]);
   useEffect(() => {
     if (
       loading ||
@@ -502,7 +575,7 @@ export function useDiscussion(
   );
 
   return {
-    jobs,
+    jobs,notice,clearNotice:()=>notify(""),
     playing: playing.current,
     paused: !!playing.current && !!playback.current?.paused,
     pause: () => playback.current?.pause(),

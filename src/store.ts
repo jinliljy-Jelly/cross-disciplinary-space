@@ -1,3 +1,5 @@
+import { LIVE, DEMO_ONLY } from "./config";
+import { newMars } from "./teaching/mars";
 import { create } from "zustand";
 import { isStudent } from "./memberLibrary";
 import Dexie, { type Table } from "dexie";
@@ -11,8 +13,9 @@ import {
 import { presets } from "./themes";
 
 function marsProject(): Project {
+  if(!LIVE) return newMars();
   const themeConfig = presets["mars-dome"];
-  const project = createProject(themeConfig.name, "火星科研穹顶如何兼顾结构安全和自然采光？", true);
+  const project = createProject(themeConfig.name, "火星科研穹顶如何兼顾结构安全和自然采光？", false);
   return {
     ...project,
     themeChoice: "mars-dome",
@@ -32,7 +35,7 @@ class Database extends Dexie {
   projects!: Table<Project, string>;
   library!: Table<LibraryRecord, string>;
   constructor() {
-    super("spatial-collaboration");
+    super(LIVE ? "spatial-collaboration-public-v07" : "cds-offline-mars-v1");
     this.version(1).stores({ projects: "id" });
     // P6：协作记忆表（增量新表，旧 projects 数据不动）
     this.version(2).stores({
@@ -54,7 +57,8 @@ const deleted = new Set<string>();
 // 刷新可能打断最后一次 IndexedDB 事务。仅为仍在排队的写入保留同一标签页的快照。
 type Snapshot = Project & { savedAtMs?: number };
 const pending = new Map<string, Snapshot>();
-const recoveryKey = "spatial:pending-projects";
+const recoveryKey = LIVE ? "spatial:pending-projects" : "offline:pending-projects";
+const activeKey = LIVE ? "publicActiveProject" : "offlineActiveProject";
 if (typeof window !== "undefined")
   window.addEventListener("pagehide", () => {
     try {
@@ -172,12 +176,12 @@ export const useStore = create<State>((set, get) => ({
         await db.projects.bulkPut(projects);
       }
       const library = await db.library.toArray();
-      const last = localStorage.getItem("activeProject");
+      const last = localStorage.getItem(activeKey);
       set({
         projects,
         library,
         active: projects.find((p) => p.id === last)?.id ??
-          projects.find((p) => p.name === "制作机器狗")?.id ?? projects[0].id,
+          projects.find((p) => DEMO_ONLY ? p.name === "制作机器狗" : LIVE ? p.themeChoice==="mars-dome" : p.showStep!==undefined)?.id ?? projects[0].id,
         ready: true,
       });
     } catch {
@@ -197,7 +201,7 @@ export const useStore = create<State>((set, get) => ({
     if (p) persist(p, () => set({ error: "保存失败，请检查浏览器存储空间" }));
   },
   switchTo: (id) => {
-    localStorage.setItem("activeProject", id);
+    localStorage.setItem(activeKey, id);
     set({ active: id });
   },
   remove: async (id) => {
@@ -229,11 +233,11 @@ export const useStore = create<State>((set, get) => ({
       return;
     }
     set({ projects, active });
-    localStorage.setItem("activeProject", active);
+    localStorage.setItem(activeKey, active);
   },
   add: (p) => {
     set({ projects: [...get().projects, p], active: p.id });
-    localStorage.setItem("activeProject", p.id);
+    localStorage.setItem(activeKey, p.id);
     saving = saving
       .then(() => db.projects.put(p))
       .then(() => {})

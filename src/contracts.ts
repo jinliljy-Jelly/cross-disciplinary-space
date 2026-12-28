@@ -18,6 +18,10 @@ export interface Citation {
   confidence: string;
 }
 export interface Message {
+  scriptCue?:number;
+  teachingMode?:string;
+  stage?:string;
+  autoReply?:boolean;
   id: string;
   author: Member;
   text: string;
@@ -98,6 +102,7 @@ export interface DiscussionTopic extends DiscussionState {
   relations?: IdeaRelation[];
 }
 export interface Project extends DiscussionState {
+  showStep?:number;
   sceneSpec?: SceneSpec;
   coreModelUrl?: string;
   sceneDescription?: string;
