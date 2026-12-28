@@ -88,6 +88,8 @@ function Bubble({ p, member: m, index, d, ui }: BubbleProps) {
   const text = draft?.text ?? "";
   const active = d.turn?.memberId === id;
   const playing = d.playing?.author.id === id;
+  // 真人发言提交后让剧本继续，避免停在气泡上的指针一直阻塞导师接话。
+  const pauseOnHover = playing && (!d.playing?.scriptCue || d.playing.source === "agent");
   const explaining = active && d.turn?.kind === "explain";
   const micBusy = [...d.jobs.values()].some((j) => j.browserMic && j.phase === "recording");
   const mic = (label: string) => student && !DEMO_ONLY && !explaining && (
@@ -152,11 +154,11 @@ function Bubble({ p, member: m, index, d, ui }: BubbleProps) {
       data-reading={ui.hover === String(index) && priority === 1 ? ui.reading.cardProps["data-reading"] : undefined}
       onPointerEnter={(e) => {
         if (ui.hover === String(index)) ui.reading.cardProps.onPointerEnter();
-        if (playing && e.pointerType !== "touch") d.pause();
+        if (pauseOnHover && e.pointerType !== "touch") d.pause();
       }}
       onPointerLeave={() => {
         ui.reading.cardProps.onPointerLeave();
-        if (playing) d.resume();
+        if (pauseOnHover) d.resume();
       }}
       onFocus={(e) => {
         if (

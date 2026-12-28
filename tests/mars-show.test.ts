@@ -30,6 +30,16 @@ test("四幕的真人和智能体均对应公共屏成员，原稿可逐条匹�
  assert.match(minutes(history).next,/数字模型/);
  assert.equal(minutes([]).positions.length,0);
 });
+test("第七句真人语音只说运输问题也能进入聂老师的自动回合",()=>{
+ const p={...newMars(),showStep:6};
+ const voice={id:"transport",author:p.slots.find(m=>m?.id==="chen")!,kind:"statement" as const,source:"voice" as const};
+ const next=appendSpeech(p,{...voice,text:"这么大的结构怎么运输和建造？"},rows);
+ assert.equal(next.messages.at(-1)?.scriptCue,7);
+ assert.equal(next.showStep,7);
+ assert.equal(rows[next.showStep!].id,"zhou");
+ assert.ok(automaticCue(rows[next.showStep!]));
+ assert.equal(appendSpeech(p,{...voice,text:"试试麦克风"},rows).showStep,6);
+});
 test("改述、错人、离题和手动动画提示",()=>{
  assert.ok(matches(rows[0],"lin","我们从空间功能入手吧"));
  assert.ok(matches(rows[1],"chen","6个人在上面待6个月"));

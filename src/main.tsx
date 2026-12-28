@@ -129,19 +129,17 @@ function App() {
   const brainstorm = useBrainstorm(p, s.library, ui.reading, d.paused,step===undefined?undefined:{
     enabled:showIdeas,ideas,toggle:()=>setShowIdeas(v=>!v)
   });
-  const [detail,setDetail]=useState("");
-  const feature=!ui.reading.card && !records && !source ? ideas.find(i=>i.id===detail) : undefined;
+  // 发言是自动卡片唯一的时钟。暂停时保留，手动关闭只对本条消息生效。
+  const [dismissedMessage,setDismissedMessage]=useState<string>();
+  const playing=d.playing;
+  const frame=playing?.scriptCue && playing.id!==dismissedMessage && showIdeas
+    ? frames.find(f=>f.feature && f.at===playing.scriptCue) : undefined;
+  const feature=frame && !ui.reading.card && !records && !source
+    ? ideas.find(i=>i.id===frame.id) : undefined;
+  const dismissFeature=()=>setDismissedMessage(playing?.id);
   // 自动展开舷窗时复用手动详情的投影定位，不固定阅读状态。
   const windowPreview=feature?.id==="card/window" ? feature : undefined;
   const panelIdea=ui.reading.card?.idea ?? windowPreview;
-  useEffect(()=>{
-    const cue=d.playing?.scriptCue;
-    const frame=frames.find(f=>f.feature && f.at===cue);
-    if(!frame||!showIdeas)return;
-    setDetail(frame.id);
-    const timer=setTimeout(()=>setDetail(""),4000);
-    return ()=>{clearTimeout(timer);setDetail("")};
-  },[d.playing?.id,showIdeas]);
   const lastCue=useRef<number|undefined>(undefined);
   useEffect(()=>{
     if(!d.playing && lastCue.current===14 && step===14)ui.reading.pin("dog");
@@ -539,12 +537,12 @@ function App() {
       <Roles p={p} d={d} ui={ui} manage={p.showStep===undefined?setManage:()=>setError("预设对话使用固定成员。")} />
       {feature && !windowPreview && (
         <div className="source-dialog show-feature" data-left={p.slots.findIndex(m=>m?.id===feature.memberId)>=2}>
-          <IdeaPanel key={feature.id} panelRef={null} idea={feature} onClose={()=>setDetail("")} />
+          <IdeaPanel key={feature.id} panelRef={null} idea={feature} onClose={dismissFeature} />
         </div>
       )}
       {panelIdea && (
         <IdeaPanel key={panelIdea.id} panelRef={brainstorm.panelRef} idea={panelIdea}
-          onClose={windowPreview ? ()=>setDetail("") : ui.reading.close} />
+          onClose={windowPreview ? dismissFeature : ui.reading.close} />
       )}
       {ui.hover === "dog" && (
         <section
