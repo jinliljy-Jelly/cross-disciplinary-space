@@ -139,7 +139,6 @@ export function Room({
       stage.camera.near,
       stage.camera.far,
     );
-    const wideScene = !marsDome && latestSpec.current?.version === 2;
     camera.position.set(...stage.camera.position);
     camera.lookAt(...stage.camera.target);
     let renderer: T.WebGLRenderer;
@@ -162,7 +161,9 @@ export function Room({
     controls.dampingFactor = stage.controls.dampingFactor;
     controls.enablePan = false;
     controls.minDistance = stage.controls.minDistance;
-    controls.maxDistance = stage.controls.maxDistance;
+    controls.maxDistance = latestSpec.current?.plan?.world
+      ? MARS_DOME_STAGE.controls.maxDistance
+      : stage.controls.maxDistance;
     controls.minPolarAngle = stage.controls.minPolarAngle;
     controls.maxPolarAngle = stage.controls.maxPolarAngle;
     controls.update();
@@ -466,19 +467,37 @@ export function Room({
     }
     let composed: BuiltScene | undefined;
     let loadedModel = false;
-    let framedVersion = wideScene ? 2 : 1;
+    let highDetail = renderer.capabilities.maxTextureSize >= 16384 &&
+      navigator.hardwareConcurrency >= 8 && !window.matchMedia("(pointer: coarse)").matches;
+    const framing = (spec?: SceneSpec) => spec?.plan?.world ? "world" : spec?.version ?? 1;
+    let framedVersion = framing(latestSpec.current);
+    let sceneFailure = "";
     swapEnvironment.current = (spec) => {
       let candidate: BuiltScene | undefined;
       try {
-        if (spec) candidate = buildScene(spec);
+        const detail = highDetail ? "high" : "standard";
+        if (spec) candidate = buildScene(spec, detail);
+        candidate?.world?.mount(scene, renderer);
+        if (sceneFailure) onLoad("");
+        sceneFailure = "";
       } catch (e) {
-        onLoad("场景构建失败：" + (e as Error).message);
+        candidate?.dispose();
+        sceneFailure = "场景构建失败：" + (e as Error).message;
+        onLoad(sceneFailure);
         return;
       }
       composed?.dispose();
       composed = candidate;
       const overlay = composed?.spec.environment.basePreset === "mars-dome";
-      const nextVersion = spec?.version === 2 ? 2 : 1;
+      const nextVersion = framing(spec);
+      if (!marsDome) {
+        controls.maxDistance = composed?.world ? MARS_DOME_STAGE.controls.maxDistance : stage.controls.maxDistance;
+        camera.far = composed?.world ? MARS_DOME_STAGE.camera.far : stage.camera.far;
+        camera.updateProjectionMatrix();
+        renderer.shadowMap.type = composed?.world
+          ? (highDetail ? T.VSMShadowMap : T.PCFShadowMap)
+          : T.PCFSoftShadowMap;
+      }
       if (!marsDome && nextVersion !== framedVersion) {
         camera.position.set(...DISCUSSION_STAGE_DATA.camera.position);
         controls.target.set(...DISCUSSION_STAGE_DATA.camera.target);
@@ -514,14 +533,16 @@ export function Room({
         legacyEnvironment.visible = !composed;
         if (composed) {
           scene.add(composed.root);
-          scene.environment = null;
-          scene.background = new T.Color(composed.spec.environment.sky);
-          scene.fog = new T.Fog(
-            composed.spec.environment.sky,
-            composed.spec.environment.fogNear,
-            composed.spec.environment.fogFar,
-          );
-          renderer.toneMappingExposure = stage.exposure;
+          if (!composed.world) {
+            scene.environment = null;
+            scene.background = new T.Color(composed.spec.environment.sky);
+            scene.fog = new T.Fog(
+              composed.spec.environment.sky,
+              composed.spec.environment.fogNear,
+              composed.spec.environment.fogFar,
+            );
+            renderer.toneMappingExposure = stage.exposure;
+          }
           composed.core.visible = !loadedModel;
         } else {
           scene.environment = null;
@@ -598,7 +619,7 @@ export function Room({
       controller: BoneAvatar;
     }[] = [];
     const failures:string[]=[];
-    if(!preview)onLoad("正在加载人物…");
+    if(!preview && !sceneFailure)onLoad("正在加载人物…");
     Promise.all(
       slots.map(async (m, i) => {
         if (!m) return;
@@ -672,7 +693,7 @@ export function Room({
       if (!dead) {
         renderer.shadowMap.autoUpdate = false;
         renderer.shadowMap.needsUpdate = true;
-        onLoad(failures.length ? failures.join("、")+" 人物加载失败，可从姓名卡发言。" : "");
+        onLoad(sceneFailure || (failures.length ? failures.join("、")+" 人物加载失败，可从姓名卡发言。" : ""));
       }
     });
     for (let i = 0; i < 4; i++) {
@@ -801,7 +822,20 @@ export function Room({
         container.dataset.fps = String(fps);
         container.dataset.geometries = String(renderer.info.memory.geometries);
         lowFrames = fps < 27 ? lowFrames + 1 : 0;
-        if (lowFrames >= 2 && renderer.getPixelRatio() > 0.5) {
+        if (lowFrames >= 2 && composed?.world && highDetail) {
+          highDetail = false;
+          composed.world.reduce(renderer);
+          for (const light of composed.root.children) {
+            if (!(light instanceof T.DirectionalLight)) continue;
+            light.shadow.mapSize.set(1024, 1024);
+            light.shadow.mapPass?.dispose();
+            light.shadow.mapPass = null;
+          }
+          renderer.shadowMap.type = T.PCFShadowMap;
+          renderer.shadowMap.needsUpdate = true;
+          container.dataset.quality = "standard";
+          lowFrames = 0;
+        } else if (lowFrames >= 2 && renderer.getPixelRatio() > 0.5) {
           renderer.setPixelRatio(
             Math.max(0.5, renderer.getPixelRatio() * 0.75),
           );
@@ -843,6 +877,7 @@ export function Room({
       }
       if (tail) tail.rotation.z = Math.sin(elapsed * 3) * 0.15;
       controls.update();
+      composed?.world?.update(elapsed, camera.position.distanceTo(controls.target));
       if (composed?.updateCutaway(camera.position))
         renderer.shadowMap.needsUpdate = true;
       if (backWall)

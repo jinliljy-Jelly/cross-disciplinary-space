@@ -2,6 +2,7 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import {
   geometrySchema,
+  SceneObjectError,
   type GeometrySpec,
   type SceneSpec,
   type TerrainSpec,
@@ -216,7 +217,8 @@ export function expandInstances(spec: SceneSpec): ExpandedInstance[] {
     const segments =
       points?.slice(1).map((p, i) => p.distanceTo(points[i])) || [];
     const total = segments.reduce((a, b) => a + b, 0);
-    if (d.type === "path" && total < 0.001) throw Error("分布路径长度为零");
+    if (d.type === "path" && total < 0.001)
+      throw new SceneObjectError("distributions", d.id, "分布路径长度为零");
     const tries = d.type === "scatter" ? d.count * 200 : d.count;
     for (
       let attempt = 0;
@@ -287,7 +289,7 @@ export function expandInstances(spec: SceneSpec): ExpandedInstance[] {
       });
     }
     if (accepted.length < d.count)
-      throw Error("分布 " + d.id + " 无法满足数量与间距，请缩减数量或扩大范围");
+      throw new SceneObjectError("distributions", d.id, "无法满足数量与间距，请缩减数量或扩大范围");
   }
   const overrides = new Map(spec.layoutOverrides.map((o) => [o.id, o]));
   if (

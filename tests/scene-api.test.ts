@@ -4,6 +4,7 @@ import Fastify from "fastify";
 import { request as httpRequest } from "node:http";
 import { registerSceneCompose } from "../server/sceneCompose";
 import { exampleSceneV2, examplePlan } from "../src/scene/examplesV2";
+import type { SceneSpec } from "../src/scene/spec";
 const payload = {
   name: "展馆",
   topic: "展陈",
@@ -12,6 +13,12 @@ const payload = {
   requestId: "r1",
   projectId: "p1",
 };
+const museumPlan = () => ({
+  ...examplePlan("museum"),
+  requirements: [
+    { name: "展品", definition: "exhibit", role: "core", count: 1, required: true },
+  ],
+});
 test("two-stage compose enforces shared repair budget, streaming, cancellation and no Tripo", async (t) => {
   const original = globalThis.fetch,
     old = process.env.AI_API_KEY;
@@ -46,24 +53,25 @@ test("two-stage compose enforces shared repair budget, streaming, cancellation a
       usage: { prompt_tokens: 10, completion_tokens: 20 },
     });
   }) as typeof fetch;
-  const send = async (stream = false) => {
+  let client = 0;
+  const send = async (stream = false, description = payload.description) => {
     calls = 0;
     return app.inject({
       method: "POST",
       url: "/api/v1/ai/scene-compose",
-      payload,
+      payload: { ...payload, description },
       headers: {
         "x-test": "yes",
         ...(stream ? { accept: "application/x-ndjson" } : {}),
       },
-      remoteAddress: "127.0.0." + Math.floor(Math.random() * 200 + 1),
+      remoteAddress: `127.0.0.${++client}`,
     });
   };
   try {
     await t.test(
       "valid planning and modeling returns persisted plan and actual usage",
       async () => {
-        queue = [examplePlan("museum"), exampleSceneV2("museum")];
+        queue = [museumPlan(), exampleSceneV2("museum")];
         const r = await send();
         assert.equal(r.statusCode, 200, r.body);
         const data = r.json();
@@ -71,6 +79,7 @@ test("two-stage compose enforces shared repair budget, streaming, cancellation a
         assert.equal(data.spec.version, 2);
         assert.equal(data.spec.seed, 8);
         assert.deepEqual(data.plan, data.spec.plan);
+        assert.ok(!("requirements" in data.spec.plan));
         assert.equal(data.metrics.calls, 2);
         assert.equal(data.metrics.promptTokens, 20);
         assert.equal(data.metrics.completionTokens, 40);
@@ -78,21 +87,63 @@ test("two-stage compose enforces shared repair budget, streaming, cancellation a
       },
     );
     await t.test("bad plan gets one repair before modeling", async () => {
-      queue = [{}, examplePlan("museum"), exampleSceneV2("museum")];
+      queue = [{}, museumPlan(), exampleSceneV2("museum")];
       const r = await send();
       assert.equal(r.statusCode, 200, r.body);
       assert.equal(calls, 3);
     });
     await t.test("bad geometry repairs modeling only", async () => {
-      const invalid = structuredClone(exampleSceneV2("museum"));
+      const invalid = exampleSceneV2("museum");
+      const corrected = { ...invalid.instances[0] };
       invalid.instances[0].definition = "missing";
-      queue = [examplePlan("museum"), invalid, exampleSceneV2("museum")];
+      queue = [museumPlan(), invalid, { instances: [corrected] }];
       const r = await send();
       assert.equal(r.statusCode, 200, r.body);
       assert.equal(calls, 3);
+      const { spec } = r.json();
+      assert.equal(spec.instances[0].definition, corrected.definition);
+      assert.deepEqual(spec.definitions, invalid.definitions);
+      assert.deepEqual(spec.instances.slice(1), invalid.instances.slice(1));
+    });
+    await t.test("glass alias and omitted tabletop instance are repaired locally", async () => {
+      const model = exampleSceneV2("museum");
+      model.instances = model.instances.filter((i) => i.role !== "core");
+      const glass = { ...model.materials[1], glass: true, opacity: 0.35, ior: 1.45 };
+      model.materials[1] = glass;
+      queue = [museumPlan(), model];
+      const r = await send();
+      assert.equal(r.statusCode, 200, r.body);
+      assert.equal(calls, 2);
+      const { spec }: { spec: SceneSpec } = r.json();
+      assert.equal(spec.materials[1].finish, "glass");
+      assert.equal(spec.materials[1].opacity, 0.35);
+      assert.ok(!("glass" in spec.materials[1]));
+      assert.deepEqual(
+        spec.instances.filter((i) => i.role === "core").map((i) => i.definition),
+        ["exhibit"],
+      );
+    });
+    await t.test("an unrelated repair cannot replace a safe preview missing a walkway", async () => {
+      const plan = museumPlan();
+      plan.requirements.push({
+        name: "木栈桥",
+        definition: "walkway",
+        role: "environment",
+        count: 1,
+        required: false,
+      });
+      const model = exampleSceneV2("museum");
+      const unrelated = { ...model.instances[0], definition: "plinth" };
+      queue = [plan, model, { instances: [unrelated] }];
+      const r = await send(false, "开放展台与雕塑，配一座木栈桥");
+      assert.equal(r.statusCode, 200, r.body);
+      assert.equal(calls, 3);
+      const { spec, diagnostics } = r.json();
+      assert.deepEqual(spec.instances, model.instances);
+      assert.ok(diagnostics.some((d: { kind: string }) => d.kind === "missing"));
     });
     await t.test("repair allowance shared across phases", async () => {
-      queue = [{}, examplePlan("museum"), {}];
+      queue = [{}, museumPlan(), {}];
       const r = await send();
       assert.equal(r.statusCode, 422);
       assert.equal(calls, 3);
@@ -100,7 +151,7 @@ test("two-stage compose enforces shared repair budget, streaming, cancellation a
     await t.test(
       "NDJSON reports real ordered phases and a bound result",
       async () => {
-        queue = [examplePlan("museum"), exampleSceneV2("museum")];
+        queue = [museumPlan(), exampleSceneV2("museum")];
         const r = await send(true);
         const events = r.body
           .trim()

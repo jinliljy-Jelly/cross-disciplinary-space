@@ -40,9 +40,9 @@ try {
         contentType: "application/x-ndjson",
         body:
           [
-            { type: "progress", stage: "planning", requestId: input.requestId },
-            { type: "progress", stage: "modeling", requestId: input.requestId },
-            { type: "progress", stage: "checking", requestId: input.requestId },
+            ...["planning", "modeling", "checking"].map((stage) => ({
+              type: "progress", stage, requestId: input.requestId, projectId: input.projectId,
+            })),
             {
               type: "result",
               spec: exampleScene(calls === 1 ? "museum" : "garden", input.seed),
@@ -71,7 +71,8 @@ try {
   await page.locator(".modal input").fill("博物馆组合测试");
   await page.locator(".modal textarea").fill("怎样组织展陈？");
   await page.getByRole("radio", { name: /结合项目内容创建场景/ }).click();
-  await page.getByRole("button", { name: "生成并预览", exact: true }).click();
+  await expect(page.locator(".mode select")).toHaveValue("offline");
+  await page.getByRole("button", { name: "AI 生成并预览", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "确认并创建项目" }),
   ).toBeEnabled({ timeout: 15000 });
@@ -84,7 +85,7 @@ try {
   await page.screenshot({
     path: "artifacts/scene-calibration/preview-museum.png",
   });
-  await page.getByRole("button", { name: "整体重新生成" }).click();
+  await page.getByRole("button", { name: "AI 重新生成" }).click();
   await expect(page.locator(".composer-head h2")).toHaveText("生态交流庭院");
   await page.getByRole("button", { name: "确认并创建项目" }).click();
   await expect(page.locator(".project-control")).toContainText(
@@ -113,20 +114,26 @@ try {
     .filter({ hasText: "博物馆组合测试" })
     .click({ button: "right" });
   await page.getByRole("menuitem", { name: "编辑项目", exact: true }).click();
-  await page.getByRole("button", { name: "生成并预览", exact: true }).click();
+  await page.getByRole("button", { name: "预览已保存场景" }).click();
   await expect(page.locator(".composer-head h2")).toHaveText("生态交流庭院");
   assert.equal(calls, 2);
   behavior = "fail";
-  await page.getByRole("button", { name: "整体重新生成" }).click();
+  await page.getByRole("button", { name: "AI 重新生成" }).click();
   await expect(page.getByRole("alert")).toContainText("测试：候选场景校验失败");
   await expect(page.locator(".composer-head h2")).toHaveText("生态交流庭院");
   behavior = "delay";
-  await page.getByRole("button", { name: "整体重新生成" }).click();
+  await page.getByRole("button", { name: "AI 重新生成" }).click();
   await page.getByRole("button", { name: "取消生成", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("已取消");
   await expect(
     page.getByRole("button", { name: "应用场景", exact: true }),
   ).toBeEnabled();
+  await page.getByRole("button", { name: "返回修改" }).click();
+  behavior = "fail";
+  await page.getByLabel("场景描述", { exact: true }).fill("海底研究中心");
+  await page.getByRole("button", { name: "AI 生成并预览" }).click();
+  await expect(page.getByRole("alert")).toContainText("测试：候选场景校验失败");
+  await expect(page.getByRole("button", { name: "应用场景" })).toBeDisabled();
   await page.getByRole("button", { name: "返回修改" }).click();
   await page.getByRole("button", { name: "取消", exact: true }).click();
   await expect(page.locator("main>.room")).toHaveAttribute(
@@ -141,7 +148,7 @@ try {
   await page.locator(".modal input").fill("生态庭院");
   await page.locator(".modal textarea").fill("如何交流");
   await page.getByRole("radio", { name: /结合项目内容创建场景/ }).click();
-  await page.getByRole("button", { name: "生成并预览", exact: true }).click();
+  await page.getByRole("button", { name: "预览离线示例" }).click();
   await expect(page.locator(".composer-info")).toContainText("离线演示");
   assert.equal(calls, 2);
   assert.equal(tripoPosts, 0);
