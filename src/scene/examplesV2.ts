@@ -1,4 +1,5 @@
 import { parseScene, planSchema, type ScenePlan, type SceneSpec } from "./spec";
+import { deepSeaPlan, deepSeaStation } from "./deepSeaStation";
 import { exampleScene } from "./examples";
 import { fitSceneLayout } from "./builder";
 export type ExampleKind =
@@ -11,6 +12,7 @@ export type ExampleKind =
   | "underwater"
   | "rooftop";
 export function examplePlan(kind: ExampleKind): ScenePlan {
+  if (kind === "underwater") return deepSeaPlan();
   return planSchema.parse({
     version: 1,
     title: {
@@ -20,7 +22,6 @@ export function examplePlan(kind: ExampleKind): ScenePlan {
       garden: "生态庭院",
       temple: "山间寺庙",
       treehouse: "雨林树屋",
-      underwater: "海底研究中心",
       rooftop: "未来城市天台",
     }[kind],
     ...(kind === "mars-dome" ? { basePreset: "mars-dome" as const } : {}),
@@ -84,6 +85,7 @@ const mesh = (
 });
 const group = (...children: any[]) => ({ kind: "group", children });
 export function exampleSceneV2(kind: ExampleKind, seed = 1): SceneSpec {
+  if (kind === "underwater") return deepSeaStation(seed);
   if (kind === "mars-dome") {
     const plan = examplePlan("mars-dome");
     const base: any = {
@@ -232,20 +234,10 @@ export function exampleSceneV2(kind: ExampleKind, seed = 1): SceneSpec {
     seed,
     plan,
     environment: {
-      sky:
-        kind === "underwater"
-          ? "#32677b"
-          : kind === "treehouse"
-            ? "#c8dec7"
-            : "#e2d9d1",
-      ground:
-        kind === "underwater"
-          ? "#779e9d"
-          : kind === "treehouse"
-            ? "#8f9f72"
-            : "#c7c1af",
+      sky: kind === "treehouse" ? "#c8dec7" : "#e2d9d1",
+      ground: kind === "treehouse" ? "#8f9f72" : "#c7c1af",
       groundSize: [28, 28],
-      ...(kind === "treehouse" || kind === "underwater"
+      ...(kind === "treehouse"
         ? {
             terrain: {
               amplitude: 0.3,
@@ -486,80 +478,6 @@ export function exampleSceneV2(kind: ExampleKind, seed = 1): SceneSpec {
       ),
     );
     add("walkway", "walkway", [6, 0, -4]);
-  } else if (kind === "underwater") {
-    def(
-      "station",
-      group(
-        mesh(
-          "cylinder",
-          "light",
-          { radius: 1.8, topRadius: 1.8, height: 5 },
-          [0, 2.2, 0],
-          [0, 0, 90],
-        ),
-        mesh(
-          "torus",
-          "accent",
-          { radius: 1.75, tube: 0.15 },
-          [-2.4, 2.2, 0],
-          [0, 90, 0],
-        ),
-        mesh(
-          "sphere",
-          "accent",
-          { radius: 1.35, thetaLength: 90 },
-          [2.4, 2.2, 0],
-          [0, 0, -90],
-        ),
-        mesh("torus", "dark", { radius: 0.55, tube: 0.1 }, [0.5, 2.2, 1.76]),
-      ),
-    );
-    add("station", "station", [-2, 0, -8], [0, 10, 0], [1, 1, 1], true);
-    def(
-      "pipe",
-      mesh("tube", "accent", {
-        radius: 0.28,
-        path: [
-          [0, 0.3, 0],
-          [0, 2, 0],
-          [0, 3.5, -1],
-          [0, 3.5, -4],
-          [0, 2, -5],
-        ],
-      }),
-    );
-    add("pipe", "pipe", [6, 0, -3]);
-    def(
-      "coral",
-      group(
-        mesh("tube", "accent", {
-          radius: 0.12,
-          path: [
-            [0, 0, 0],
-            [0, 0.8, 0],
-            [0.4, 1.4, 0.1],
-          ],
-        }),
-        mesh("tube", "glow", {
-          radius: 0.1,
-          path: [
-            [0, 0.6, 0],
-            [-0.4, 1, 0],
-            [-0.5, 1.3, 0],
-          ],
-        }),
-      ),
-    );
-    base.distributions.push({
-      id: "corals",
-      definition: "coral",
-      type: "scatter",
-      count: 12,
-      area: [8, -10, 12, 3],
-      minDistance: 0.8,
-      scaleRange: [0.6, 1.4],
-      seed,
-    });
   } else {
     def(
       "tower",

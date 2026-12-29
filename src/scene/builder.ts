@@ -1,5 +1,5 @@
 import * as T from "three";
-import { parseScene, type SceneSpec, type SceneNode } from "./spec";
+import { parseScene, SceneObjectError, type SceneSpec, type SceneNode } from "./spec";
 import {
   makeGeometry,
   makeTerrain,
@@ -8,6 +8,10 @@ import {
 } from "./procedural";
 import { makeHeightField } from "./marsDome/environment";
 import { DISCUSSION_STAGE_DATA } from "./marsDome/stage";
+import { buildWorld } from "./world";
+import { insideShell, footprint } from "./world/architecture";
+import { worldHeight } from "./world/landscape";
+import { SurfaceLibrary } from "./world/surfaces";
 export { makeGeometry, expandInstances, terrainHeight } from "./procedural";
 const marsHeightAt = makeHeightField();
 // 保护区与视线目标全部来自 DISCUSSION_STAGE_DATA 唯一数据源。
@@ -25,7 +29,7 @@ export const avatarTargets = DISCUSSION_STAGE_DATA.seats.flatMap((s) => {
     [x + 0.2, y + 0.25, z],
   ].map((p) => new T.Vector3(...(p as [number, number, number])));
 });
-// 全场景共用同一舞台机位；far 差异仅由预设决定（教室 80 / 火星 6000）。
+// 全场景共用同一舞台机位，火星和全景环境使用更长的远裁剪距离。
 const stageCamera = new T.Vector3(...DISCUSSION_STAGE_DATA.camera.position);
 const makeCompositionCamera = (far: number) => {
   const cam = new T.PerspectiveCamera(
@@ -42,7 +46,7 @@ const makeCompositionCamera = (far: number) => {
 const compositionCamera = makeCompositionCamera(80);
 const marsCompositionCamera = makeCompositionCamera(6000);
 function viewConfig(spec: SceneSpec) {
-  return spec.environment.basePreset === "mars-dome"
+  return spec.environment.basePreset === "mars-dome" || spec.plan?.world
     ? {
         camera: stageCamera,
         targets: avatarTargets,
@@ -85,15 +89,24 @@ function transform(
 }
 function nodeObject(
   n: SceneNode,
+  definition: string,
   geometry: (g: any) => T.BufferGeometry,
   mats: Map<string, T.Material>,
 ): T.Object3D {
-  const o =
-    n.kind === "group"
-      ? new T.Group()
-      : new T.Mesh(geometry(n.geometry), mats.get(n.material));
-  if (n.kind === "group")
-    n.children.forEach((c) => o.add(nodeObject(c, geometry, mats)));
+  let o: T.Group | T.Mesh;
+  if (n.kind === "group") {
+    const group = new T.Group();
+    for (const child of n.children)
+      group.add(nodeObject(child, definition, geometry, mats));
+    o = group;
+  } else {
+    try {
+      o = new T.Mesh(geometry(n.geometry), mats.get(n.material));
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      throw new SceneObjectError("definitions", definition, error.message);
+    }
+  }
   transform(o, n);
   return o;
 }
@@ -111,7 +124,22 @@ function leafBounds(item: T.Object3D): { mesh: T.Mesh; box: T.Box3 }[] {
   });
   return leaves;
 }
-function within(b: T.Box3, width: number, depth: number) {
+function within(b: T.Box3, spec: SceneSpec, exterior?: boolean) {
+  const [width, depth] = spec.environment.groundSize;
+  const shell = spec.plan?.architecture;
+  if (exterior) {
+    const nearest = b.clampPoint(new T.Vector3(), new T.Vector3());
+    const clearance = shell
+      ? footprint(shell, nearest.x, nearest.z) - shell.radius
+      : Math.hypot(nearest.x, nearest.z) - 18;
+    return (
+      clearance > 0.5 &&
+      b.min.y >= -9 &&
+      b.max.y <= 25 &&
+      Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z) <= 56
+    );
+  }
+  if (shell && !insideShell(shell, b)) return false;
   return (
     b.min.x >= -width / 2 - 0.001 &&
     b.max.x <= width / 2 + 0.001 &&
@@ -123,15 +151,20 @@ function within(b: T.Box3, width: number, depth: number) {
 }
 export interface BuiltScene {
   root: T.Group;
+  instances: ReturnType<typeof expandInstances>;
   core: T.Group;
   spec: SceneSpec;
   triangles: number;
   meshCount: number;
+  world?: ReturnType<typeof buildWorld>;
   warnings: string[];
   updateCutaway: (camera: T.Vector3) => boolean;
   dispose: () => void;
 }
-export function buildScene(input: unknown): BuiltScene {
+export function buildScene(
+  input: unknown,
+  detail: "none" | "standard" | "high" = "none",
+): BuiltScene {
   const spec = parseScene(input);
   if (spec.materials.length > 31) throw Error("材质总数超过32（包含地面）");
   const basePreset = spec.environment.basePreset;
@@ -144,6 +177,8 @@ export function buildScene(input: unknown): BuiltScene {
   const geometries = new Map<string, T.BufferGeometry>(),
     mats = new Map<string, T.Material>();
   const extraMaterials: T.Material[] = [];
+  const surfaces = new SurfaceLibrary(detail);
+  let world: ReturnType<typeof buildWorld> | undefined;
   let disposed = false;
   const dispose = () => {
     if (disposed) return;
@@ -154,21 +189,25 @@ export function buildScene(input: unknown): BuiltScene {
       if (o instanceof T.InstancedMesh) o.dispose();
     });
     geometries.forEach((g) => g.dispose());
+    world?.dispose();
+    surfaces.dispose();
     mats.forEach((m) => m.dispose());
     extraMaterials.forEach((m) => m.dispose());
   };
   try {
-    for (const m of spec.materials)
-      mats.set(
-        m.id,
-        new T.MeshStandardMaterial({
-          color: m.color,
-          roughness: m.roughness,
-          metalness: m.metalness,
-          emissive: m.emissive,
-          side: T.DoubleSide,
-        }),
-      );
+    for (const m of spec.materials) mats.set(m.id, surfaces.make(m));
+    if (spec.plan?.world) {
+      world = buildWorld(spec, surfaces, detail !== "standard");
+      root.add(world.root);
+      if (
+        world.triangles > 100000 ||
+        world.instances > 4096 ||
+        world.meshes > 128
+      )
+        throw Error("环境超过程序化建筑或地形预算");
+      if (world.materials + mats.size > 32)
+        throw Error("场景材质过多，请减少道具材质");
+    }
     const geometry = (g: any) => {
       const key = JSON.stringify(g);
       if (!geometries.has(key)) geometries.set(key, makeGeometry(g));
@@ -180,17 +219,21 @@ export function buildScene(input: unknown): BuiltScene {
       { geo: T.BufferGeometry; mat: T.Material; matrices: T.Matrix4[] }
     >();
     const cutaways: { mesh: T.Mesh; box: T.Box3 }[] = [];
+    const lastCutawayCamera = new T.Vector3(Infinity, Infinity, Infinity);
     const [width, depth] = spec.environment.groundSize;
     let meshCount = 0,
-      triangles = spec.environment.terrain
-        ? 48 * 48 * 2
-        : basePreset
-          ? 0
-          : 2;
-    for (const i of expandInstances(spec)) {
+      triangles = world
+        ? world.triangles
+        : spec.environment.terrain
+          ? 48 * 48 * 2
+          : basePreset
+            ? 0
+            : 2;
+    const instances = expandInstances(spec);
+    for (const i of instances) {
       const item = new T.Group();
       item.name = i.id;
-      item.add(nodeObject(defs.get(i.definition)!, geometry, mats));
+      item.add(nodeObject(defs.get(i.definition)!, i.definition, geometry, mats));
       transform(item, i);
       const leaves = leafBounds(item);
       for (const leaf of leaves) {
@@ -217,7 +260,7 @@ export function buildScene(input: unknown): BuiltScene {
         holder.traverse((o) => {
           if (o instanceof T.Mesh) {
             o.userData.generated = true;
-            o.castShadow = true;
+            o.castShadow = !(o.material as T.Material).transparent;
             o.receiveShadow = true;
           }
         });
@@ -225,23 +268,23 @@ export function buildScene(input: unknown): BuiltScene {
         continue;
       }
       for (const { mesh, box } of leaves) {
-        if (!within(box, width, depth))
-          throw Error("物体 " + i.id + " 超出场景边界");
+        if (!within(box, spec, i.exterior))
+          throw new SceneObjectError("instances", i.id, "超出场景边界");
         // V1 preserves the existing whole-object protection behavior.
         const checked =
           spec.version === 1 ? new T.Box3().setFromObject(item) : box;
         if (checked.intersectsBox(protectedBox))
-          throw Error("物体 " + i.id + " 侵入人物或讨论桌保护区");
+          throw new SceneObjectError("instances", i.id, "侵入人物或讨论桌保护区");
         if (
           spec.version === 2 &&
           box.max.y > 0.3 &&
           blocksView(box, view.camera, view.targets)
         )
-          throw Error("物体 " + i.id + " 遮挡默认视角人物");
-        if (i.cutaway && box.max.y > 1.2) {
+          throw new SceneObjectError("instances", i.id, "遮挡默认视角人物");
+        if ((i.cutaway || i.exterior) && box.max.y > 1.2) {
           const visible = new T.Mesh(mesh.geometry, mesh.material);
           visible.applyMatrix4(mesh.matrixWorld);
-          visible.castShadow = true;
+          visible.castShadow = !(mesh.material as T.Material).transparent;
           visible.receiveShadow = true;
           root.add(visible);
           cutaways.push({ mesh: visible, box });
@@ -261,27 +304,29 @@ export function buildScene(input: unknown): BuiltScene {
     for (const b of batches.values()) {
       const m = new T.InstancedMesh(b.geo, b.mat, b.matrices.length);
       b.matrices.forEach((v, i) => m.setMatrixAt(i, v));
-      m.castShadow = true;
+      m.castShadow = !b.mat.transparent;
       m.receiveShadow = true;
       m.computeBoundingSphere();
       root.add(m);
     }
     if (!basePreset) {
-      const ground = makeTerrain(spec);
-      geometries.set("__ground", ground);
-      ground.computeBoundingBox();
-      if (ground.boundingBox!.min.y < -3.5 || ground.boundingBox!.max.y > 9)
-        throw Error("地形高度超出边界");
-      const groundMat = new T.MeshStandardMaterial({
-        color: spec.environment.ground,
-        roughness: 0.9,
-        side: T.DoubleSide,
-      });
-      extraMaterials.push(groundMat);
-      const floor = new T.Mesh(ground, groundMat);
-      floor.position.y = spec.environment.terrain ? 0 : -0.01;
-      floor.receiveShadow = true;
-      root.add(floor);
+      if (!world) {
+        const ground = makeTerrain(spec);
+        geometries.set("__ground", ground);
+        ground.computeBoundingBox();
+        if (ground.boundingBox!.min.y < -3.5 || ground.boundingBox!.max.y > 9)
+          throw Error("地形高度超出边界");
+        const groundMat = new T.MeshStandardMaterial({
+          color: spec.environment.ground,
+          roughness: 0.9,
+          side: T.DoubleSide,
+        });
+        extraMaterials.push(groundMat);
+        const floor = new T.Mesh(ground, groundMat);
+        floor.position.y = spec.environment.terrain ? 0 : -0.01;
+        floor.receiveShadow = true;
+        root.add(floor);
+      }
       root.add(
         new T.HemisphereLight(
           0xffffff,
@@ -294,15 +339,22 @@ export function buildScene(input: unknown): BuiltScene {
         spec.lighting.sunIntensity,
       );
       sun.position.fromArray(spec.lighting.sunPosition);
+      if (world) {
+        if (!sun.position.lengthSq()) sun.position.set(-4, 9, 5);
+        sun.position.setLength(34);
+        sun.shadow.radius = 3;
+        sun.shadow.blurSamples = 8;
+      }
       sun.castShadow = true;
-      sun.shadow.mapSize.set(2048, 2048);
+      const shadowSize = world && detail === "standard" ? 1024 : 2048;
+      sun.shadow.mapSize.set(shadowSize, shadowSize);
       sun.shadow.bias = -0.0005;
       sun.shadow.normalBias = 0.045;
       Object.assign(sun.shadow.camera, {
-        left: -width / 2,
-        right: width / 2,
-        top: depth / 2,
-        bottom: -depth / 2,
+        left: world ? -19 : -width / 2,
+        right: world ? 19 : width / 2,
+        top: world ? 19 : depth / 2,
+        bottom: world ? -19 : -depth / 2,
         near: 0.1,
         far: 65,
       });
@@ -316,12 +368,16 @@ export function buildScene(input: unknown): BuiltScene {
     return {
       root,
       core,
+      instances,
       spec,
       meshCount,
       triangles,
+      world,
       warnings: [],
       dispose,
       updateCutaway(camera) {
+        if (camera.distanceToSquared(lastCutawayCamera) < 1e-6) return false;
+        lastCutawayCamera.copy(camera);
         let changed = false;
         for (const c of cutaways) {
           const visible = !blocksView(c.box, camera, view.targets);
@@ -361,23 +417,21 @@ export function fitSceneLayout(input: unknown): {
     for (const i of expandInstances(spec)) {
       if (i.role === "core") continue;
       const item = new T.Group();
-      item.add(nodeObject(defs.get(i.definition)!, geometry, mats));
+      item.add(nodeObject(defs.get(i.definition)!, i.definition, geometry, mats));
       transform(item, i);
       let leaves = leafBounds(item),
         bounds = new T.Box3().setFromObject(item),
         size = bounds.getSize(new T.Vector3());
       const factor = Math.min(
         1,
-        (width - 0.2) / size.x,
-        (depth - 0.2) / size.z,
-        8.8 / size.y,
+        (i.exterior ? 22 : width - 0.2) / size.x,
+        (i.exterior ? 22 : depth - 0.2) / size.z,
+        (i.exterior ? 18 : 8.8) / size.y,
       );
       if (factor < 1) {
         if (spec.version === 1 || factor < 0.35)
-          throw Error(
-            "物体 " +
-              i.id +
-              " 尺寸过大：" +
+          throw new SceneObjectError(
+            "instances", i.id, "尺寸过大：" +
               size
                 .toArray()
                 .map((v) => v.toFixed(1))
@@ -431,25 +485,31 @@ export function fitSceneLayout(input: unknown): {
           : bounds.max.z > depth / 2 - 0.02
             ? depth / 2 - 0.02 - bounds.max.z
             : 0;
-      const base = new T.Vector3(dx, dy, dz);
+      const base = i.exterior
+        ? new T.Vector3(
+            0,
+            worldHeight(spec, i.position[0], i.position[2]) - bounds.min.y,
+            0,
+          )
+        : new T.Vector3(dx, dy, dz);
       const valid = (shift: T.Vector3) => {
         const boxes = spec.version === 1 ? [bounds] : leaves.map((l) => l.box);
         return boxes.every((b) => {
           const moved = b.clone().translate(shift);
           return (
-            within(moved, width, depth) &&
+            within(moved, spec, i.exterior) &&
             !moved.intersectsBox(protectedBox) &&
             !(
               spec.version === 2 &&
               moved.max.y > 0.3 &&
               (blocksView(moved, view.camera, view.targets) ||
-                !centerInView(moved, view.viewCamera))
+                (!spec.plan?.world && !centerInView(moved, view.viewCamera)))
             )
           );
         });
       };
       let chosen: T.Vector3 | undefined = valid(base) ? base : undefined;
-      if (!chosen) {
+      if (!chosen && !i.exterior) {
         const candidates = [
           new T.Vector3(-4.3 - bounds.max.x, dy, dz),
           new T.Vector3(4.3 - bounds.min.x, dy, dz),
@@ -462,13 +522,17 @@ export function fitSceneLayout(input: unknown): {
             base.clone().add(new T.Vector3(-r, 0, 0)),
             base.clone().add(new T.Vector3(r, 0, 0)),
           );
+        if (spec.plan?.world) {
+          for (let r = 0.5; r <= 18; r += 0.5)
+            candidates.push(base.clone().add(new T.Vector3(0, 0, r)));
+        }
         chosen = candidates
           .filter(valid)
           .sort((a, b) => a.lengthSq() - b.lengthSq())[0];
       }
       if (!chosen)
-        throw Error("物体 " + i.id + " 无法避让讨论区或人物视线，请调整设计");
-      if (chosen.length() > 0.01) {
+        throw new SceneObjectError("instances", i.id, "无法避让讨论区或人物视线，请调整设计");
+      if (chosen.length() > (spec.plan?.world ? 0.0001 : 0.01)) {
         const position = new T.Vector3(...i.position).add(chosen).toArray() as [
           number,
           number,

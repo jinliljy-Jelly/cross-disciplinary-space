@@ -64,7 +64,15 @@ function App() {
   } | null>(null);
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>("classroom");
   const [generating, setGenerating] = useState(false);
-  const [composing, setComposing] = useState(false);
+  const [composing, setComposing] = useState<{
+    offline: boolean;
+    initial?: SceneSpec;
+    name: string;
+    topic: string;
+    description: string;
+    projectId?: string;
+    minimized: boolean;
+  } | null>(null);
   const [sceneError, setSceneError] = useState("");
   const [sceneDescription, setSceneDescription] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -103,10 +111,42 @@ function App() {
     "”，突出相关的核心展示物、环境氛围与配色。"
   ).slice(0, 600);
   const descriptionText = sceneDescription ?? suggestedDescription;
+  const editingProject = editingId
+    ? s.projects.find((x) => x.id === editingId)
+    : undefined;
+  const savedScene =
+    editingProject?.sceneSpec &&
+    name.trim() === editingProject.name.trim() &&
+    topic.trim() === projectTopics(editingProject)[0].title.trim() &&
+    descriptionText.trim() ===
+      (editingProject.sceneDescription ?? suggestedDescription).trim()
+      ? editingProject.sceneSpec
+      : undefined;
+  const missingInput =
+    !name.trim() ||
+    !topic.trim() ||
+    (themeChoice === "generated" && !descriptionText.trim());
+  function startScene(offline: boolean) {
+    setComposing({
+      offline,
+      initial: offline ? undefined : savedScene,
+      name: name.trim(),
+      topic: topic.trim(),
+      description: descriptionText.trim(),
+      projectId: editingId ?? undefined,
+      minimized: false,
+    });
+  }
+  function minimizeScene(minimized: boolean) {
+    setMenu(false);
+    setProjectMenu(null);
+    setTopicMenu(false);
+    setComposing((current) => current && { ...current, minimized });
+  }
   const d = useDiscussion(p, mode, loading.startsWith("正在"));
   const activeId = d.playing?.author.id ?? d.turn?.memberId;
   const ui = useStageUI(p, p?.slots.findIndex((m) => m?.id === activeId) ?? -1,
-    !!(create || composing || newTopic || projectAction || manage !== null || menu || topicMenu || projectMenu));
+    !!((create && !composing?.minimized) || newTopic || projectAction || manage !== null || menu || topicMenu || projectMenu));
   const records = ui.reading.drawer === "records";
   const brainstorm = useBrainstorm(p, s.library, ui.reading, d.paused);
   const meeting = useMeeting(p, mode);
@@ -200,7 +240,7 @@ function App() {
         theme={p.themeConfig || presets.classroom}
         themeChoice={p.themeChoice}
         sceneSpec={p.sceneSpec}
-        paused={composing}
+        paused={!!composing && !composing.minimized}
         modelUrl={
           DEMO_ONLY || p.themeChoice === "mars-dome" || marsDomeBase
             ? undefined
@@ -348,6 +388,7 @@ function App() {
           <small>我的项目</small>
           <button
             onClick={() => {
+              if (composing) return minimizeScene(false);
               setSceneDescription(null);
               setThemeChoice("classroom");
               setSceneError("");
@@ -358,7 +399,7 @@ function App() {
               setMenu(false);
             }}
           >
-            ＋ 新建项目
+            {composing ? "查看场景任务 · " + composing.name : "＋ 新建项目"}
           </button>
           {s.projects.map((x) => (
             <button
@@ -392,6 +433,7 @@ function App() {
           <button
             role="menuitem"
             onClick={() => {
+              if (composing) return minimizeScene(false);
               const project = s.projects.find((x) => x.id === projectMenu.id);
               if (!project) return;
               setSceneDescription(project.sceneDescription ?? null);
@@ -409,7 +451,7 @@ function App() {
               setProjectMenu(null);
             }}
           >
-            编辑项目
+            {composing ? "查看场景任务" : "编辑项目"}
           </button>
           <button
             role="menuitem"
@@ -434,6 +476,11 @@ function App() {
             className="modal"
             onSubmit={async (e) => {
               e.preventDefault();
+              if (composing?.projectId === projectAction.id) {
+                setComposing(null);
+                setCreate(false);
+                setEditingId(null);
+              }
               await s.remove(projectAction.id);
               setProjectAction(null);
             }}
@@ -443,6 +490,7 @@ function App() {
               确定删除「
               {s.projects.find((x) => x.id === projectAction.id)?.name}
               」？该项目的讨论记录将一并删除，此操作无法撤销。
+              {composing?.projectId === projectAction.id && "该项目的场景任务也将取消。"}
             </p>
             <div className="actions">
               <button
@@ -701,7 +749,7 @@ function App() {
                     [
                       "generated",
                       "结合项目内容创建场景",
-                      "AI 根据项目名称与问题设计场景",
+                      "可单独使用真实 AI，也可预览离线示例",
                     ],
                   ] as const
                 )
@@ -742,8 +790,13 @@ function App() {
                             }
                             placeholder="描述你希望呈现的场景、核心物体、风格与配色"
                           />
-                          <small>已根据项目内容预填，可自由修改。</small>
-                          {p.coreModelUrl && editingId === p.id && (
+                          <small>
+                            {savedScene
+                              ? "查看已保存场景不消耗额度。可在预览中选择 AI 重新生成。"
+                              : "AI 生成会发送项目名称、首个问题和描述，消耗模型额度。输入「深海」可预览离线观测站示例。"}
+                            两种操作均不改变讨论模式。
+                          </small>
+                          {editingProject?.coreModelUrl && (
                             <small>
                               已有核心模型将继续复用，修改描述不会重新生成模型。
                             </small>
@@ -759,27 +812,33 @@ function App() {
                 </p>
               )}
             </div>
-            <div className="actions">
+            <div className="actions project-actions">
               <button disabled={generating} onClick={() => setCreate(false)}>
                 取消
               </button>
+              {themeChoice === "generated" && !DEMO_ONLY && (
+                <button
+                  disabled={generating || missingInput}
+                  onClick={() => startScene(true)}
+                >
+                  预览离线示例
+                </button>
+              )}
               <button
                 className="purple"
-                disabled={
-                  generating ||
-                  !name.trim() ||
-                  !topic.trim() ||
-                  (themeChoice === "generated" && !descriptionText.trim())
-                }
+                disabled={generating || missingInput}
                 onClick={async () => {
                   setSceneError("");
-                  setGenerating(true);
-                  try {
-                    const existing = s.projects.find((x) => x.id === editingId);
-                    if (themeChoice === "generated") {
-                      setComposing(true);
+                  if (themeChoice === "generated") {
+                    if (!savedScene && (name.trim().length > 200 || topic.trim().length > 2000)) {
+                      setSceneError("AI 生成要求项目名称不超过 200 字，首个讨论问题不超过 2000 字。");
                       return;
                     }
+                    startScene(false);
+                    return;
+                  }
+                  setGenerating(true);
+                  try {
                     const themeConfig = presets[themeChoice];
                     if (editingId) {
                       s.patch(editingId, (p) => {
@@ -823,7 +882,9 @@ function App() {
                 {generating
                   ? "正在创建场景…"
                   : themeChoice === "generated"
-                    ? "生成并预览"
+                    ? savedScene
+                      ? "预览已保存场景"
+                      : "AI 生成并预览"
                     : editingId
                       ? "保存修改"
                       : "创建并进入 ↗"}
@@ -832,50 +893,42 @@ function App() {
           </section>
         </div>
       )}
-      {create && composing && (
+      {create && composing && !DEMO_ONLY && (
         <Composer
-          offline={mode === "offline"}
-          name={name.trim()}
-          topic={topic.trim()}
-          description={descriptionText.trim()}
-          projectId={editingId || undefined}
-          initial={s.projects.find((x) => x.id === editingId)?.sceneSpec}
-          modelUrl={
-            DEMO_ONLY
-              ? undefined
-              : s.projects.find((x) => x.id === editingId)?.coreModelUrl
-          }
-          onBack={() => setComposing(false)}
+          {...composing}
+          onMinimize={minimizeScene}
+          modelUrl={editingProject?.coreModelUrl}
+          onBack={() => setComposing(null)}
           onApply={(sceneSpec: SceneSpec) => {
-            if (editingId)
-              s.patch(editingId, (project) => {
+            if (composing.projectId)
+              s.patch(composing.projectId, (project) => {
                 const topics = projectTopics(project);
                 const first = topics[0];
                 return {
                   ...project,
-                  name: name.trim(),
-                  sceneDescription: descriptionText.trim(),
+                  name: composing.name,
+                  sceneDescription: composing.description,
                   themeChoice: "generated",
                   themeConfig: presets.classroom,
                   sceneSpec,
                   topics: topics.map((t) =>
-                    t.id === first.id ? { ...t, title: topic.trim() } : t,
+                    t.id === first.id ? { ...t, title: composing.topic } : t,
                   ),
                   topic:
                     (project.activeTopicId || "initial") === first.id
-                      ? topic.trim()
+                      ? composing.topic
                       : project.topic,
                 };
               });
             else
               s.add({
-                ...createProject(name.trim(), topic.trim()),
-                sceneDescription: descriptionText.trim(),
+                ...createProject(composing.name, composing.topic),
+                sceneDescription: composing.description,
                 themeChoice: "generated",
                 sceneSpec,
                 themeConfig: presets.classroom,
               });
-            setComposing(false);
+            setComposing(null);
             setCreate(false);
             setEditingId(null);
             setName("");

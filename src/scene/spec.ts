@@ -94,6 +94,33 @@ const node: z.ZodType<SceneNode> = z.lazy(() =>
       .strict(),
   ]),
 ) as z.ZodType<SceneNode>;
+// 只有启用大尺度环境的 V2 方案使用这些参数。局部道具仍沿用旧版坐标与预算。
+export const worldSchema = z
+  .object({
+    landscape: z.enum(["ridges", "grove", "city", "seabed"]),
+    radius: num.min(160).max(2000).default(900),
+    relief: num.min(0).max(1).default(0.55),
+  })
+  .strict();
+
+export const architectureSchema = z
+  .object({
+    kind: z.enum(["dome", "vault", "frame"]),
+    radius: num.min(15).max(18).default(15.6),
+    height: num.min(10).max(15).default(12),
+    bays: num.int().min(8).max(24).default(16),
+    curvature: num.min(0.65).max(1.35).default(1),
+    glazing: z.boolean().default(true),
+    opening: num.int().min(0).max(3).default(0),
+    frame: color.default("#e1e6ec"),
+    accent: color.default("#72deff"),
+    glass: color.default("#aadbea"),
+    opacity: num.min(0.04).max(0.45).default(0.12),
+    deck: color.default("#586675"),
+  })
+  .strict();
+export type Architecture = z.infer<typeof architectureSchema>;
+
 export const planSchema = z
   .object({
     version: z.literal(1),
@@ -128,11 +155,40 @@ export const planSchema = z
     relationships: z.array(z.string().max(180)).max(8),
     palette: z.array(color).min(3).max(6),
     lightDirection: vector,
-    atmosphere: z.object({ sky: color, ground: color }).strict().optional(),
+    world: worldSchema.optional(),
+    architecture: architectureSchema.optional(),
+    atmosphere: z
+      .object({
+        sky: color,
+        ground: color,
+        horizon: color.optional(),
+        fogDensity: num.min(0.0003).max(0.018).optional(),
+        particles: z.enum(["dust", "plankton", "none"]).optional(),
+        exposure: num.min(0.75).max(1.6).optional(),
+      })
+      .strict()
+      .optional(),
     basePreset: z.enum(["mars-dome"]).optional(),
   })
   .strict();
 export type ScenePlan = z.infer<typeof planSchema>;
+// 仅用于生成响应，不随 SceneSpec 持久化。
+export type SceneDiagnostic = {
+  kind: "fixed" | "missing" | "error";
+  code: string;
+  message: string;
+  field?: string;
+  objectId?: string;
+};
+export class SceneObjectError extends Error {
+  constructor(
+    readonly collection: "materials" | "definitions" | "instances" | "distributions",
+    readonly id: string,
+    readonly reason: string,
+  ) {
+    super(`物体 ${id} ${reason}`);
+  }
+}
 export const terrainSchema = z
   .object({
     amplitude: num.min(0).max(2.5).default(0.5),
@@ -221,6 +277,12 @@ export const sceneSchema = z
             roughness: num.min(0).max(1).default(0.7),
             metalness: num.min(0).max(1).default(0),
             emissive: color.default("#000000"),
+            finish: z
+              .enum(["glass", "metal", "stone", "tile", "glow", "natural"])
+              .optional(),
+            opacity: num.min(0.04).max(1).optional(),
+            ior: num.min(1).max(2.3).optional(),
+            emissiveIntensity: num.min(0).max(4).optional(),
           })
           .strict(),
       )
@@ -259,6 +321,7 @@ export const sceneSchema = z
             definition: z.string().min(1).max(60),
             ...nodeTransform,
             role: z.enum(["environment", "core"]).default("environment"),
+            exterior: z.boolean().optional(),
             cutaway: z.boolean().default(false),
           })
           .strict(),
@@ -286,6 +349,13 @@ export function parseScene(input: unknown): SceneSpec {
     (spec.distributions.length ||
       spec.environment.terrain ||
       spec.environment.basePreset ||
+      spec.materials.some(
+        (m) =>
+          m.finish ||
+          m.opacity != null ||
+          m.ior != null ||
+          m.emissiveIntensity != null,
+      ) ||
       spec.plan)
   )
     throw Error("V1不支持V2扩展字段");
@@ -297,6 +367,18 @@ export function parseScene(input: unknown): SceneSpec {
     throw Error("基础预设与空间规划不一致");
   if (spec.environment.basePreset && spec.environment.terrain)
     throw Error("火星穹顶基础预设已提供地形，请移除自定义地形");
+  if (spec.plan?.world && (spec.environment.basePreset || spec.plan.basePreset))
+    throw Error("基础预设不能叠加另一套环境");
+  if (spec.plan?.architecture && !spec.plan.world)
+    throw Error("参数化建筑需要 world 环境");
+  if (spec.plan?.architecture && spec.environment.terrain)
+    throw Error("参数化建筑已提供平台，请移除室内地形");
+  for (const i of spec.instances)
+    if (i.exterior && (!spec.plan?.world || i.role === "core"))
+      throw new SceneObjectError("instances", i.id, "仅大尺度场景的环境物体可以放在室外");
+  for (const m of spec.materials)
+    if ((m.opacity != null || m.ior != null) && m.finish !== "glass")
+      throw new SceneObjectError("materials", m.id, "仅玻璃材质支持 opacity 与 ior");
   if (
     spec.plan &&
     new Set(spec.plan.zones.map((z) => z.id)).size !== spec.plan.zones.length
@@ -311,8 +393,8 @@ export function parseScene(input: unknown): SceneSpec {
   )
     throw Error("场景标识重复");
   const parts = new Map<string, number>();
-  function check(n: SceneNode, depth: number): number {
-    if (depth > 4) throw Error("部件嵌套超过4层");
+  function check(n: SceneNode, depth: number, id: string): number {
+    if (depth > 4) throw new SceneObjectError("definitions", id, "部件嵌套超过4层");
     if (n.kind === "mesh") {
       if (
         spec.version === 1 &&
@@ -321,16 +403,18 @@ export function parseScene(input: unknown): SceneSpec {
         )
       )
         throw Error("V1不支持新几何体");
-      if (!materials.has(n.material)) throw Error("引用不存在的材质");
+      if (!materials.has(n.material))
+        throw new SceneObjectError("definitions", id, "引用不存在的材质");
       return 1;
     }
-    return n.children.reduce((s, c) => s + check(c, depth + 1), 0);
+    return n.children.reduce((s, c) => s + check(c, depth + 1, id), 0);
   }
-  for (const d of spec.definitions) parts.set(d.id, check(d.node, 1));
+  for (const d of spec.definitions) parts.set(d.id, check(d.node, 1, d.id));
   let meshes = 0;
   let cores = 0;
   for (const i of spec.instances) {
-    if (!defs.has(i.definition)) throw Error("引用不存在的物体");
+    if (!defs.has(i.definition))
+      throw new SceneObjectError("instances", i.id, "引用不存在的物体");
     meshes += parts.get(i.definition)!;
     if (i.role === "core") cores++;
   }
@@ -338,14 +422,15 @@ export function parseScene(input: unknown): SceneSpec {
   for (const d of spec.distributions) {
     if (ids.has(d.id)) throw Error("分布标识重复");
     ids.add(d.id);
-    if (!defs.has(d.definition)) throw Error("分布引用不存在的物体");
-    if (d.type === "path" && !d.path) throw Error("路径分布缺少路径");
+    const invalid = (message: string) => new SceneObjectError("distributions", d.id, message);
+    if (!defs.has(d.definition)) throw invalid("分布引用不存在的物体");
+    if (d.type === "path" && !d.path) throw invalid("路径分布缺少路径");
     if (
       d.type === "scatter" &&
       (!d.area || d.area[0] >= d.area[2] || d.area[1] >= d.area[3])
     )
-      throw Error("散布区域无效");
-    if (d.scaleRange[0] > d.scaleRange[1]) throw Error("缩放范围无效");
+      throw invalid("散布区域无效");
+    if (d.scaleRange[0] > d.scaleRange[1]) throw invalid("缩放范围无效");
     meshes += parts.get(d.definition)! * d.count;
   }
   if (meshes > 300 || cores > 1)
